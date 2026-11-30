@@ -25,6 +25,8 @@ import { agyConversationId, readAgyPrompt } from "./agy-input.ts";
 import { UNKNOWN_SESSION_ID, VENDORS } from "./constants.ts";
 import { makePromptOutput } from "./hook-output.ts";
 import { isRelayedAgentMessage, normalizePromptInput } from "./prompt-input.ts";
+import { withStateLock } from "./state-lock.ts";
+import { atomicWriteJson } from "./state-marker.ts";
 // triggers.json is imported statically: the bundler inlines it into the oma
 // binary (bundled `oma hook run` path needs no file on disk), while a standalone
 // bun run resolves the sibling file next to this module (pi / direct run).
@@ -62,7 +64,10 @@ export function normalizeForMatching(text: string): string {
  *
  * Third-party harnesses (omc, omx, omo) are intentionally NOT included: they
  * are separate projects, not host CLIs a user would invoke from an Oma
- * session. opencode is also not a supported vendor in this codebase.
+ * session. opencode IS a supported vendor, but as an extension-class vendor
+ * (EXTENSION_VENDORS in cli/constants/vendors.ts): its hooks load as
+ * in-process extensions outside VENDORS/HOOK_VENDORS, so it is intentionally
+ * absent from this brand list.
  */
 const CLI_INVOCATION_BRANDS = ["oma", ...VENDORS] as const;
 const CLI_INVOCATION_SIGNALS = [
@@ -209,7 +214,8 @@ export function loadKwState(projectDir: string): KeywordDetectorState {
 }
 
 /**
- * Save reinforcement state to disk.
+ * Save reinforcement state to disk under the cross-process state lock (M12),
+ * with an atomic tmp+rename write so readers never observe a torn file.
  */
 export function saveKwState(
   projectDir: string,
@@ -217,9 +223,37 @@ export function saveKwState(
 ): void {
   try {
     const filePath = getKwStateFilePath(projectDir);
-    writeFileSync(filePath, JSON.stringify(state, null, 2));
+    withStateLock(`${filePath}.lock`, () => {
+      atomicWriteJson(filePath, state);
+    });
   } catch {
     // Non-fatal — reinforcement suppression is best-effort
+  }
+}
+
+/**
+ * Locked read-modify-write of the reinforcement state (M12). Two concurrent
+ * sessions doing load→record→save would otherwise lose one session's trigger
+ * record. The fresh read happens INSIDE the lock so concurrent records merge.
+ * Best-effort: on lock-budget exhaustion, degrade to the on-disk state rather
+ * than throwing into the vendor prompt pipeline.
+ */
+export function updateKwState(
+  projectDir: string,
+  mutate: (state: KeywordDetectorState) => KeywordDetectorState,
+): KeywordDetectorState {
+  const filePath = getKwStateFilePath(projectDir);
+  try {
+    return withStateLock(`${filePath}.lock`, () => {
+      const next = mutate(loadKwState(projectDir));
+      atomicWriteJson(filePath, next);
+      return next;
+    });
+  } catch {
+    process.stderr.write(
+      "[oma] keyword-detector state lock busy; skipping reinforcement record\n",
+    );
+    return loadKwState(projectDir);
   }
 }
 
@@ -549,7 +583,7 @@ export function isPastedContent(
  * compound technical token is a reference to an ARTIFACT (CLI subcommand,
  * file, property, path segment), not a request to run the workflow:
  *
- *   `oma ralph verify`            keyword + ':' + word  (CLI subcommand)
+ *   `ralph:verify`                keyword + ':' + word  (CLI subcommand)
  *   `ralph.md`, `ralph.exec-tier` keyword + '.' + word  (file / property)
  *   `.agents/workflows/ralph`     word + '/' + keyword  (path segment)
  *
@@ -654,10 +688,87 @@ const QUESTION_PATTERNS: RegExp[] = [
 // loose contains — suppressing a question that merely contains a workflow name
 // is exactly the desired behaviour.
 const INTERROGATIVE_WORD =
-  /(?:왜|어째서|어떻게|무슨|무엇|뭐|뭔|뭣|어디|언제|누가|누구|어느|버그|문제|에러|맞나|인가|인지|맞아|인가요|\bwhy\b|\bwhats?\b|\bhow\b|\bwhen\b|\bwhere\b|\bwhich\b|\bwhose\b|\bbug\b|\bissue\b|\bproblem\b|\berror\b)/i;
+  /(?:왜|어째서|어떻게|무슨|무엇|뭐|뭘|뭔|뭣|어디|언제|누가|누구|어느|버그|문제|에러|맞나|인가|인지|맞아|인가요|\bwhy\b|\bwhats?\b|\bhow\b|\bwhen\b|\bwhere\b|\bwhich\b|\bwhose\b|\bbug\b|\bissue\b|\bproblem\b|\berror\b)/i;
+
+// Korean conversational questions frequently omit '?'. Pair an explicit Korean
+// interrogative word with a question/explanatory sentence ending so imperative
+// requests that include a question clause ("왜 실패하는지 ultrawork로 고쳐줘")
+// are not suppressed.
+const KO_INTERROGATIVE_WORD =
+  /(?:왜|어째서|어떻게|무슨|무엇|뭐|뭘|뭔|뭣|어디|언제|누가|누구|어느)/;
+const KO_QUESTION_ENDING =
+  /(?:는데|은데|인데|건데|뭔데|한데|된데|거야|거임|건가|인가|인가요|인지|냐|냐고|나요|까요|가요|을까|ㄹ까)\s*$/;
+// Korean confirmation/copula question endings ask *about* a subject without an
+// explicit wh-word ("oma-mode는 초보자용으로 쓸 수 있는 거죠?"). Polite request
+// forms ("ultrawork로 해줄래?", "고쳐줄 수 있나요?") are intentionally excluded.
+const KO_CONFIRMATION_ENDING_WITH_Q =
+  /(?:거죠|거지|거예요|거에요|건가요|건가|인가요|인가|맞죠|맞나요|맞아요|맞지|되나요|되죠)\s*$/;
+const KO_CONFIRMATION_ENDING_BARE =
+  /(?:거죠|건가요|건가|인가요|인가|맞죠|맞나요|맞지)\s*$/;
+
+function isKoreanQuestionSentence(sentence: string): boolean {
+  const trimmed = sentence.trim();
+  return (
+    (KO_INTERROGATIVE_WORD.test(trimmed) && KO_QUESTION_ENDING.test(trimmed)) ||
+    KO_CONFIRMATION_ENDING_BARE.test(trimmed)
+  );
+}
 
 function isInterrogativeSentence(line: string): boolean {
-  return /\?\s*$/.test(line) && INTERROGATIVE_WORD.test(line);
+  const trimmed = line.trim();
+  if (!/\?\s*$/.test(trimmed)) return false;
+  const body = trimmed.replace(/\?\s*$/, "");
+  return (
+    INTERROGATIVE_WORD.test(body) || KO_CONFIRMATION_ENDING_WITH_Q.test(body)
+  );
+}
+
+// Sentence terminators in NFKC-normalized text. A '?' or '.' glued to the next
+// character ("page?id=1", "ralph.md", "v1.2") is not a terminator.
+const SENTENCE_END = /\?(?=\s|$|["')\]}])|!(?=\s|$)|\.(?=\s|$)|。|\n/g;
+
+/**
+ * True when the keyword at `matchIndex` sits inside an interrogative sentence:
+ * either ending with '?' and carrying an interrogative word, or a Korean
+ * question sentence without '?' (interrogative word + question ending).
+ * isAnalyticalQuestion only sees a '?' that closes the first or last line, so a
+ * question followed by an aside ("왜 orchestrate를 내세우는 거임? 참나") lost
+ * its question status and started the workflow. The check is per sentence: a
+ * command after a question ("Why is CI red? ultrawork a fix") is its own
+ * sentence and still fires, and a polite explicit invocation with no
+ * interrogative word ("ultrawork로 해줄래?") is unaffected.
+ */
+export function isInsideInterrogativeSentence(
+  text: string,
+  matchIndex: number,
+  matchLength: number,
+): boolean {
+  // buildPatterns boundaries capture one non-word char on each side of the
+  // keyword (e.g. " orchestrate?"), so peel non-word punctuation/whitespace
+  // off the ends to locate the keyword token itself before scanning terminators.
+  const raw = text.slice(matchIndex, matchIndex + matchLength);
+  const leading = raw.match(/^[^\p{L}\p{N}_-]+/u)?.[0].length ?? 0;
+  const trailing = raw.match(/[^\p{L}\p{N}_-]+$/u)?.[0].length ?? 0;
+  const tokenStart = matchIndex + leading;
+  const tokenEnd = Math.max(tokenStart, matchIndex + matchLength - trailing);
+
+  let start = 0;
+  for (const end of text.matchAll(SENTENCE_END)) {
+    if (end.index + end[0].length <= tokenStart) {
+      start = end.index + end[0].length;
+      continue;
+    }
+    if (end.index < tokenEnd) continue;
+    const sentence = text.slice(start, end.index);
+    if (end[0] === "?") {
+      return (
+        INTERROGATIVE_WORD.test(sentence) ||
+        KO_CONFIRMATION_ENDING_WITH_Q.test(sentence.trim())
+      );
+    }
+    return isKoreanQuestionSentence(sentence);
+  }
+  return isKoreanQuestionSentence(text.slice(start));
 }
 
 function firstAndLastLines(prompt: string): [string, string] {
@@ -846,28 +957,72 @@ function activateMode(
   );
 }
 
+/**
+ * A session's index pointer is LIVE while its event log exists, has no
+ * session.ended, and its newest event is fresher than this TTL. The 2-hour
+ * window mirrors persistent-mode.ts STALE_HOURS: a crashed session that never
+ * emitted session.ended must not hold active.main forever.
+ */
+const LIVE_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+
+function isLiveL1Session(
+  readEvents: (
+    projectDir: string,
+    sid: string,
+  ) => Array<{ kind: string; ts: string }>,
+  projectDir: string,
+  sid: string,
+): boolean {
+  const events = readEvents(projectDir, sid);
+  if (events.length === 0) return false; // orphan pointer — claimable
+  if (events.some((event) => event.kind === "session.ended")) return false;
+  const newest = events[events.length - 1];
+  const newestMs = newest ? new Date(newest.ts).getTime() : Number.NaN;
+  if (Number.isNaN(newestMs)) return false;
+  return Date.now() - newestMs < LIVE_SESSION_TTL_MS;
+}
+
 async function activateL1WorkflowSession(
   projectDir: string,
   workflow: string,
   vendor: string,
   vendorSid: string,
+  trigger?: Record<string, unknown>,
   category = "main",
 ): Promise<string | null> {
   try {
     const [
-      { setActiveSession },
-      { createSessionId, emitEvent, vendorHomePayload },
+      { claimActiveSession },
+      { createSessionId, emitEvent, readEvents, vendorHomePayload },
     ] = await Promise.all([
       import("./state-marker.ts"),
       import("./state-emit.ts"),
     ]);
+    // Session IDs use the canonical YYYY-MM-DD_<16> format from
+    // session-storage; consumers (L1 probe tests, state repair) rely on it.
     const sid = createSessionId();
-    setActiveSession(projectDir, category, sid);
+    // M12c: never stomp a LIVE different session's pointer. The claim runs
+    // inside the index lock; when the slot is held by a live session we still
+    // create our own session + events under the new sid (persistent-mode gate
+    // events use the omaSid stored in the per-vendor-session state file), but
+    // active[category] keeps pointing at the live session until it ends or
+    // goes stale. getActiveSid consumers (state-boundary rehydration) thus
+    // stay pinned to the session that actually owns the workflow.
+    claimActiveSession(projectDir, category, sid, (existingSid) =>
+      isLiveL1Session(readEvents, projectDir, existingSid),
+    );
     await emitEvent(projectDir, sid, {
       kind: "session.created",
       vendor,
       vendorSid,
-      payload: { workflow, category, ...vendorHomePayload(vendor) },
+      // `trigger` records WHY the workflow was routed (matched keyword or
+      // explicit slash) — never the prompt text.
+      payload: {
+        workflow,
+        category,
+        ...(trigger ? { trigger } : {}),
+        ...vendorHomePayload(vendor),
+      },
     });
     return sid;
   } catch (e) {
@@ -1125,7 +1280,9 @@ export async function run(
   if (input.kind !== "prompt") return null;
 
   const { prompt } = input;
-  const { vendor, cwd: projectDir, sid: sessionId = "unknown" } = ctx;
+  const { cwd: projectDir, sid: sessionId = "unknown" } = ctx;
+  // Recorded on the L1 session only; the output dialect stays ctx.vendor.
+  const vendor = ctx.host ?? ctx.vendor;
 
   if (!prompt.trim()) return null;
   if (startsWithSlashCommand(prompt)) {
@@ -1138,6 +1295,7 @@ export async function run(
         slashWorkflow,
         vendor,
         sessionId,
+        { source: "user-explicit", command: `/${slashWorkflow}` },
       );
       activateMode(projectDir, slashWorkflow, sessionId, omaSid);
     }
@@ -1236,6 +1394,10 @@ export async function run(
       // A persistent workflow inferred from natural language inside a
       // question is not a request to start it.
       const questionGated = def.persistent && !explicit && questionLike;
+      // Neither is a workflow name that a question asks about, explicit or not.
+      const askedAbout =
+        def.persistent &&
+        isInsideInterrogativeSentence(cleaned, match.index, match[0].length);
 
       candidates.push({
         workflow,
@@ -1246,7 +1408,8 @@ export async function run(
         keywordLength: text.length,
         isMultiWord: /\s/.test(text),
         declarationIndex,
-        suppressed: informational || pasted || reinforced || questionGated,
+        suppressed:
+          informational || pasted || reinforced || questionGated || askedAbout,
         explicit,
       });
     };
@@ -1276,6 +1439,10 @@ export async function run(
     workflow,
     vendor,
     sessionId,
+    {
+      source: explicit ? "user-explicit" : "keyword",
+      matchedKeyword: winner.matchText,
+    },
   );
   // Only an explicit invocation enables persistent mode (the Stop hook blocks
   // while the state file exists). Natural-language matches such as "keep
@@ -1283,8 +1450,9 @@ export async function run(
   if (winner.persistent && explicit) {
     activateMode(projectDir, workflow, sessionId, omaSid);
   }
-  const updatedState = recordKwTrigger(kwState, workflow);
-  saveKwState(projectDir, updatedState);
+  // Locked read-modify-write: re-reads fresh state inside the lock so two
+  // concurrent sessions' trigger records merge instead of clobbering (M12).
+  updateKwState(projectDir, (current) => recordKwTrigger(current, workflow));
 
   const contextLines = buildWorkflowContext(workflow, {
     persistent: winner.persistent,
@@ -1332,7 +1500,7 @@ async function main() {
   if (vendor === "antigravity" && !prompt) {
     const invocationNum = input.invocationNum;
     if (typeof invocationNum === "number" && invocationNum > 1) process.exit(0);
-    prompt = readAgyPrompt(input.transcriptPath);
+    prompt = readAgyPrompt(input.transcriptPath, input.lastUserInput);
   }
 
   // Build canonical inputs and delegate to run() — single logic source.
