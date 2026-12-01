@@ -1,7 +1,8 @@
 # Shared prose diagnostics
 
-Load for academic prose audits and translation style reviews, together with the
-owning skill's domain rules. Meaning, evidence, required structure, and target-language
+Load for academic prose audits, translation style reviews, and user-facing
+reports or deliverables in `/oma-mode`, together with the owning skill's or
+workflow's rules. Meaning, evidence, required structure, and target-language
 conventions take precedence over these style diagnostics.
 
 ## Editing and review contract
@@ -15,6 +16,9 @@ In review-only mode, name the pattern, quote the affected text, explain the defe
 and suggest a local fix. Do not rewrite the full draft or infer AI authorship from
 style. Zero findings is valid. The owning skill controls its domain report format;
 an evidence or translation-quality score is not an AI-authorship probability.
+
+Apply domain-specific exceptions; do not enforce word bans or stylistic
+preferences as universal rules.
 
 ## Common patterns
 
@@ -186,10 +190,3 @@ structural colons when the domain allows them.
 Remove an unsupported aphorism, decorative metaphor, or sequence of punchy fragments
 at the end. Finish on a concrete sentence already supported by the passage. Preserve
 intentional source cadence in translation and required academic conclusions.
-
-## Origin
-
-Consolidated from OMA's academic and translation diagnostics. Additional editorial
-checks were informed by Peter Yang's [no-ai-slop skill](https://github.com/petergyang/no-ai-slop/blob/main/skills/no-ai-slop/SKILL.md).
-This resource uses domain-specific exceptions rather than adopting its word bans
-or stylistic preferences as universal rules.
