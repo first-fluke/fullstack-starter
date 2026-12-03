@@ -5,16 +5,16 @@ import { resourceFromAttributes } from "@opentelemetry/resources";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { TraceIdRatioBasedSampler } from "@opentelemetry/sdk-trace-base";
 import { ATTR_SERVICE_NAME } from "@opentelemetry/semantic-conventions";
-import { env } from "@/config/env";
+import { ENV } from "varlock/env";
 
 const sdk = new NodeSDK({
   instrumentations: [new HttpInstrumentation(), new FetchInstrumentation()],
 
   resource: resourceFromAttributes({
-    [ATTR_SERVICE_NAME]: env.OTEL_SERVICE_NAME,
+    [ATTR_SERVICE_NAME]: ENV.OTEL_SERVICE_NAME,
   }),
 
-  sampler: new TraceIdRatioBasedSampler(env.OTEL_SAMPLE_RATE),
+  sampler: new TraceIdRatioBasedSampler(ENV.OTEL_SAMPLE_RATE),
 
   traceExporter: new TraceExporter(),
 });

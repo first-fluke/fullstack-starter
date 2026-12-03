@@ -106,7 +106,7 @@ STORAGE_BACKEND=gcs
 GCS_BUCKET_NAME=<terraform output uploads_bucket>
 ```
 
-Add OAuth client ids and secrets, AI keys and anything else from [`apps/api/.env.example`](../../api/.env.example). Do not set `DATABASE_URL`, `CORS_ORIGINS`, `API_PUBLIC_URL`, `WEBAUTHN_*` or `TRUSTED_PROXY_IPS`: Compose derives them from `domain` and `api_domain`. With Infisical, `mise //apps/infra:vm:env:export` writes the `/vm` path of the `prod` environment to `ansible/app.env` (gitignored); point `app_env_file` at it.
+Add OAuth client ids and secrets, AI keys and anything else from [`apps/api/.env.schema`](../../api/.env.schema). Do not set `DATABASE_URL`, `CORS_ORIGINS`, `API_PUBLIC_URL`, `WEBAUTHN_*` or `TRUSTED_PROXY_IPS`: Compose derives them from `domain` and `api_domain`. With Infisical, `mise //apps/infra:vm:env:export` writes the `/vm` path of the `prod` environment to `ansible/app.env` (gitignored); point `app_env_file` at it.
 
 ## 4. Deploy
 

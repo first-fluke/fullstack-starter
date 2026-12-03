@@ -1,9 +1,9 @@
 import axios from "axios";
-import { env } from "@/config/env";
+import { ENV } from "varlock/env";
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/lib/auth/token";
 
 export const apiClient = axios.create({
-  baseURL: env.NEXT_PUBLIC_API_URL,
+  baseURL: ENV.NEXT_PUBLIC_API_URL,
   timeout: 30000,
   headers: {
     "Content-Type": "application/json",
@@ -62,7 +62,7 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const response = await axios.post(`${env.NEXT_PUBLIC_API_URL}/api/auth/refresh`, {
+        const response = await axios.post(`${ENV.NEXT_PUBLIC_API_URL}/api/auth/refresh`, {
           refresh_token: refreshToken,
         });
 

@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "weaviate": "bun run weaviate.ts",
-    "supabase-keys": "bun run supabase-keys.ts",
-    "env-sync": "bun run env-sync.ts",
-    "status": "bun run status.ts"
+    "weaviate": "bun --no-env-file x --no-install varlock run --inject vars -p ../ -- bun --no-env-file run weaviate.ts",
+    "supabase-keys": "bun --no-env-file x --no-install varlock run --inject vars -p ../ -- bun --no-env-file run supabase-keys.ts",
+    "env-sync": "bun --no-env-file x --no-install varlock run --inject vars -p ../ -- bun --no-env-file run env-sync.ts",
+    "status": "bun --no-env-file x --no-install varlock run --inject vars -p ../ -- bun --no-env-file run status.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"

@@ -80,6 +80,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install workspace dependencies
+        working-directory: .
+        run: bun install --frozen-lockfile
+
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
@@ -104,7 +112,7 @@ jobs:
           working-directory: apps/mobile
 
       - name: Build Android APK
-        run: bundle exec fastlane android build
+        run: bun --no-env-file x --no-install varlock run --inject vars -- bundle exec fastlane android build
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
@@ -125,6 +133,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install workspace dependencies
+        working-directory: .
+        run: bun install --frozen-lockfile
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -143,7 +159,7 @@ jobs:
           working-directory: apps/mobile
 
       - name: Build iOS (no codesign)
-        run: bundle exec fastlane ios build
+        run: bun --no-env-file x --no-install varlock run --inject vars -- bundle exec fastlane ios build
 
       - name: Upload iOS build
         uses: actions/upload-artifact@v7
@@ -164,6 +180,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install workspace dependencies
+        working-directory: .
+        run: bun install --frozen-lockfile
 
       - name: Download Android artifact
         uses: actions/download-artifact@v8
@@ -186,6 +210,6 @@ jobs:
       - name: Deploy to Firebase App Distribution
         env:
           FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
-          FIREBASE_TESTERS_GROUP: ${{ vars.FIREBASE_TESTERS_GROUP }}
+          FIREBASE_TESTERS_GROUP: ${{ vars.FIREBASE_TESTERS_GROUP || 'testers' }}
         run: |
-          bundle exec fastlane android firebase
+          bun --no-env-file x --no-install varlock run --inject vars -- bundle exec fastlane android firebase

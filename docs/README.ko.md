@@ -388,14 +388,10 @@ mise tokens:build
 
 ### 환경 변수
 
-예제 파일을 복사하여 설정합니다.
+각 앱의 `.env.schema`에서 변수와 기본값을 확인하고, 로컬 값은 앱의 `.env.local`에 저장합니다. 시크릿은 배포 시크릿 저장소에 설정합니다. 자세한 내용은 [환경 변수 목록](environment.md)을 참고하세요.
 
 ```bash
-# API
-cp apps/api/.env.example apps/api/.env
-
-# Web
-cp apps/web/.env.example apps/web/.env
+bun run env:check
 
 # Infra
 cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars

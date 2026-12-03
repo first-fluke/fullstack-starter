@@ -8,14 +8,14 @@ platform :android do
   desc "Build Android APK"
   lane :build do
     Dir.chdir("..") do
-      sh("flutter", "build", "apk", "--release", "--split-per-abi")
+      sh("./scripts/flutter-with-env.sh", "build", "apk", "--release", "--split-per-abi")
     end
   end
 
   desc "Build Android App Bundle"
   lane :build_aab do
     Dir.chdir("..") do
-      sh("flutter", "build", "appbundle", "--release")
+      sh("./scripts/flutter-with-env.sh", "build", "appbundle", "--release")
     end
   end
 
@@ -59,7 +59,7 @@ platform :ios do
   desc "Build iOS app"
   lane :build do
     Dir.chdir("..") do
-      sh("flutter", "build", "ios", "--release", "--no-codesign")
+      sh("./scripts/flutter-with-env.sh", "build", "ios", "--release", "--no-codesign")
     end
   end
 
@@ -70,7 +70,7 @@ platform :ios do
     match(type: "appstore", readonly: is_ci)
     
     Dir.chdir("..") do
-      sh("flutter", "build", "ipa", "--release", "--export-options-plist=ios/ExportOptions.plist")
+      sh("./scripts/flutter-with-env.sh", "build", "ipa", "--release", "--export-options-plist=ios/ExportOptions.plist")
     end
   end
 

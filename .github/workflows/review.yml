@@ -57,6 +57,39 @@ jobs:
             apps/web/src/app/[locale]/tokens.css
             apps/mobile/lib/core/theme/generated_theme.dart
 
+  environment:
+    name: Varlock schemas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Validate default configuration
+        run: bun run env:check
+
+      - name: Validate deployment inputs
+        env:
+          PROJECT_ENV: prod
+          JWE_SECRET_KEY: ci-fixture-encryption-key-for-schema-validation
+          DATABASE_URL: postgresql+asyncpg://ci:fixture@localhost:5432/app
+          CORS_ORIGINS: '["https://example.com"]'
+          APP_ENV: staging
+          APP_BASE_URL: https://api.example.com
+        run: |
+          bun x --no-install varlock load --path ./apps/api/
+          bun x --no-install varlock load --path ./apps/worker/
+          bun x --no-install varlock load --path ./apps/mobile/
+
+      - name: Check web env types
+        working-directory: apps/web
+        run: bun run typecheck
+
   biome:
     name: Biome (JS/TS)
     runs-on: ubuntu-latest

@@ -2,9 +2,21 @@
   "name": "fullstack-starter",
   "private": true,
   "packageManager": "bun@1.4.2",
-  "workspaces": ["apps/web", "packages/*"],
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
   "devDependencies": {
     "@commitlint/cli": "20",
-    "@gracefullight/validate-branch": "1.1.6"
+    "@gracefullight/validate-branch": "1.1.6",
+    "varlock": "1.25.0"
+  },
+  "overrides": {
+    "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
+  },
+  "scripts": {
+    "env:check": "bash scripts/varlock.sh check",
+    "env:scan": "bash scripts/varlock.sh scan",
+    "env:types": "bash scripts/varlock.sh types"
   }
 }

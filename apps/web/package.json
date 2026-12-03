@@ -12,7 +12,7 @@
     "start": "next start",
     "lint": "biome check --write --unsafe --error-on-warnings src",
     "format": "biome check --write --unsafe src",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "varlock codegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:api": "orval"
@@ -28,12 +28,12 @@
     "@opentelemetry/semantic-conventions": "^1.40.0",
     "@phosphor-icons/react": "^2.1.10",
     "@serwist/turbopack": "^9.5.12",
-    "@t3-oss/env-nextjs": "^0.13.11",
     "@tanstack/react-devtools": "^0.10.12",
     "@tanstack/react-form": "^1.28.6",
     "@tanstack/react-form-devtools": "^0.2.20",
     "@tanstack/react-query": "^5.103.2",
     "@tanstack/react-query-devtools": "^5.103.2",
+    "@varlock/nextjs-integration": "2.0.1",
     "ahooks": "^3.10.0",
     "axios": "^1.20.0",
     "class-variance-authority": "^0.7.1",
@@ -47,6 +47,7 @@
     "resend": "^6.28.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.7.0",
+    "varlock": "1.25.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -55,6 +56,7 @@
     "@types/node": "^26.6.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@varlock/vite-integration": "1.5.6",
     "@vitejs/plugin-react": "^6.1.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "esbuild": "^0.28.0",

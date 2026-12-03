@@ -59,3 +59,8 @@ Read the relevant file from `.agents/rules/` when working on matching code.
 | test-guide | `.agents/rules/test-guide.md` | on request |
 
 <!-- OMA:END -->
+
+
+## Environment configuration
+
+Declare new environment variables in the consumer’s `.env.schema` with a description, type, and sensitivity. Keep real secret values in an ignored `.env.local` or the existing deployment secret store. Run `bun run env:check` and regenerate TypeScript declarations with `bun run env:types` after schema changes. See [the environment inventory](docs/environment.md).

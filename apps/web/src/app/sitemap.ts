@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
-import { env } from "@/config/env";
+import { ENV } from "varlock/env";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = env.NEXT_PUBLIC_SITE_URL;
+  const baseUrl = ENV.NEXT_PUBLIC_SITE_URL;
 
   return [
     {

@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "apps/api/**"
+      - ".env.schema"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/deploy-api.yml"

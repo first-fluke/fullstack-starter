@@ -49,8 +49,12 @@ The Web app serves AASA at `/.well-known/apple-app-site-association`.
 
 ## Runtime configuration
 
-Staging and production require the API origin as a Dart define:
+Set `APP_ENV` and `APP_BASE_URL` in `.env.local` or in the process environment. Varlock validates them before running Flutter, and the wrapper passes them as Dart defines:
 
 ```sh
-flutter run --dart-define=APP_ENV=staging --dart-define=APP_BASE_URL=https://api.example.com
+APP_ENV=staging APP_BASE_URL=https://api.example.com mise //apps/mobile:dev
+APP_ENV=prod APP_BASE_URL=https://api.example.com mise //apps/mobile:build -- apk
 ```
+
+
+Run local Fastlane release lanes from this directory with `bun x --no-install varlock run --inject vars -- bundle exec fastlane <platform> <lane>`. Signing and distribution settings are listed in [the mobile schema](.env.schema).

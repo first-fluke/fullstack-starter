@@ -385,14 +385,10 @@ mise tokens:build
 
 ### Variáveis de Ambiente
 
-Copie os arquivos de exemplo e configure:
+Consulte o `.env.schema` de cada app para ver as variáveis e os valores padrão. Coloque os valores locais no `.env.local` do app e use o gerenciador de segredos da plataforma para implantar. Consulte o [inventário de variáveis](environment.md).
 
 ```bash
-# API
-cp apps/api/.env.example apps/api/.env
-
-# Web
-cp apps/web/.env.example apps/web/.env
+bun run env:check
 
 # Infra
 cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars

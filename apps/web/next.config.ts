@@ -1,15 +1,15 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { withSerwist } from "@serwist/turbopack";
+import { varlockNextConfigPlugin } from "@varlock/nextjs-integration/plugin";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { env } from "./src/config/env";
 
 const repoRoot = path.join(fileURLToPath(new URL(".", import.meta.url)), "../..");
 
 const withNextIntl = createNextIntlPlugin("./src/lib/i18n/request.ts");
 
-const isDev = env.NEXT_PUBLIC_ENABLE_DEVTOOLS === "true";
+const isDev = process.env.NEXT_PUBLIC_ENABLE_DEVTOOLS === "true";
 
 const securityHeaders = [
   {
@@ -75,4 +75,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSerwist(withNextIntl(nextConfig));
+const withVarlock = varlockNextConfigPlugin({
+  freezeIntoBundle: process.env.VERCEL === "1" ? "auto" : false,
+});
+
+export default withVarlock(withSerwist(withNextIntl(nextConfig)));

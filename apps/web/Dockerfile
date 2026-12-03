@@ -1,4 +1,6 @@
 # syntax=docker/dockerfile:1
+FROM ghcr.io/dmno-dev/varlock:1.25.0 AS varlock
+
 FROM oven/bun:1-alpine AS base
 
 FROM base AS deps
@@ -25,6 +27,10 @@ RUN bun run build
 
 FROM base AS runner
 WORKDIR /app
+# hadolint ignore=DL3018
+RUN apk add --no-cache ca-certificates libstdc++
+COPY --from=varlock /usr/local/bin/varlock /usr/local/bin/varlock
+COPY apps/web/.env.schema ./apps/web/.env.schema
 ENV NODE_ENV=production
 
 RUN addgroup --system --gid 1001 nodejs && \
@@ -39,4 +45,5 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
+ENTRYPOINT ["varlock", "run", "--path", "./apps/web/", "--"]
 CMD ["bun", "apps/web/server.js"]
