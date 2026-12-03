@@ -16,7 +16,7 @@ worker_image: asia-northeast3-docker.pkg.dev/your-project/fullstack-starter-prod
 # Runtime secrets for API and worker, installed as /etc/<app>/app.env (0600).
 # Keys: POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD (URL-safe characters),
 # JWT_SECRET, JWE_SECRET_KEY, OAuth client ids/secrets, STORAGE_BACKEND=gcs,
-# GCS_BUCKET_NAME (tf: uploads_bucket). See apps/api/.env.example for the rest.
+# GCS_BUCKET_NAME (tf: uploads_bucket). See apps/api/.env.schema for the rest.
 # `mise //apps/infra:vm:env:export` writes it from Infisical.
 app_env_file: /absolute/path/to/app.env
 

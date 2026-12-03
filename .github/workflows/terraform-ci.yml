@@ -37,6 +37,8 @@ jobs:
           install_args: terraform uv
 
       - name: Run static checks
+        env:
+          MISE_AUTO_INSTALL: "false"
         run: mise //apps/infra:${{ matrix.stack }}:check
 
       - name: Write job summary

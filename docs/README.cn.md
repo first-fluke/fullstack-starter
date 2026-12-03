@@ -384,14 +384,10 @@ mise tokens:build
 
 ### 环境变量
 
-复制示例文件并配置：
+在各应用的 `.env.schema` 中查看变量和默认值。本地配置写入应用的 `.env.local`，部署密钥由部署平台管理。参见[环境变量清单](environment.md)。
 
 ```bash
-# API
-cp apps/api/.env.example apps/api/.env
-
-# Web
-cp apps/web/.env.example apps/web/.env
+bun run env:check
 
 # Infra
 cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { env } from "@/config/env";
+import { ENV } from "varlock/env";
 import { apiClient } from "@/lib/api-client";
 import {
   AUTH_STATE_CHANGE_EVENT,
@@ -126,7 +126,7 @@ export function startOAuthSignIn(
   returnTo = "/"
 ): void {
   const redirectUri = new URL(callbackPath, window.location.origin).toString();
-  const url = new URL(`/api/auth/oauth/${provider}/authorize`, env.NEXT_PUBLIC_API_URL);
+  const url = new URL(`/api/auth/oauth/${provider}/authorize`, ENV.NEXT_PUBLIC_API_URL);
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("return_to", returnTo);
   window.location.assign(url);

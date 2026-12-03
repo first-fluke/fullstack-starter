@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "apps/worker/**"
+      - ".env.schema"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/deploy-worker.yml"

@@ -29,9 +29,11 @@ Thumbs.db
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.schema
 *.env
+/apps/web/env.d.ts
+/apps/infra/freemium/scripts/env.d.ts
 
 # Logs
 logs/

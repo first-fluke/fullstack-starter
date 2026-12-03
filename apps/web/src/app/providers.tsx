@@ -7,16 +7,15 @@ import dynamic from "next/dynamic";
 import { type AbstractIntlMessages, NextIntlClientProvider } from "next-intl";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
-import { env } from "@/config/env";
+import { ENV } from "varlock/env";
 import { getQueryClient } from "@/lib/get-query-client";
 
-const TanStackDevTools =
-  env.NEXT_PUBLIC_ENABLE_DEVTOOLS === "true"
-    ? dynamic(
-        () => import("@/components/devtools/tanstack-devtools").then((mod) => mod.TanStackDevTools),
-        { ssr: false }
-      )
-    : () => null;
+const TanStackDevTools = ENV.NEXT_PUBLIC_ENABLE_DEVTOOLS
+  ? dynamic(
+      () => import("@/components/devtools/tanstack-devtools").then((mod) => mod.TanStackDevTools),
+      { ssr: false }
+    )
+  : () => null;
 
 interface ProvidersProps {
   children: ReactNode;

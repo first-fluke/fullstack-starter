@@ -76,7 +76,7 @@ format = { depends = ["//apps/api:format", "//apps/web:format", "//apps/worker:f
 "i18n:build" = { depends = ["//packages/i18n:build"], run = [{ tasks = ["//apps/mobile:gen:l10n"] }], description = "Build i18n files (web JSON + mobile ARB + dart l10n)" }
 "infra:down" = { depends = ["//apps/api:infra:down"], description = "Stop local infrastructure" }
 "infra:up" = { depends = ["//apps/api:infra:up"], description = "Start local infrastructure" }
-install = { run = ["bun install", "uv sync --all-packages", "mise //apps/mobile:install"], description = "Install workspace dependencies" }
+install = { run = ["bun install", "bun run env:types", "uv sync --all-packages", "mise //apps/mobile:install"], description = "Install workspace dependencies" }
 lint = { depends = ["//apps/api:lint", "//apps/web:lint", "//apps/worker:lint"], description = "Lint all apps" }
 test = { depends = ["//apps/api:test", "//apps/web:test", "//apps/worker:test"], description = "Test all apps" }
 "tokens:build" = { depends = ["//packages/design-tokens:build"], description = "Build design tokens" }
@@ -87,8 +87,8 @@ description = "Validate commit message using the lockfile commitlint"
 run = "hk run commit-msg"
 
 [tasks."git:pre-commit"]
-description = "Lint apps touched by staged files"
-run = "hk run pre-commit"
+description = "Scan staged files for secrets and lint affected apps"
+run = ["bun run env:scan", "hk run pre-commit"]
 
 [tasks."git:pre-push"]
 description = "Validate the branch name and run cached app test suites"

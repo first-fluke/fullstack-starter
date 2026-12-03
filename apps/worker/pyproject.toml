@@ -31,8 +31,8 @@ dev = [
 managed = true
 
 [tool.poe.tasks]
-dev = "litestar --app src.main:app run --reload --port 8080"
-start = "litestar --app src.main:app run --host 0.0.0.0 --port 8080"
+dev = "bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --reload --port 8080"
+start = "bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --host 0.0.0.0 --port 8080"
 lint = "ruff check --fix --unsafe-fixes ."
 format = "ruff format ."
 check = ["lint", "format"]

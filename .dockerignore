@@ -11,6 +11,10 @@
 .vscode
 apps/mobile
 apps/infra
+**/.env
+**/.env.*
+!**/.env.schema
+**/*.env
 **/.venv
 **/node_modules
 **/.next

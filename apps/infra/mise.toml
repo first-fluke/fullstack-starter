@@ -6,11 +6,11 @@
 "gcp:validate" = { dir = "gcp", run = "terraform validate", description = "Validate GCP Terraform" }
 "gcp:output" = { dir = "gcp", run = "terraform output", description = "Show GCP Terraform outputs" }
 "gcp:state:list" = { dir = "gcp", run = "terraform state list", description = "List GCP Terraform state" }
-"gcp:plan" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan GCP infrastructure" }
-"gcp:plan:prod" = { dir = "gcp", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan GCP production" }
-"gcp:apply" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply GCP infrastructure" }
-"gcp:apply:prod" = { dir = "gcp", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply GCP production" }
-"gcp:destroy" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy GCP infrastructure" }
+"gcp:plan" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.tfvars", description = "Plan GCP infrastructure" }
+"gcp:plan:prod" = { dir = "gcp", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan GCP production" }
+"gcp:apply" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.tfvars", description = "Apply GCP infrastructure" }
+"gcp:apply:prod" = { dir = "gcp", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply GCP production" }
+"gcp:destroy" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform destroy -var-file=terraform.tfvars", description = "Destroy GCP infrastructure" }
 "gcp:init:local" = { dir = "gcp", run = "terraform init -backend=false -input=false", description = "Install GCP providers without a backend (for validate)" }
 
 # AWS
@@ -20,11 +20,11 @@
 "aws:validate" = { dir = "aws", run = "terraform validate", description = "Validate AWS Terraform" }
 "aws:output" = { dir = "aws", run = "terraform output", description = "Show AWS Terraform outputs" }
 "aws:state:list" = { dir = "aws", run = "terraform state list", description = "List AWS Terraform state" }
-"aws:plan" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan AWS infrastructure" }
-"aws:plan:prod" = { dir = "aws", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan AWS production" }
-"aws:apply" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply AWS infrastructure" }
-"aws:apply:prod" = { dir = "aws", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply AWS production" }
-"aws:destroy" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy AWS infrastructure" }
+"aws:plan" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.tfvars", description = "Plan AWS infrastructure" }
+"aws:plan:prod" = { dir = "aws", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan AWS production" }
+"aws:apply" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.tfvars", description = "Apply AWS infrastructure" }
+"aws:apply:prod" = { dir = "aws", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply AWS production" }
+"aws:destroy" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform destroy -var-file=terraform.tfvars", description = "Destroy AWS infrastructure" }
 "aws:init:local" = { dir = "aws", run = "terraform init -backend=false -input=false", description = "Install AWS providers without a backend (for validate)" }
 
 # Azure
@@ -34,11 +34,11 @@
 "az:validate" = { dir = "az", run = "terraform validate", description = "Validate Azure Terraform" }
 "az:output" = { dir = "az", run = "terraform output", description = "Show Azure Terraform outputs" }
 "az:state:list" = { dir = "az", run = "terraform state list", description = "List Azure Terraform state" }
-"az:plan" = { dir = "az", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan Azure infrastructure" }
-"az:plan:prod" = { dir = "az", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan Azure production" }
-"az:apply" = { dir = "az", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply Azure infrastructure" }
-"az:apply:prod" = { dir = "az", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply Azure production" }
-"az:destroy" = { dir = "az", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy Azure infrastructure" }
+"az:plan" = { dir = "az", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.tfvars", description = "Plan Azure infrastructure" }
+"az:plan:prod" = { dir = "az", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan Azure production" }
+"az:apply" = { dir = "az", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.tfvars", description = "Apply Azure infrastructure" }
+"az:apply:prod" = { dir = "az", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply Azure production" }
+"az:destroy" = { dir = "az", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform destroy -var-file=terraform.tfvars", description = "Destroy Azure infrastructure" }
 "az:init:local" = { dir = "az", run = "terraform init -backend=false -input=false", description = "Install Azure providers without a backend (for validate)" }
 
 # OCI
@@ -48,11 +48,11 @@
 "oci:validate" = { dir = "oci", run = "terraform validate", description = "Validate OCI Terraform" }
 "oci:output" = { dir = "oci", run = "terraform output", description = "Show OCI Terraform outputs" }
 "oci:state:list" = { dir = "oci", run = "terraform state list", description = "List OCI Terraform state" }
-"oci:plan" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan OCI infrastructure" }
-"oci:plan:prod" = { dir = "oci", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan OCI production" }
-"oci:apply" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply OCI infrastructure" }
-"oci:apply:prod" = { dir = "oci", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply OCI production" }
-"oci:destroy" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy OCI infrastructure" }
+"oci:plan" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.tfvars", description = "Plan OCI infrastructure" }
+"oci:plan:prod" = { dir = "oci", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan OCI production" }
+"oci:apply" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.tfvars", description = "Apply OCI infrastructure" }
+"oci:apply:prod" = { dir = "oci", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply OCI production" }
+"oci:destroy" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform destroy -var-file=terraform.tfvars", description = "Destroy OCI infrastructure" }
 "oci:init:local" = { dir = "oci", run = "terraform init -backend=false -input=false", description = "Install OCI providers without a backend (for validate)" }
 
 # Freemium (Vercel + Supabase + Backblaze)
@@ -60,14 +60,14 @@
 "freemium:fmt" = { dir = "freemium", run = "terraform fmt -recursive", description = "Format freemium Terraform" }
 "freemium:validate" = { dir = "freemium", run = "terraform validate", description = "Validate freemium Terraform" }
 "freemium:output" = { dir = "freemium", run = "terraform output -json", description = "Show freemium Terraform outputs" }
-"freemium:plan" = { dir = "freemium", run = "terraform plan", description = "Plan freemium infrastructure" }
-"freemium:apply" = { dir = "freemium", run = "terraform apply", description = "Apply freemium infrastructure" }
-"freemium:destroy" = { dir = "freemium", run = "terraform destroy", description = "Destroy freemium infrastructure" }
-"freemium:weaviate:up" = { dir = "freemium", run = "bun run scripts/weaviate.ts up", description = "Create WCD cluster" }
-"freemium:weaviate:down" = { dir = "freemium", run = "bun run scripts/weaviate.ts down", description = "Delete WCD cluster" }
-"freemium:weaviate:status" = { dir = "freemium", run = "bun run scripts/weaviate.ts status", description = "Check WCD cluster" }
-"freemium:env:sync" = { dir = "freemium", run = "bun run scripts/env-sync.ts", description = "Sync env vars to Vercel + .env.example" }
-"freemium:status" = { dir = "freemium", run = "bun run scripts/status.ts", description = "Check all provisioned resources" }
+"freemium:plan" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- terraform plan", description = "Plan freemium infrastructure" }
+"freemium:apply" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- terraform apply", description = "Apply freemium infrastructure" }
+"freemium:destroy" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- terraform destroy", description = "Destroy freemium infrastructure" }
+"freemium:weaviate:up" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/weaviate.ts up", description = "Create WCD cluster" }
+"freemium:weaviate:down" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/weaviate.ts down", description = "Delete WCD cluster" }
+"freemium:weaviate:status" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/weaviate.ts status", description = "Check WCD cluster" }
+"freemium:env:sync" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/env-sync.ts", description = "Sync env vars to Vercel" }
+"freemium:status" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/status.ts", description = "Check all provisioned resources" }
 
 # VM (single Compute Engine VM: Docker Compose + host nginx + Let's Encrypt)
 # Terraform provisions the VM; Ansible configures it from vm/ansible.
@@ -77,11 +77,11 @@
 "vm:validate" = { dir = "vm", run = "terraform validate", description = "Validate VM Terraform" }
 "vm:output" = { dir = "vm", run = "terraform output", description = "Show VM Terraform outputs" }
 "vm:state:list" = { dir = "vm", run = "terraform state list", description = "List VM Terraform state" }
-"vm:plan" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan VM infrastructure" }
-"vm:plan:prod" = { dir = "vm", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan VM production" }
-"vm:apply" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply VM infrastructure" }
-"vm:apply:prod" = { dir = "vm", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply VM production" }
-"vm:destroy" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy VM infrastructure" }
+"vm:plan" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.tfvars", description = "Plan VM infrastructure" }
+"vm:plan:prod" = { dir = "vm", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan VM production" }
+"vm:apply" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.tfvars", description = "Apply VM infrastructure" }
+"vm:apply:prod" = { dir = "vm", run = "infisical run --env=prod --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply VM production" }
+"vm:destroy" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- bun --no-env-file x --no-install varlock run --inject vars -p ../ -- terraform destroy -var-file=terraform.tfvars", description = "Destroy VM infrastructure" }
 "vm:init:local" = { dir = "vm", run = "terraform init -backend=false -input=false", description = "Install VM providers without a backend (for validate)" }
 
 # Ansible runs in an isolated, pinned controller through uv (no system Ansible needed).

@@ -390,31 +390,26 @@ mise tokens:build
 
 ### Environment Variables
 
-Copy example files and configure:
+Each app has an `.env.schema` with its keys, defaults, and validation. After `mise install`, put local overrides in that app’s ignored `.env.local`. Existing `.env` files are still read. Process environment variables override files, so the existing deployment secret settings also work.
 
 ```bash
-# API
-cp apps/api/.env.example apps/api/.env
-
-# Web
-cp apps/web/.env.example apps/web/.env
-
-# Infra
+bun run env:check                          # Validate all schemas with sensitive values redacted
+bun run env:types                          # Refresh generated TypeScript declarations
+bun x varlock load --path ./apps/api/       # Validate one app
 cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 ```
 
-### GitHub Actions Secrets
+To add a variable, declare it in the schema next to its consumer. Add a description, an `@type`, and `@required` if the app needs it. Mark credentials `@sensitive` and leave their values blank in the schema. Add the value in `.env.local`, the deployment secret store, or CI secrets as appropriate. Regenerate the TypeScript declarations after changing a TypeScript consumer’s schema. See the [environment inventory](docs/environment.md) for the app and deployment entry points.
 
-Set these secrets in your repository:
+### GitHub Actions configuration
 
-| Secret | Description |
-|--------|-------------|
-| `GCP_PROJECT_ID` | GCP project ID |
-| `GCP_REGION` | GCP region (e.g., `asia-northeast3`) |
-| `WORKLOAD_IDENTITY_PROVIDER` | From Terraform output |
-| `GCP_SERVICE_ACCOUNT` | From Terraform output |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase service account JSON (for mobile deployment) |
-| `FIREBASE_ANDROID_APP_ID` | Firebase Android app ID |
+| Name | GitHub setting | Used by |
+|------|----------------|---------|
+| `GCP_PROJECT_ID`, `GCP_REGION` | Variables | Cloud Run and Artifact Registry deployment workflows |
+| `WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Variables | Google Cloud OIDC authentication. Use the Terraform outputs |
+| `API_URL` | Variable | Web image build input for `NEXT_PUBLIC_API_URL` |
+| `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_ANDROID_APP_ID` | Secrets | Firebase App Distribution |
+| `FIREBASE_TESTERS_GROUP` | Variable | Firebase distribution group, defaults to `testers` |
 
 ### Firebase (Mobile)
 

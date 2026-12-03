@@ -1,16 +1,10 @@
-import {
-  existsSync,
-  readFileSync,
-  appendFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getSupabaseKeys } from "./supabase-keys.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const HACKATHON_DIR = resolve(__dirname, "..");
-const REPO_ROOT = resolve(__dirname, "../../..");
 
 const VERCEL_API_BASE = "https://api.vercel.com";
 
@@ -233,41 +227,6 @@ async function injectVercelEnvVars(
 }
 
 // ---------------------------------------------------------------------------
-// Step 5: .env.example update
-// ---------------------------------------------------------------------------
-
-function ensureEnvExampleKeys(filePath: string, keys: string[]): void {
-  let content = "";
-
-  try {
-    content = readFileSync(filePath, "utf-8");
-  } catch (err: unknown) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
-    console.log(`  [created] ${filePath}`);
-  }
-
-  const missing = keys.filter(
-    (key) => !content.split("\n").some((line) => line.startsWith(`${key}=`)),
-  );
-
-  if (missing.length === 0) {
-    console.log(`  [ok] ${filePath} — all keys present`);
-    return;
-  }
-
-  const toAppend =
-    (content.endsWith("\n") || content === "" ? "" : "\n") +
-    missing.map((k) => `${k}=`).join("\n") +
-    "\n";
-
-  writeFileSync(filePath, content + toAppend, "utf-8");
-
-  for (const key of missing) {
-    console.log(`  [added] ${key} to ${filePath}`);
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -330,26 +289,6 @@ async function main(): Promise<void> {
     },
     "Web project",
   );
-
-  // Step 5: .env.example updates
-  console.log("\nUpdating .env.example files...");
-
-  const apiEnvExample = join(REPO_ROOT, "apps", "api", ".env.example");
-  ensureEnvExampleKeys(apiEnvExample, [
-    "SUPABASE_URL",
-    "SUPABASE_ANON_KEY",
-    "WEAVIATE_URL",
-    "WEAVIATE_API_KEY",
-    "B2_KEY_ID",
-    "B2_APPLICATION_KEY",
-    "B2_BUCKET_NAME",
-  ]);
-
-  const webEnvExample = join(REPO_ROOT, "apps", "web", ".env.example");
-  ensureEnvExampleKeys(webEnvExample, [
-    "NEXT_PUBLIC_SUPABASE_URL",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  ]);
 
   console.log("\nenv-sync complete.");
   console.log("  Supabase URL     :", supabaseUrl);

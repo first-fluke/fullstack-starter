@@ -384,14 +384,10 @@ mise tokens:build
 
 ### 環境変数
 
-サンプルファイルをコピーして設定：
+各アプリの `.env.schema` で環境変数とデフォルト値を確認し、ローカル値はアプリの `.env.local` に設定します。デプロイ用のシークレットはデプロイ先で管理します。[環境変数一覧](environment.md)も参照してください。
 
 ```bash
-# API
-cp apps/api/.env.example apps/api/.env
-
-# Web
-cp apps/web/.env.example apps/web/.env
+bun run env:check
 
 # Infra
 cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars

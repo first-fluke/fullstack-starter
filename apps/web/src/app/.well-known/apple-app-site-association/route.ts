@@ -1,9 +1,10 @@
-import { env } from "@/config/env";
+import { ENV } from "varlock/env";
 
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  const apps = env.MOBILE_APPLE_APP_IDS.split(",")
+  const apps = (ENV.MOBILE_APPLE_APP_IDS ?? "")
+    .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
 

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { env } from "@/config/env";
+import { ENV } from "varlock/env";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: `${env.NEXT_PUBLIC_SITE_URL}/sitemap.xml`,
+    sitemap: `${ENV.NEXT_PUBLIC_SITE_URL}/sitemap.xml`,
   };
 }
