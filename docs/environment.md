@@ -1,6 +1,6 @@
 # Environment inventory
 
-The [root schema](../.env.schema) defines `PROJECT_ENV` (`local`, `staging`, or `prod`). The API and worker import it and select their environment-specific files with it. Next.js uses its normal development, test, and production modes. Mobile selects files with `APP_ENV`, and infra uses Varlock’s detected environment. Each service reads its own `.env` and `.env.local`. Use the shell or the existing deployment settings to override file values.
+The [root schema](../.env.schema) defines `PROJECT_ENV` (`local`, `staging`, or `prod`). The API and worker import it and select their environment-specific files with it. Next.js uses its normal development, test, and production modes. Mobile selects files with `APP_ENV`, and the freemium scripts use Varlock’s detected environment. Each service reads its own `.env` and `.env.local`. Terraform tasks use Infisical or exported process variables and Terraform variable files. Use the shell or the existing deployment settings to override file values.
 
 | Consumer | Keys and where they are read | Previous reference |
 |----------|------------------------------|--------------------|
@@ -25,5 +25,6 @@ Some Terraform stacks also pass platform metadata and inputs to containers, incl
 - Web uses the official Next.js integration and the official Vite plugin for Vitest. The standalone image resolves server settings when it starts. Build-time browser values use `NEXT_PUBLIC_*`.
 - API and worker development and start commands use `varlock run`. Their images validate the existing runtime environment before launching Litestar. Pydantic still handles application-specific validation and settings derivation. Set `REDIS_URL=redis://localhost:6379` in `apps/api/.env.local` to use the local Compose Redis service.
 - Mobile mise tasks and Fastlane release builds pass the validated Flutter inputs as Dart defines. Fastlane receives its signing and distribution inputs through the process environment.
-- Terraform and the freemium scripts receive their existing provider and deployment values through the process environment. The managed-stack commands run Infisical first.
+- Managed-stack Terraform commands run directly through Infisical with the existing `dev`/`prod` environment, `/infra` secret path, and Terraform variable file. Freemium Terraform commands run directly with exported provider credentials; they do not load `.env` files. The infra schemas remain available to `env:check` and `env:scan`.
+- The freemium scripts use Varlock to load and validate their provider and deployment values before running.
 - The Review workflow runs `bun run env:check` and validates sample production API and staging mobile inputs. The pre-commit hook runs `bun run env:scan` against the Git index using each schema.
