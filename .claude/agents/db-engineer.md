@@ -1,7 +1,7 @@
 ---
 name: db-engineer
-description: Database design and implementation specialist. Use for schema, ERD,
-  migration, query tuning, vector DB work.
+description: Design schemas and indexes, write database migrations, and tune SQL
+  and vector queries.
 tools: Read, Write, Edit, Bash, Grep, Glob, mcp__serena__*
 model: sonnet
 maxTurns: 100
