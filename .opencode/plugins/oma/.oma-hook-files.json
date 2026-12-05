@@ -13,7 +13,7 @@
     "filter-test-output.sh": "b03fd019a4ab095f2eaf717d368be00825ce43be39942c5620a7cdf9192355e7",
     "fs-utils.ts": "7482ae97f2d93ade2719601c1996bfc6bd2cea036090c333904eef7ad7f535d1",
     "grok-context.ts": "d8a10213bcafa908a895ab709c9a219ccd6f8d7917d77c184b8d37e0f40ccc35",
-    "hook-output.ts": "37a80fbb55bb6de508f82d1319bec8f232c71126f4798f28cdd590e3de1a4968",
+    "hook-output.ts": "2a2a4b281d50cae04e69f81991a5bd8ec36f5cbc3925de0f93eb2b26d1bbaa24",
     "hud.ts": "73fae4f29869b41a4186e58267a0790327d99a939466c528dcc7e41e08475a7e",
     "inject-log.ts": "1a2d8d128156409cb0ee1fe1da9b118e8d43048b027850e60594c2e5458d8ea7",
     "keyword-detector.ts": "fca33fafe14b2b3f5c74c219ddfdda3c2bed1296f36f65e0c7c922a2603bd8ce",
@@ -36,8 +36,8 @@
     "state-lock.ts": "88b0270001e0135e695fa0838b6e841bbd050d5ee2a5c21ab71cd546b47c0530",
     "state-marker.ts": "a8a055d17dcb35c4092c5475f308e9f20a26fd0616c840af0b4753f26b591949",
     "test-filter.ts": "e74f81e1f287a477c851784d1df6bb2907766dedabe34ec6597cc525c2555328",
-    "triggers.json": "e8d011a0d22da6b6bcc9bf9ab8b9ebf65c033ec4734c9bf982b56db4eaf8f9db",
-    "types.ts": "e6407c55341585053224b42fd6d3aef9628986a09a95d315b5e5c29977a99dec",
+    "triggers.json": "5a8e23086c2a6dce0a2e290f369605e8f14bbb05336ed851de82fa4212cce51e",
+    "types.ts": "a2d94b087e9b1b28a387618c81f7246d71e22623e2a3a72d092604cb793a0606",
     "vendor-detect.ts": "b105b9cfd2456712ceff911adae6c1310781816e1976f3a98700362293e3a83e",
     "vendor-renderer.ts": "d18837b8e58944569d57b382d115a254f10c3c9dddd2770231150aa38824ef54"
   }
