@@ -54,7 +54,8 @@
       },
       "suspicious": {
         "noExplicitAny": "error",
-        "noLeakedRender": "error"
+        "noLeakedRender": "error",
+        "noTsIgnore": "error"
       }
     }
   },

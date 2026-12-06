@@ -11,6 +11,7 @@ case "${1:-}" in
       echo "Validating $schema"
       "$varlock" load --path "$schema"
     done
+    bun scripts/check-env-schemas.ts
     ;;
   scan)
     # Varlock 1.25 selects staged paths but reads their working-tree contents.

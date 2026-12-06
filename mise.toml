@@ -71,14 +71,14 @@ hk = "2.7.0"
 "dev:web" = { depends = ["//apps/api:dev", "//apps/web:dev"], description = "Start API and Web services" }
 "dev:mobile" = { depends = ["//apps/api:dev", "//apps/mobile:dev"], description = "Start API and Mobile services" }
 dev = { depends = ["//apps/api:dev", "//apps/web:dev", "//apps/worker:dev"], description = "Start all services" }
-format = { depends = ["//apps/api:format", "//apps/web:format", "//apps/worker:format"], description = "Format all apps" }
+format = { depends = ["//apps/api:format", "//apps/web:format", "//apps/worker:format", "//packages/design-tokens:format", "//packages/i18n:format"], description = "Format all apps and packages" }
 "gen:api" = { depends = ["//apps/api:gen:openapi"], run = [{ tasks = ["//apps/web:gen:api", "//apps/mobile:gen:api"] }], description = "Generate OpenAPI schema and API clients" }
 "i18n:build" = { depends = ["//packages/i18n:build"], run = [{ tasks = ["//apps/mobile:gen:l10n"] }], description = "Build i18n files (web JSON + mobile ARB + dart l10n)" }
 "infra:down" = { depends = ["//apps/api:infra:down"], description = "Stop local infrastructure" }
 "infra:up" = { depends = ["//apps/api:infra:up"], description = "Start local infrastructure" }
 install = { run = ["bun install", "bun run env:types", "uv sync --all-packages", "mise //apps/mobile:install"], description = "Install workspace dependencies" }
-lint = { depends = ["//apps/api:lint", "//apps/web:lint", "//apps/worker:lint"], description = "Lint all apps" }
-test = { depends = ["//apps/api:test", "//apps/web:test", "//apps/worker:test"], description = "Test all apps" }
+lint = { depends = ["//apps/api:lint", "//apps/web:lint", "//apps/worker:lint", "//packages/design-tokens:lint", "//packages/i18n:lint"], description = "Lint all apps and packages" }
+test = { depends = ["//apps/api:test", "//apps/web:test", "//apps/worker:test", "//packages/design-tokens:test", "//packages/i18n:test"], description = "Test all apps and packages" }
 "tokens:build" = { depends = ["//packages/design-tokens:build"], description = "Build design tokens" }
 typecheck = { depends = ["//apps/api:typecheck", "//apps/worker:typecheck", "//apps/web:typecheck", "//packages/design-tokens:typecheck", "//packages/i18n:typecheck"], description = "Type check all apps and packages" }
 

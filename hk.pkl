@@ -24,6 +24,14 @@ hooks {
         glob = "apps/mobile/**"
         check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE mise //apps/mobile:lint"
       }
+      ["design-tokens"] {
+        glob = List("packages/design-tokens/**", "apps/web/src/app/[locale]/tokens.css", "apps/mobile/lib/core/theme/generated_theme.dart")
+        check = "mise //packages/design-tokens:lint && mise //packages/design-tokens:test"
+      }
+      ["i18n"] {
+        glob = List("packages/i18n/**", "apps/web/src/config/messages/**", "apps/mobile/lib/i18n/messages/**")
+        check = "mise //packages/i18n:lint && mise //packages/i18n:test"
+      }
       // Same tasks Terraform CI runs; see apps/infra/mise.toml `<stack>:check`.
       ["infra-gcp"] {
         glob = "apps/infra/gcp/**"

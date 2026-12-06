@@ -4,31 +4,37 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
-const SOURCE_DIR = join(ROOT, "src");
-const WEB_OUTPUT_DIR = resolve(ROOT, "../../apps/web/src/config/messages");
-const MOBILE_OUTPUT_DIR = resolve(ROOT, "../../apps/mobile/lib/i18n/messages");
+export const SOURCE_DIR = join(ROOT, "src");
+export const WEB_OUTPUT_DIR = resolve(ROOT, "../../apps/web/src/config/messages");
+export const MOBILE_OUTPUT_DIR = resolve(ROOT, "../../apps/mobile/lib/i18n/messages");
 
-interface ArbFile {
+export interface ArbFile {
   [key: string]: string | object;
 }
 
-interface NestedJson {
+export interface NestedJson {
   [key: string]: string | NestedJson;
 }
 
-function parseArgs(): { target: "all" | "web" | "mobile" } {
-  const args = process.argv.slice(2);
-  const targetIndex = args.indexOf("--target");
-  if (targetIndex !== -1 && args[targetIndex + 1]) {
-    const target = args[targetIndex + 1];
-    if (target === "web" || target === "mobile") {
-      return { target };
+export function parseArgs(args = process.argv.slice(2)): { target: "all" | "web" | "mobile" } {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--target" && args[i + 1]) {
+      const target = args[i + 1];
+      if (target === "web" || target === "mobile") {
+        return { target };
+      }
+    } else if (arg.startsWith("--target=")) {
+      const target = arg.slice("--target=".length);
+      if (target === "web" || target === "mobile") {
+        return { target };
+      }
     }
   }
   return { target: "all" };
 }
 
-function readArbFiles(): Map<string, ArbFile> {
+export function readArbFiles(): Map<string, ArbFile> {
   const files = new Map<string, ArbFile>();
   const arbFiles = readdirSync(SOURCE_DIR).filter((f) => f.endsWith(".arb"));
 
@@ -43,11 +49,11 @@ function readArbFiles(): Map<string, ArbFile> {
 
 const COMMON_KEYS = ["loading", "error", "save", "cancel", "confirm", "delete", "retry"];
 
-function isArbMetadataKey(key: string): boolean {
+export function isArbMetadataKey(key: string): boolean {
   return key.startsWith("@@") || key.startsWith("@");
 }
 
-function arbToNestedJson(arb: ArbFile): NestedJson {
+export function arbToNestedJson(arb: ArbFile): NestedJson {
   const result: NestedJson = {};
 
   for (const [key, value] of Object.entries(arb)) {
@@ -70,7 +76,7 @@ function arbToNestedJson(arb: ArbFile): NestedJson {
   return result;
 }
 
-function arbToMobileArb(arb: ArbFile, locale: string): ArbFile {
+export function arbToMobileArb(arb: ArbFile, locale: string): ArbFile {
   const result: ArbFile = { "@@locale": locale };
 
   for (const [key, value] of Object.entries(arb)) {
@@ -136,4 +142,6 @@ function main(): void {
   console.log("i18n build completed!");
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
