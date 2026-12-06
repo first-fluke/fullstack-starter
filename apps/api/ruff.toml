@@ -11,8 +11,11 @@ select = [
     "UP",    # pyupgrade
     "ASYNC", # flake8-async
     "S",     # bandit (security)
-    "SIM",   # flake8-simplify
-    "RUF",   # Ruff-specific
+    "SIM",    # flake8-simplify
+    "RUF",    # Ruff-specific
+    "PGH",    # pygrep-hooks (ban blanket # type: ignore / # noqa)
+    "ANN001", # require parameter type annotations (including tests)
+    "ANN201", # require public function return type annotations
 ]
 ignore = [
     "B008",  # Do not perform function call in argument defaults (Litestar Parameter/Dependency)
@@ -29,3 +32,4 @@ known-first-party = ["src"]
 [format]
 quote-style = "double"
 indent-style = "space"
+line-ending = "lf"

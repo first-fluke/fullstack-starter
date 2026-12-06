@@ -231,17 +231,6 @@ describe("Alpha channel handling", () => {
   });
 });
 
-const WHITESPACE_RE = /\s+/g;
-const OPEN_PAREN_SPACE_RE = /\(\s+/g;
-const TRAILING_COMMA_RE = /,\s*\)/g;
-
-const normalizeDart = (source: string): string =>
-  source
-    .replace(WHITESPACE_RE, " ")
-    .replace(OPEN_PAREN_SPACE_RE, "(")
-    .replace(TRAILING_COMMA_RE, ")")
-    .trim();
-
 describe("Token invariants and generated artifacts", () => {
   it("should keep light and dark palette keys identical", () => {
     const lightKeys = Object.keys(tokens.color.light).sort();
@@ -283,8 +272,8 @@ describe("Token invariants and generated artifacts", () => {
   it("should keep apps/mobile generated_theme.dart in sync with packages/design-tokens/src/tokens.ts", () => {
     const actual = readFileSync(DART_OUTPUT_PATH, "utf-8");
     expect(
-      normalizeDart(actual),
+      actual,
       "generated_theme.dart is out of sync — edit packages/design-tokens/src/tokens.ts and run 'mise //packages/design-tokens:build'"
-    ).toBe(normalizeDart(generateDartFile()));
+    ).toBe(generateDartFile());
   });
 });

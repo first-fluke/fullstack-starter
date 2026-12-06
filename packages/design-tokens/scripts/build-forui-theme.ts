@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type OklchColor, tokens } from "../src/tokens.js";
-import { oklchToP3, p3ToFlutterColor } from "./oklch-to-p3.js";
+import { oklchToP3 } from "./oklch-to-p3.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const OUTPUT_PATH = resolve(
@@ -12,7 +12,15 @@ export const OUTPUT_PATH = resolve(
 
 function oklchToFlutter(oklch: OklchColor): string {
   const p3 = oklchToP3(oklch);
-  return p3ToFlutterColor(p3);
+  return [
+    "Color.from(",
+    `      alpha: ${p3.a.toFixed(3)},`,
+    `      red: ${p3.r.toFixed(4)},`,
+    `      green: ${p3.g.toFixed(4)},`,
+    `      blue: ${p3.b.toFixed(4)},`,
+    "      colorSpace: ColorSpace.displayP3,",
+    "    )",
+  ].join("\n");
 }
 
 // Infer keys from the light theme token definition
