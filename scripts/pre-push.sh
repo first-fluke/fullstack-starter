@@ -47,7 +47,8 @@ run_gate() {
       cached_gate api "apps/api" mise //apps/api:test
       ;;
     web)
-      cached_gate web "apps/web packages/design-tokens packages/i18n" mise //apps/web:test
+      cached_gate web "apps/web packages/design-tokens packages/i18n" \
+        bash -c 'mise //packages/design-tokens:test && mise //packages/i18n:test && mise //apps/web:test'
       ;;
     worker)
       cached_gate worker "apps/worker" mise //apps/worker:test

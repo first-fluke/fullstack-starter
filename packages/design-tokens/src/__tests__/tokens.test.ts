@@ -1,4 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { OUTPUT_PATH as CSS_OUTPUT_PATH, generateCss } from "../../scripts/build-css.js";
+import {
+  OUTPUT_PATH as DART_OUTPUT_PATH,
+  generateDartFile,
+} from "../../scripts/build-forui-theme.js";
 import {
   gammaEncode,
   linearSrgbToXyz,
@@ -10,7 +16,7 @@ import {
   p3ToHex,
   xyzToLinearP3,
 } from "../../scripts/oklch-to-p3.js";
-import type { OklchColor } from "../tokens.js";
+import { type OklchColor, tokens } from "../tokens.js";
 
 describe("OKLCH to P3 conversion", () => {
   describe("oklchToOklab", () => {
@@ -222,5 +228,52 @@ describe("Alpha channel handling", () => {
 
     const p3 = oklchToP3(opaque);
     expect(p3.a).toBe(1);
+  });
+});
+
+describe("Token invariants and generated artifacts", () => {
+  it("should keep light and dark palette keys identical", () => {
+    const lightKeys = Object.keys(tokens.color.light).sort();
+    const darkKeys = Object.keys(tokens.color.dark).sort();
+
+    expect(darkKeys).toEqual(lightKeys);
+  });
+
+  it("should define valid OKLCH ranges for every color token", () => {
+    const groups: Array<[string, Record<string, OklchColor>]> = [
+      ["light", tokens.color.light],
+      ["dark", tokens.color.dark],
+      ["semantic", tokens.semantic],
+    ];
+
+    for (const [group, entries] of groups) {
+      for (const [name, color] of Object.entries(entries)) {
+        expect(color.l, `${group}.${name}.l`).toBeGreaterThanOrEqual(0);
+        expect(color.l, `${group}.${name}.l`).toBeLessThanOrEqual(1);
+        expect(color.c, `${group}.${name}.c`).toBeGreaterThanOrEqual(0);
+        expect(color.h, `${group}.${name}.h`).toBeGreaterThanOrEqual(0);
+        expect(color.h, `${group}.${name}.h`).toBeLessThanOrEqual(360);
+        if (color.a !== undefined) {
+          expect(color.a, `${group}.${name}.a`).toBeGreaterThanOrEqual(0);
+          expect(color.a, `${group}.${name}.a`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it("should keep apps/web tokens.css in sync with packages/design-tokens/src/tokens.ts", () => {
+    const actual = readFileSync(CSS_OUTPUT_PATH, "utf-8");
+    expect(
+      actual,
+      "tokens.css is out of sync — edit packages/design-tokens/src/tokens.ts and run 'mise //packages/design-tokens:build'"
+    ).toBe(generateCss());
+  });
+
+  it("should keep apps/mobile generated_theme.dart in sync with packages/design-tokens/src/tokens.ts", () => {
+    const actual = readFileSync(DART_OUTPUT_PATH, "utf-8");
+    expect(
+      actual,
+      "generated_theme.dart is out of sync — edit packages/design-tokens/src/tokens.ts and run 'mise //packages/design-tokens:build'"
+    ).toBe(generateDartFile());
   });
 });

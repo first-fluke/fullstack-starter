@@ -33,13 +33,43 @@
     "description": "Delete button text"
   },
   "login": "Log in",
+  "@login": {
+    "description": "Login action label"
+  },
   "email": "Email",
+  "@email": {
+    "description": "Email field label"
+  },
   "password": "Password",
+  "@password": {
+    "description": "Password field label"
+  },
   "loginWithEmail": "Log in with email",
+  "@loginWithEmail": {
+    "description": "Email login button label"
+  },
   "loginWithPasskey": "Log in with a passkey",
+  "@loginWithPasskey": {
+    "description": "Passkey login button label"
+  },
   "registerPasskey": "Add a passkey",
+  "@registerPasskey": {
+    "description": "Passkey registration button label"
+  },
   "passkeyRegistered": "Passkey added",
+  "@passkeyRegistered": {
+    "description": "Confirmation message after registering a passkey"
+  },
   "logout": "Log out",
+  "@logout": {
+    "description": "Logout action label"
+  },
   "emailRequired": "Enter your email address",
-  "emailPasswordRequired": "Enter your email address and password"
+  "@emailRequired": {
+    "description": "Validation message when email is missing"
+  },
+  "emailPasswordRequired": "Enter your email address and password",
+  "@emailPasswordRequired": {
+    "description": "Validation message when email or password is missing"
+  }
 }

@@ -254,3 +254,14 @@ export const tokens = {
 
 export type ColorTokens = typeof tokens.color.light;
 export type ColorKey = keyof ColorTokens;
+
+// Compile-time check: light and dark palettes must define the exact same keys.
+type AssertSameKeys<A, B> = [keyof A] extends [keyof B]
+  ? [keyof B] extends [keyof A]
+    ? true
+    : false
+  : false;
+type Expect<T extends true> = T;
+export type ColorPaletteParity = Expect<
+  AssertSameKeys<typeof tokens.color.light, typeof tokens.color.dark>
+>;

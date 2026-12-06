@@ -45,18 +45,13 @@ Read the relevant file from `.agents/rules/` when working on matching code.
 
 | Rule | File | Scope |
 |------|------|-------|
-| branching-strategy | `.agents/rules/branching-strategy.md` | on request |
-| build-guide | `.agents/rules/build-guide.md` | on request |
 | database | `.agents/rules/database.md` | **/*.{sql,prisma} |
 | design-tokens-guide | `.agents/rules/design-tokens-guide.md` | on request |
 | frontend | `.agents/rules/frontend.md` | **/*.{tsx,jsx,css,scss} |
 | i18n-arb | `.agents/rules/i18n-arb.md` | **/*.arb |
 | i18n-guide | `.agents/rules/i18n-guide.md` | always |
 | infrastructure | `.agents/rules/infrastructure.md` | **/*.{tf,tfvars,hcl} |
-| lint-format-guide | `.agents/rules/lint-format-guide.md` | on request |
 | mobile | `.agents/rules/mobile.md` | **/*.{dart,swift,kt} |
-| preferred-editing-tools | `.agents/rules/preferred-editing-tools.md` | on request |
-| test-guide | `.agents/rules/test-guide.md` | on request |
 
 <!-- OMA:END -->
 

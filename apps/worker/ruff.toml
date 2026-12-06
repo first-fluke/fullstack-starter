@@ -2,7 +2,7 @@ line-length = 88
 target-version = "py314"
 
 [lint]
-select = ["E", "W", "F", "I", "B", "UP", "ASYNC", "S", "SIM", "RUF"]
+select = ["E", "W", "F", "I", "B", "UP", "ASYNC", "S", "SIM", "RUF", "PGH", "ANN001", "ANN201"]
 ignore = ["B008", "S101"]
 
 [lint.isort]
@@ -11,3 +11,4 @@ known-first-party = ["src"]
 [format]
 quote-style = "double"
 indent-style = "space"
+line-ending = "lf"
