@@ -76,50 +76,6 @@
 wait
 ```
 
-**Monitor in real-time:**
-```bash
-# Terminal (separate terminal window)
-bun run dashboard
-
-# Or browser
-bun run dashboard:web
-# → http://localhost:9847
-```
-
----
-
-## Real-time Dashboards
-
-### Terminal Dashboard
-
-```bash
-bun run dashboard
-```
-
-Watches `.serena/memories/` using `fswatch` (macOS) or `inotifywait` (Linux). Displays a live table with session status, agent states, turns, and latest activity. Updates automatically when memory files change.
-
-**Requirements:**
-- macOS: `brew install fswatch`
-- Linux: `apt install inotify-tools`
-
-### Web Dashboard
-
-```bash
-bun install          # first time only
-bun run dashboard:web
-```
-
-Open `http://localhost:9847` in your browser. Features:
-
-- **Real-time updates** via WebSocket (event-driven, not polling)
-- **Auto-reconnect** if the connection drops
-- **Serena-themed UI** with purple accent colors
-- **Session status** — ID and running/completed/failed state
-- **Agent table** — name, status (with colored dots), turn count, task description
-- **Activity log** — latest changes from progress and result files
-
-The server watches `.serena/memories/` using chokidar with debounce (100ms). Only changed files trigger reads — no full re-scan.
-
 ---
 
 ## Key Concepts
@@ -148,7 +104,7 @@ Mission Control dashboard in Antigravity IDE. Spawn agents, assign workspaces, m
 Agent outputs stored at `.gemini/antigravity/brain/`. Contains plans, code, reports, and coordination notes.
 
 ### Serena Memory
-Structured runtime state at `.serena/memories/`. The orchestrator writes session info, task boards, per-agent progress, and results. Dashboards watch these files for monitoring.
+Structured runtime state at `.serena/memories/`. The orchestrator writes session info, task boards, per-agent progress, and results.
 
 ### Workspaces
 Agents can work in separate directories to avoid conflicts:
@@ -181,7 +137,6 @@ Type these in Antigravity IDE chat to trigger step-by-step workflows:
 
 | Command | Description |
 |---------|-------------|
-| `/coordinate` | Multi-agent orchestration via Agent Manager UI |
 | `/work` | Automated parallel agent execution (plan → spawn agents → verify → QA review) |
 | `/plan` | PM task decomposition with API contracts |
 | `/review` | Full QA pipeline (security, performance, accessibility, code quality) |
@@ -216,7 +171,7 @@ You: "Build a TODO app with authentication"
 ### Workflow B-2: Multi-Agent Project (Explicit)
 
 ```
-You: /coordinate
+You: /work
   → Step-by-step guided workflow
   → PM planning → plan review → agent spawning → monitoring → QA review
 ```
@@ -231,15 +186,6 @@ You: "Login button throws TypeError"
   → Similar patterns checked
 ```
 
-### Workflow D: CLI Orchestration with Dashboard
-
-```
-Terminal 1: bun run dashboard:web
-Terminal 2: ./scripts/spawn-subagent.sh backend "task" ./backend &
-            ./scripts/spawn-subagent.sh frontend "task" ./frontend &
-Browser:    http://localhost:9847 → real-time status
-```
-
 ---
 
 ## Tips
@@ -248,8 +194,7 @@ Browser:    http://localhost:9847 → real-time status
 2. **Use Agent Manager** for multi-domain projects — don't try to do everything in one chat
 3. **Review Knowledge Base** — check `.gemini/antigravity/brain/` for API consistency
 4. **Iterate with re-spawns** — refine instructions, don't start over
-5. **Use dashboards** — `bun run dashboard` or `bun run dashboard:web` to monitor orchestrator sessions
-6. **Separate workspaces** — assign each agent its own directory
+5. **Separate workspaces** — assign each agent its own directory
 
 ---
 
@@ -260,9 +205,6 @@ Browser:    http://localhost:9847 → real-time status
 | Skills not loading | `antigravity open .`, check `.agent/skills/`, restart IDE |
 | Agent Manager not found | View → Agent Manager menu, requires Antigravity 2026+ |
 | Incompatible agent outputs | Review both in Knowledge Base, re-spawn with corrections |
-| Dashboard: "No agents" | Memory files not created yet, run orchestrator first |
-| Web dashboard won't start | Run `bun install` to install chokidar and ws |
-| fswatch not found | macOS: `brew install fswatch`, Linux: `apt install inotify-tools` |
 | QA report has 50+ issues | Focus on CRITICAL/HIGH first, document rest for later |
 
 ---
@@ -270,8 +212,6 @@ Browser:    http://localhost:9847 → real-time status
 ## Bun Scripts
 
 ```bash
-bun run dashboard       # Terminal real-time dashboard
-bun run dashboard:web   # Web dashboard → http://localhost:9847
 bun run validate        # Validate skill files
 bun run info            # Show this usage guide
 ```
@@ -282,10 +222,9 @@ bun run info            # Show this usage guide
 
 If you want to integrate these skills into your existing Antigravity project, see [AGENT_GUIDE.md](./AGENT_GUIDE.md) for:
 - Quick 3-step integration
-- Full dashboard integration
 - Customizing skills for your tech stack
 - Troubleshooting and best practices
 
 ---
 
-**Just chat in Antigravity IDE.** For monitoring, use the dashboards. For CLI execution, use the orchestrator scripts. To integrate into your existing project, see [AGENT_GUIDE.md](./AGENT_GUIDE.md).
+**Just chat in Antigravity IDE.** For CLI execution, use the orchestrator scripts. To integrate into your existing project, see [AGENT_GUIDE.md](./AGENT_GUIDE.md).

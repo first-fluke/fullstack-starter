@@ -74,50 +74,6 @@
 wait
 ```
 
-**Monitore em tempo real:**
-```bash
-# Terminal (janela separada)
-bun run dashboard
-
-# Ou navegador
-bun run dashboard:web
-# → http://localhost:9847
-```
-
----
-
-## Dashboards em Tempo Real
-
-### Dashboard de Terminal
-
-```bash
-bun run dashboard
-```
-
-Observa `.serena/memories/` usando `fswatch` (macOS) ou `inotifywait` (Linux). Exibe uma tabela ao vivo com status de sessão, estados de agentes, turnos e atividade mais recente. Atualiza automaticamente quando os arquivos de memória mudam.
-
-**Requisitos:**
-- macOS: `brew install fswatch`
-- Linux: `apt install inotify-tools`
-
-### Dashboard Web
-
-```bash
-bun install          # primeira vez apenas
-bun run dashboard:web
-```
-
-Abra `http://localhost:9847` no navegador. Recursos:
-
-- **Atualizações em tempo real** via WebSocket (event-driven, não polling)
-- **Reconexão automática** se a conexão cair
-- **UI com tema Serena** com cores de destaque roxas
-- **Status da sessão** — ID e estado running/completed/failed
-- **Tabela de agentes** — nome, status (com pontos coloridos), contagem de turnos, descrição da tarefa
-- **Log de atividade** — alterações mais recentes dos arquivos de progresso e resultados
-
-O servidor observa `.serena/memories/` usando chokidar com debounce (100ms). Apenas arquivos alterados disparam leituras — sem re-scan completo.
-
 ---
 
 ## Conceitos Principais
@@ -146,7 +102,7 @@ Dashboard de Mission Control no Antigravity IDE. Gere agentes, atribua workspace
 Saídas dos agentes armazenadas em `.gemini/antigravity/brain/`. Contém planos, código, relatórios e notas de coordenação.
 
 ### Memória Serena
-Estado runtime estruturado em `.serena/memories/`. O orquestrador escreve informações de sessão, boards de tarefas, progresso por agente e resultados. Os dashboards observam estes arquivos para monitoramento.
+Estado runtime estruturado em `.serena/memories/`. O orquestrador escreve informações de sessão, boards de tarefas, progresso por agente e resultados.
 
 ### Workspaces
 Agentes podem trabalhar em diretórios separados para evitar conflitos:
@@ -179,7 +135,6 @@ Digite estes no chat do Antigravity IDE para acionar workflows step-by-step:
 
 | Comando | Descrição |
 |---------|-----------|
-| `/coordinate` | Orquestração multi-agente via UI do Gerenciador de Agentes |
 | `/work` | Execução paralela automatizada de agentes (planejar → gerar agentes → verificar → revisão QA) |
 | `/plan` | Decomposição de tarefas PM com contratos de API |
 | `/review` | Pipeline completo de QA (segurança, performance, acessibilidade, qualidade de código) |
@@ -214,7 +169,7 @@ Você: "Construa um app TODO com autenticação"
 ### Workflow B-2: Projeto Multi-Agente (Explícito)
 
 ```
-Você: /coordinate
+Você: /work
   → Workflow guiado step-by-step
   → Planejamento PM → revisão do plano → geração de agentes → monitoramento → revisão QA
 ```
@@ -229,15 +184,6 @@ Você: "Botão de login lança TypeError"
   → Verificação de padrões similares
 ```
 
-### Workflow D: Orquestração CLI com Dashboard
-
-```
-Terminal 1: bun run dashboard:web
-Terminal 2: ./scripts/spawn-subagent.sh backend "task" ./backend &
-            ./scripts/spawn-subagent.sh frontend "task" ./frontend &
-Navegador:  http://localhost:9847 → status em tempo real
-```
-
 ---
 
 ## Dicas
@@ -246,8 +192,7 @@ Navegador:  http://localhost:9847 → status em tempo real
 2. **Use o Gerenciador de Agentes** para projetos multi-domínio — não tente fazer tudo em um chat
 3. **Revise a Base de Conhecimento** — verifique `.gemini/antigravity/brain/` para consistência de API
 4. **Itere com regerações** — refine instruções, não comece do zero
-5. **Use dashboards** — `bun run dashboard` ou `bun run dashboard:web` para monitorar sessões do orquestrador
-6. **Separe workspaces** — atribua seu próprio diretório a cada agente
+5. **Separe workspaces** — atribua seu próprio diretório a cada agente
 
 ---
 
@@ -258,9 +203,6 @@ Navegador:  http://localhost:9847 → status em tempo real
 | Skills não carregando | `antigravity open .`, verifique `.agent/skills/`, reinicie o IDE |
 | Gerenciador de Agentes não encontrado | Menu View → Agent Manager, requer Antigravity 2026+ |
 | Saídas de agentes incompatíveis | Revise ambas na Base de Conhecimento, regenere com correções |
-| Dashboard: "No agents" | Arquivos de memória ainda não criados, execute o orquestrador primeiro |
-| Dashboard web não inicia | Execute `bun install` para instalar chokidar e ws |
-| fswatch não encontrado | macOS: `brew install fswatch`, Linux: `apt install inotify-tools` |
 | Relatório QA com 50+ problemas | Foque em CRITICAL/HIGH primeiro, documente o resto para depois |
 
 ---
@@ -268,8 +210,6 @@ Navegador:  http://localhost:9847 → status em tempo real
 ## Scripts Bun
 
 ```bash
-bun run dashboard       # Dashboard em tempo real no terminal
-bun run dashboard:web   # Dashboard web → http://localhost:9847
 bun run validate        # Validar arquivos de skills
 bun run info            # Mostrar este guia de uso
 ```
@@ -280,10 +220,9 @@ bun run info            # Mostrar este guia de uso
 
 Se você quer integrar estas skills no seu projeto Antigravity existente, veja [AGENT_GUIDE.md](./AGENT_GUIDE.md) para:
 - Integração rápida em 3 passos
-- Integração completa do dashboard
 - Customização de skills para sua stack tecnológica
 - Troubleshooting e boas práticas
 
 ---
 
-**Basta conversar no Antigravity IDE.** Para monitoramento, use os dashboards. Para execução CLI, use os scripts do orquestrador. Para integrar no seu projeto existente, veja [AGENT_GUIDE.md](./AGENT_GUIDE.md).
+**Basta conversar no Antigravity IDE.** Para execução CLI, use os scripts do orquestrador. Para integrar no seu projeto existente, veja [AGENT_GUIDE.md](./AGENT_GUIDE.md).
