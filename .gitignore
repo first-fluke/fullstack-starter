@@ -106,3 +106,5 @@ docs/plans/
 
 .agents/oma-config.local.cue
 .agents/oma-config.local.yaml
+
+.commandcode/settings.local.json

@@ -76,50 +76,6 @@
 wait
 ```
 
-**실시간 모니터링:**
-```bash
-# 터미널 (별도 창)
-bun run dashboard
-
-# 또는 브라우저
-bun run dashboard:web
-# → http://localhost:9847
-```
-
----
-
-## 실시간 대시보드
-
-### 터미널 대시보드
-
-```bash
-bun run dashboard
-```
-
-`fswatch` (macOS) 또는 `inotifywait` (Linux)로 `.serena/memories/`를 감시합니다. 세션 상태, 에이전트 상태, 턴 수, 최신 활동을 실시간 테이블로 표시합니다. 메모리 파일 변경 시 자동으로 업데이트됩니다.
-
-**요구 사항:**
-- macOS: `brew install fswatch`
-- Linux: `apt install inotify-tools`
-
-### 웹 대시보드
-
-```bash
-bun install          # 최초 1회
-bun run dashboard:web
-```
-
-브라우저에서 `http://localhost:9847` 열기. 기능:
-
-- **WebSocket 실시간 업데이트** (폴링 아님)
-- **자동 재연결** — 연결 끊어지면 자동 복구
-- **Serena 테마 UI** — 보라색 강조
-- **세션 상태** — ID와 실행/완료/실패 상태
-- **에이전트 테이블** — 이름, 상태 (컬러 도트), 턴 수, 태스크 설명
-- **활동 로그** — progress 및 result 파일의 최신 변경 사항
-
-서버는 chokidar로 `.serena/memories/`를 감시하며 debounce (100ms)를 적용합니다. 변경된 파일만 읽으므로 — 전체 재스캔 없음.
-
 ---
 
 ## 핵심 개념
@@ -148,7 +104,7 @@ Antigravity IDE의 Mission Control 대시보드입니다. 에이전트 생성, �
 에이전트 산출물이 `.gemini/antigravity/brain/`에 저장됩니다. 기획서, 코드, 리포트, 조율 메모 포함.
 
 ### Serena Memory
-구조화된 런타임 상태가 `.serena/memories/`에 저장됩니다. Orchestrator가 세션 정보, 태스크 보드, 에이전트별 진행 상황, 결과를 기록합니다. 대시보드들이 이 파일들을 감시하여 모니터링합니다.
+구조화된 런타임 상태가 `.serena/memories/`에 저장됩니다. Orchestrator가 세션 정보, 태스크 보드, 에이전트별 진행 상황, 결과를 기록합니다.
 
 ### Workspaces (워크스페이스)
 에이전트들이 별도 디렉토리에서 작업하여 충돌을 피합니다:
@@ -181,7 +137,6 @@ Antigravity IDE 채팅에서 입력하여 단계별 워크플로우를 실행합
 
 | 명령어 | 설명 |
 |--------|------|
-| `/coordinate` | Agent Manager UI를 통한 멀티 에이전트 조율 |
 | `/work` | 자동 병렬 에이전트 실행 (계획 → 에이전트 생성 → 검증 → QA 검토) |
 | `/plan` | PM 태스크 분해 + API 계약 정의 |
 | `/review` | 전체 QA 파이프라인 (보안, 성능, 접근성, 코드 품질) |
@@ -216,7 +171,7 @@ Antigravity IDE 채팅에서 입력하여 단계별 워크플로우를 실행합
 ### 워크플로우 B-2: 멀티 에이전트 프로젝트 (명시적)
 
 ```
-입력: /coordinate
+입력: /work
   → 단계별 가이드 워크플로우
   → PM 기획 → 계획 검토 → 에이전트 생성 → 모니터링 → QA 검토
 ```
@@ -230,15 +185,6 @@ Antigravity IDE 채팅에서 입력하여 단계별 워크플로우를 실행합
   → 수정 + 회귀 테스트
 ```
 
-### 워크플로우 D: CLI Orchestration + 대시보드
-
-```
-터미널 1: bun run dashboard:web
-터미널 2: ./scripts/spawn-subagent.sh backend "task" ./backend &
-         ./scripts/spawn-subagent.sh frontend "task" ./frontend &
-브라우저:  http://localhost:9847 → 실시간 상태
-```
-
 ---
 
 ## 팁
@@ -247,8 +193,7 @@ Antigravity IDE 채팅에서 입력하여 단계별 워크플로우를 실행합
 2. **멀티 도메인은 Agent Manager 사용** — 한 채팅에서 모든 것을 하려고 하지 마세요.
 3. **Knowledge Base 검토** — `.gemini/antigravity/brain/`에서 API 일관성 확인
 4. **재생성으로 반복** — 처음부터 다시 하지 말고, 명령을 다듬어 재생성하세요.
-5. **대시보드 사용** — `bun run dashboard` 또는 `bun run dashboard:web`로 orchestrator 세션 모니터링
-6. **별도 워크스페이스** — 각 에이전트에 고유 디렉토리 할당
+5. **별도 워크스페이스** — 각 에이전트에 고유 디렉토리 할당
 
 ---
 
@@ -259,9 +204,6 @@ Antigravity IDE 채팅에서 입력하여 단계별 워크플로우를 실행합
 | 스킬이 로드되지 않음 | `antigravity open .`, `.agent/skills/` 확인, IDE 재시작 |
 | Agent Manager를 찾을 수 없음 | View → Agent Manager 메뉴, Antigravity 2026+ 필요 |
 | 에이전트 산출물이 호환되지 않음 | Knowledge Base에서 둘 다 검토, 수정하여 재생성 |
-| 대시보드: "No agents" 표시 | 메모리 파일이 아직 생성되지 않음, orchestrator 실행 필요 |
-| 웹 대시보드가 시작 안 됨 | `bun install`로 chokidar, ws 설치 |
-| fswatch not found | macOS: `brew install fswatch`, Linux: `apt install inotify-tools` |
 | QA 리포트에 50개 이상 이슈 | CRITICAL/HIGH부터 처리, 나머지는 문서화 후 나중에 |
 
 ---
@@ -269,8 +211,6 @@ Antigravity IDE 채팅에서 입력하여 단계별 워크플로우를 실행합
 ## Bun 스크립트
 
 ```bash
-bun run dashboard       # 터미널 실시간 대시보드
-bun run dashboard:web   # 웹 대시보드 → http://localhost:9847
 bun run validate        # 스킬 파일 검증
 bun run info            # 이 사용 가이드 출력
 ```
@@ -281,10 +221,9 @@ bun run info            # 이 사용 가이드 출력
 
 기존 Antigravity 프로젝트에 이 스킬들을 통합하고 싶다면 [AGENT_GUIDE.md](./AGENT_GUIDE.md)를 참고하세요. 다음을 포함합니다:
 - 빠른 3단계 통합
-- 전체 대시보드 통합
 - 본인 기술 스택에 맞게 스킬 커스터마이징
 - 문제 해결 및 모범 사례
 
 ---
 
-**Antigravity IDE에서 채팅하세요.** 모니터링을 위해 대시보드를 사용하고, CLI 실행을 위해 orchestrator 스크립트를 사용합니다. 기존 프로젝트에 통합하려면 [AGENT_GUIDE.md](./AGENT_GUIDE.md)를 참고하세요.
+**Antigravity IDE에서 채팅하세요.** CLI 실행을 위해 orchestrator 스크립트를 사용합니다. 기존 프로젝트에 통합하려면 [AGENT_GUIDE.md](./AGENT_GUIDE.md)를 참고하세요.

@@ -76,50 +76,6 @@
 wait
 ```
 
-**实时监控：**
-```bash
-# 终端（单独的终端窗口）
-bun run dashboard
-
-# 或浏览器
-bun run dashboard:web
-# → http://localhost:9847
-```
-
----
-
-## 实时监控面板
-
-### 终端监控面板
-
-```bash
-bun run dashboard
-```
-
-使用 `fswatch` (macOS) 或 `inotifywait` (Linux) 监视 `.serena/memories/`。显示包含会话状态、智能体状态、轮次和最新活动的实时表格。当内存文件更改时自动更新。
-
-**要求：**
-- macOS: `brew install fswatch`
-- Linux: `apt install inotify-tools`
-
-### Web 监控面板
-
-```bash
-bun install          # 首次运行
-bun run dashboard:web
-```
-
-在浏览器中打开 `http://localhost:9847`。功能包括：
-
-- **实时更新** 通过 WebSocket（事件驱动，非轮询）
-- **自动重连** 如果连接断开
-- **Serena 主题 UI** 紫色强调色
-- **会话状态** — ID 和运行中/已完成/失败状态
-- **智能体表格** — 名称、状态（带彩色点）、轮次计数、任务描述
-- **活动日志** — 进度和结果文件的最新更改
-
-服务器使用 chokidar 和 debounce (100ms) 监视 `.serena/memories/`。只有更改的文件才会触发读取 — 不进行完整重新扫描。
-
 ---
 
 ## 关键概念
@@ -148,7 +104,7 @@ Antigravity IDE 中的任务控制中心面板。生成智能体、分配工作�
 智能体输出存储在 `.gemini/antigravity/brain/`。包含计划、代码、报告和协调说明。
 
 ### Serena 内存
-`.serena/memories/` 中的结构化运行时状态。编排器写入会话信息、任务板、每个智能体的进度和结果。监控面板监视这些文件以进行监控。
+`.serena/memories/` 中的结构化运行时状态。编排器写入会话信息、任务板、每个智能体的进度和结果。
 
 ### 工作区
 智能体可以在单独的目录中工作以避免冲突：
@@ -181,7 +137,6 @@ Antigravity IDE 中的任务控制中心面板。生成智能体、分配工作�
 
 | 命令 | 描述 |
 |---------|-------------|
-| `/coordinate` | 通过智能体管理器 UI 进行多智能体编排 |
 | `/work` | 自动化的并行智能体执行（规划 → 智能体生成 → 验证 → QA 审查） |
 | `/plan` | 带 API 契约的 PM 任务分解 |
 | `/review` | 完整 QA 流程（安全、性能、可访问性、代码质量） |
@@ -216,7 +171,7 @@ Antigravity IDE 中的任务控制中心面板。生成智能体、分配工作�
 ### 工作流 B-2：多智能体项目（显式）
 
 ```
-您: /coordinate
+您: /work
   → 分步引导工作流
   → PM 规划 → 计划审查 → 智能体生成 → 监控 → QA 审查
 ```
@@ -231,15 +186,6 @@ Antigravity IDE 中的任务控制中心面板。生成智能体、分配工作�
   → 检查类似模式
 ```
 
-### 工作流 D：带监控面板的 CLI 编排
-
-```
-终端 1: bun run dashboard:web
-终端 2: ./scripts/spawn-subagent.sh backend "task" ./backend &
-        ./scripts/spawn-subagent.sh frontend "task" ./frontend &
-浏览器:  http://localhost:9847 → 实时状态
-```
-
 ---
 
 ## 技巧
@@ -248,8 +194,7 @@ Antigravity IDE 中的任务控制中心面板。生成智能体、分配工作�
 2. **多领域项目使用智能体管理器** — 不要试图在一个聊天中完成所有事情
 3. **审查知识库** — 检查 `.gemini/antigravity/brain/` 的 API 一致性
 4. **使用重新生成进行迭代** — 优化指令，不要重新开始
-5. **使用监控面板** — `bun run dashboard` 或 `bun run dashboard:web` 来监控编排器会话
-6. **分离工作区** — 为每个智能体分配其自己的目录
+5. **分离工作区** — 为每个智能体分配其自己的目录
 
 ---
 
@@ -260,9 +205,6 @@ Antigravity IDE 中的任务控制中心面板。生成智能体、分配工作�
 | 技能未加载 | `antigravity open .`、检查 `.agent/skills/`、重启 IDE |
 | 找不到智能体管理器 | 视图 → 智能体管理器菜单，需要 Antigravity 2026+ |
 | 智能体输出不兼容 | 在知识库中审查两者，使用修正重新生成 |
-| 监控面板："No agents" | 内存文件尚未创建，先运行编排器 |
-| Web 监控面板无法启动 | 运行 `bun install` 安装 chokidar 和 ws |
-| fswatch 未找到 | macOS: `brew install fswatch`、Linux: `apt install inotify-tools` |
 | QA 报告有 50+ 问题 | 先关注 CRITICAL/HIGH，其余的稍后记录 |
 
 ---
@@ -270,8 +212,6 @@ Antigravity IDE 中的任务控制中心面板。生成智能体、分配工作�
 ## Bun 脚本
 
 ```bash
-bun run dashboard       # 终端实时监控面板
-bun run dashboard:web   # Web 监控面板 → http://localhost:9847
 bun run validate        # 验证技能文件
 bun run info            # 显示此使用指南
 ```
@@ -282,10 +222,9 @@ bun run info            # 显示此使用指南
 
 如果您想将这些技能集成到现有的 Antigravity 项目中，请参阅 [AGENT_GUIDE.md](./AGENT_GUIDE.md) 了解：
 - 快速 3 步集成
-- 完整的监控面板集成
 - 针对您的技术栈定制技能
 - 故障排除和最佳实践
 
 ---
 
-**只需在 Antigravity IDE 中聊天。** 如需监控，请使用监控面板。如需 CLI 执行，请使用编排器脚本。要集成到现有项目中，请参阅 [AGENT_GUIDE.md](./AGENT_GUIDE.md)。
+**只需在 Antigravity IDE 中聊天。** 如需 CLI 执行，请使用编排器脚本。要集成到现有项目中，请参阅 [AGENT_GUIDE.md](./AGENT_GUIDE.md)。
