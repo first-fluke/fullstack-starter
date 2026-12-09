@@ -182,7 +182,7 @@ Type these in Antigravity IDE chat to trigger step-by-step workflows:
 | Command | Description |
 |---------|-------------|
 | `/coordinate` | Multi-agent orchestration via Agent Manager UI |
-| `/orchestrate` | Automated CLI-based parallel agent execution |
+| `/work` | Automated parallel agent execution (plan → spawn agents → verify → QA review) |
 | `/plan` | PM task decomposition with API contracts |
 | `/review` | Full QA pipeline (security, performance, accessibility, code quality) |
 | `/debug` | Structured bug fixing (reproduce → diagnose → fix → regression test) |

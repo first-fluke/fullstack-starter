@@ -180,7 +180,7 @@ Digite estes no chat do Antigravity IDE para acionar workflows step-by-step:
 | Comando | Descrição |
 |---------|-----------|
 | `/coordinate` | Orquestração multi-agente via UI do Gerenciador de Agentes |
-| `/orchestrate` | Execução paralela automatizada de agentes via CLI |
+| `/work` | Execução paralela automatizada de agentes (planejar → gerar agentes → verificar → revisão QA) |
 | `/plan` | Decomposição de tarefas PM com contratos de API |
 | `/review` | Pipeline completo de QA (segurança, performance, acessibilidade, qualidade de código) |
 | `/debug` | Correção estruturada de bugs (reproduzir → diagnosticar → corrigir → teste de regressão) |
