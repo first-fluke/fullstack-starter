@@ -5,3 +5,5 @@ mode: agent
 <!-- oma:generated -->
 
 Read and follow [.agents/workflows/explain.md](../../.agents/workflows/explain.md) step by step.
+
+<!-- oma:wrapper-sha256=0e27908ece387cfcf2634cafbdd808a17d761b814b58b31113f2025fb70dbfd7 -->
