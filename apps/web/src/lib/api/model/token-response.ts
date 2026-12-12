@@ -5,9 +5,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Token response.
- */
 export interface TokenResponse {
   access_token: string;
   refresh_token: string;

@@ -10,7 +10,6 @@ import 'service_status.dart';
 part 'health_response.freezed.dart';
 part 'health_response.g.dart';
 
-/// Health check response with detailed service statuses.
 @Freezed()
 abstract class HealthResponse with _$HealthResponse {
   const factory HealthResponse({

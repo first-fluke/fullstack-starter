@@ -5,14 +5,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Exchange a one-time OAuth login code for first-party tokens.
- */
 export interface OAuthExchangeRequest {
   /**
      * @minLength 32
      * @maxLength 256
      */
   code: string;
+  /**
+     * @minLength 43
+     * @maxLength 128
+     */
   code_verifier?: string | null;
 }

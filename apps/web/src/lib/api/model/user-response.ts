@@ -5,15 +5,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * User response model.
- */
 export interface UserResponse {
   id: string;
   email: string;
+  created_at: string;
+  updated_at: string;
   name?: string | null;
   image?: string | null;
   email_verified?: boolean;
-  created_at: string;
-  updated_at: string;
 }

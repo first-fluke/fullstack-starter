@@ -5,9 +5,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Refresh token request.
- */
 export interface RefreshTokenRequest {
   refresh_token: string;
 }

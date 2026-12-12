@@ -7,7 +7,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'user_response.freezed.dart';
 part 'user_response.g.dart';
 
-/// User response model.
 @Freezed()
 abstract class UserResponse with _$UserResponse {
   const factory UserResponse({

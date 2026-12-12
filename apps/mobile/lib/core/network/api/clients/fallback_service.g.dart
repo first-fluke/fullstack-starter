@@ -21,7 +21,7 @@ class _FallbackService implements FallbackService {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<HealthResponse> healthCheckHealthGet() async {
+  Future<HealthResponse> healthCheck() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
@@ -48,7 +48,7 @@ class _FallbackService implements FallbackService {
   }
 
   @override
-  Future<Map<String, String>> livenessCheckHealthLiveGet() async {
+  Future<Map<String, String>> livenessCheck() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
@@ -75,7 +75,7 @@ class _FallbackService implements FallbackService {
   }
 
   @override
-  Future<Map<String, String>> readinessCheckHealthReadyGet() async {
+  Future<Map<String, String>> readinessCheck() async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};

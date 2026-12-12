@@ -7,7 +7,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'refresh_token_request.freezed.dart';
 part 'refresh_token_request.g.dart';
 
-/// Refresh token request.
 @Freezed()
 abstract class RefreshTokenRequest with _$RefreshTokenRequest {
   const factory RefreshTokenRequest({

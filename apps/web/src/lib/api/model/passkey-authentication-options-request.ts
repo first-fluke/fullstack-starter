@@ -5,9 +5,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Start a passkey authentication ceremony.
- */
 export interface PasskeyAuthenticationOptionsRequest {
   /**
      * @minLength 3

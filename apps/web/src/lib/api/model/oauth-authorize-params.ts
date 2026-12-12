@@ -5,7 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams = {
+export type OauthAuthorizeParams = {
 redirect_uri: string;
 return_to?: string;
 code_challenge?: string | null;

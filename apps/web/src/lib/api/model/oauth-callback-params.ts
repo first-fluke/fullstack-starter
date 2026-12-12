@@ -5,7 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type OauthCallbackApiAuthOauthProviderCallbackGetParams = {
+export type OauthCallbackParams = {
 state: string;
 code?: string | null;
 error?: string | null;

@@ -6,9 +6,6 @@
  */
 import type { ServiceStatusStatus } from './service-status-status';
 
-/**
- * Individual service health status.
- */
 export interface ServiceStatus {
   status: ServiceStatusStatus;
   latency_ms?: number | null;

@@ -131,9 +131,7 @@ void main() {
 
       when(mockStorage.getRefreshToken).thenAnswer((_) async => 'old_rt');
       when(
-        () => mockAuthService.refreshTokenApiAuthRefreshPost(
-          body: any(named: 'body'),
-        ),
+        () => mockAuthService.refreshToken(body: any(named: 'body')),
       ).thenAnswer(
         (_) async =>
             const TokenResponse(accessToken: 'new_at', refreshToken: 'new_rt'),
@@ -164,19 +162,16 @@ void main() {
 
     test('clears tokens and calls onLogout when refresh throws', () async {
       when(mockStorage.getRefreshToken).thenAnswer((_) async => 'stale_rt');
-      when(
-        () => mockAuthService.refreshTokenApiAuthRefreshPost(
-          body: any(named: 'body'),
-        ),
-      ).thenThrow(
-        DioException(
-          requestOptions: RequestOptions(path: '/api/auth/refresh'),
-          response: Response<dynamic>(
-            requestOptions: RequestOptions(path: '/api/auth/refresh'),
-            statusCode: 401,
-          ),
-        ),
-      );
+      when(() => mockAuthService.refreshToken(body: any(named: 'body')))
+          .thenThrow(
+            DioException(
+              requestOptions: RequestOptions(path: '/api/auth/refresh'),
+              response: Response<dynamic>(
+                requestOptions: RequestOptions(path: '/api/auth/refresh'),
+                statusCode: 401,
+              ),
+            ),
+          );
       when(mockStorage.clearTokens).thenAnswer((_) async {});
 
       final interceptor = _buildInterceptor(

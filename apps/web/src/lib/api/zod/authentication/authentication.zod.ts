@@ -8,198 +8,183 @@ import * as zod from 'zod';
 
 
 /**
- * Register with email/password and issue backend tokens.
+ * @summary GetMe
+ */
+export const getMeResponseEmailVerifiedDefault = false;
+
+export const GetMeResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "name": zod.union([zod.string(),zod.null()]).optional(),
+  "image": zod.union([zod.string(),zod.null()]).optional(),
+  "email_verified": zod.boolean().default(getMeResponseEmailVerifiedDefault)
+})
+
+/**
+ * @summary Login
+ */
+export const LoginBody = zod.object({
+  "email": zod.string(),
+  "password": zod.string()
+})
+
+export const loginResponseTokenTypeDefault = `bearer`;
+
+export const LoginResponse = zod.object({
+  "access_token": zod.string(),
+  "refresh_token": zod.string(),
+  "token_type": zod.string().default(loginResponseTokenTypeDefault)
+})
+
+/**
+ * @summary Logout
+ */
+export const LogoutBody = zod.object({
+  "refresh_token": zod.string()
+})
+
+export const LogoutResponse = zod.void()
+
+/**
+ * @summary RefreshToken
+ */
+export const RefreshTokenBody = zod.object({
+  "refresh_token": zod.string()
+})
+
+export const refreshTokenResponseTokenTypeDefault = `bearer`;
+
+export const RefreshTokenResponse = zod.object({
+  "access_token": zod.string(),
+  "refresh_token": zod.string(),
+  "token_type": zod.string().default(refreshTokenResponseTokenTypeDefault)
+})
+
+/**
  * @summary Register
  */
-export const RegisterApiAuthRegisterPostBody = zod.object({
+export const RegisterBody = zod.object({
   "email": zod.string(),
   "password": zod.string(),
   "name": zod.union([zod.string(),zod.null()]).optional()
-}).describe('Email/password registration request.')
+})
 
-export const registerApiAuthRegisterPostResponseTokenTypeDefault = `bearer`;
+export const registerResponseTokenTypeDefault = `bearer`;
 
-export const RegisterApiAuthRegisterPostResponse = zod.object({
+export const RegisterResponse = zod.object({
   "access_token": zod.string(),
   "refresh_token": zod.string(),
-  "token_type": zod.string().default(registerApiAuthRegisterPostResponseTokenTypeDefault)
-}).describe('Token response.')
+  "token_type": zod.string().default(registerResponseTokenTypeDefault)
+})
 
 /**
- * Login with email/password and issue first-party tokens.
- * @summary Login
+ * @summary OauthAuthorize
  */
-export const LoginApiAuthLoginPostBody = zod.object({
-  "email": zod.string(),
-  "password": zod.string()
-}).describe('Email/password login request.')
-
-export const loginApiAuthLoginPostResponseTokenTypeDefault = `bearer`;
-
-export const LoginApiAuthLoginPostResponse = zod.object({
-  "access_token": zod.string(),
-  "refresh_token": zod.string(),
-  "token_type": zod.string().default(loginApiAuthLoginPostResponseTokenTypeDefault)
-}).describe('Token response.')
-
-/**
- * Start an OAuth Authorization Code + PKCE transaction.
- * @summary Oauth Authorize
- */
-export const OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams = zod.object({
+export const OauthAuthorizeParams = zod.object({
   "provider": zod.enum(['google', 'github', 'facebook'])
 })
 
-export const oauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryReturnToDefault = `/`;
+export const oauthAuthorizeQueryReturnToDefault = `/`;
 
-export const OauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryParams = zod.object({
+export const OauthAuthorizeQueryParams = zod.object({
   "redirect_uri": zod.string(),
-  "return_to": zod.string().default(oauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryReturnToDefault),
+  "return_to": zod.string().default(oauthAuthorizeQueryReturnToDefault),
   "code_challenge": zod.union([zod.string(),zod.null()]).optional(),
   "code_challenge_method": zod.union([zod.string(),zod.null()]).optional()
 })
 
-export const OauthAuthorizeApiAuthOauthProviderAuthorizeGetResponse = zod.unknown()
+export const OauthAuthorizeResponse = zod.void()
 
 /**
- * Handle the provider callback and redirect with a one-time login code.
- * @summary Oauth Callback
+ * @summary OauthCallback
  */
-export const OauthCallbackApiAuthOauthProviderCallbackGetParams = zod.object({
+export const OauthCallbackParams = zod.object({
   "provider": zod.enum(['google', 'github', 'facebook'])
 })
 
-export const OauthCallbackApiAuthOauthProviderCallbackGetQueryParams = zod.object({
+export const OauthCallbackQueryParams = zod.object({
   "state": zod.string(),
   "code": zod.union([zod.string(),zod.null()]).optional(),
   "error": zod.union([zod.string(),zod.null()]).optional()
 })
 
-export const OauthCallbackApiAuthOauthProviderCallbackGetResponse = zod.unknown()
+export const OauthCallbackResponse = zod.void()
 
 /**
- * Exchange a single-use OAuth code for first-party access and refresh tokens.
- * @summary Oauth Exchange
+ * @summary OauthExchange
  */
-export const oauthExchangeApiAuthOauthExchangePostBodyCodeMin = 32;
-export const oauthExchangeApiAuthOauthExchangePostBodyCodeMax = 256;
-
-export const oauthExchangeApiAuthOauthExchangePostBodyCodeVerifierOneMin = 43;
-export const oauthExchangeApiAuthOauthExchangePostBodyCodeVerifierOneMax = 128;
+export const oauthExchangeBodyCodeMin = 32;
+export const oauthExchangeBodyCodeMax = 256;
 
 
 
-export const OauthExchangeApiAuthOauthExchangePostBody = zod.object({
-  "code": zod.string().min(oauthExchangeApiAuthOauthExchangePostBodyCodeMin).max(oauthExchangeApiAuthOauthExchangePostBodyCodeMax),
-  "code_verifier": zod.union([zod.string().min(oauthExchangeApiAuthOauthExchangePostBodyCodeVerifierOneMin).max(oauthExchangeApiAuthOauthExchangePostBodyCodeVerifierOneMax),zod.null()]).optional()
-}).describe('Exchange a one-time OAuth login code for first-party tokens.')
+export const OauthExchangeBody = zod.object({
+  "code": zod.string().min(oauthExchangeBodyCodeMin).max(oauthExchangeBodyCodeMax),
+  "code_verifier": zod.union([zod.string(),zod.null()]).optional()
+})
 
-export const oauthExchangeApiAuthOauthExchangePostResponseTokenTypeDefault = `bearer`;
+export const oauthExchangeResponseTokenTypeDefault = `bearer`;
 
-export const OauthExchangeApiAuthOauthExchangePostResponse = zod.object({
+export const OauthExchangeResponse = zod.object({
   "access_token": zod.string(),
   "refresh_token": zod.string(),
-  "token_type": zod.string().default(oauthExchangeApiAuthOauthExchangePostResponseTokenTypeDefault)
-}).describe('Token response.')
+  "token_type": zod.string().default(oauthExchangeResponseTokenTypeDefault)
+})
 
 /**
- * Create options for registering a passkey to the signed-in account.
- * @summary Passkey Registration Options
+ * @summary PasskeyAuthenticationOptions
  */
-export const PasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostResponse = zod.record(zod.string(), zod.unknown())
+export const passkeyAuthenticationOptionsBodyEmailMin = 3;
+export const passkeyAuthenticationOptionsBodyEmailMax = 255;
+
+
+
+export const PasskeyAuthenticationOptionsBody = zod.object({
+  "email": zod.string().min(passkeyAuthenticationOptionsBodyEmailMin).max(passkeyAuthenticationOptionsBodyEmailMax)
+})
+
+export const PasskeyAuthenticationOptionsResponse = zod.record(zod.string(), zod.unknown())
 
 /**
- * Verify and store a new passkey.
- * @summary Passkey Registration Verify
+ * @summary PasskeyAuthenticationVerify
  */
-export const passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostBodyCeremonyIdMin = 32;
-export const passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostBodyCeremonyIdMax = 256;
+export const passkeyAuthenticationVerifyBodyCeremonyIdMin = 32;
+export const passkeyAuthenticationVerifyBodyCeremonyIdMax = 256;
 
 
 
-export const PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostBody = zod.object({
-  "ceremony_id": zod.string().min(passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostBodyCeremonyIdMin).max(passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostBodyCeremonyIdMax),
+export const PasskeyAuthenticationVerifyBody = zod.object({
+  "ceremony_id": zod.string().min(passkeyAuthenticationVerifyBodyCeremonyIdMin).max(passkeyAuthenticationVerifyBodyCeremonyIdMax),
   "credential": zod.record(zod.string(), zod.unknown())
-}).describe('Complete an authenticated passkey registration ceremony.')
+})
 
-export const PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostResponse = zod.void()
+export const passkeyAuthenticationVerifyResponseTokenTypeDefault = `bearer`;
 
-/**
- * Create options for signing in with a passkey.
- * @summary Passkey Authentication Options
- */
-export const passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostBodyEmailMin = 3;
-export const passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostBodyEmailMax = 255;
-
-
-
-export const PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostBody = zod.object({
-  "email": zod.string().min(passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostBodyEmailMin).max(passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostBodyEmailMax)
-}).describe('Start a passkey authentication ceremony.')
-
-export const PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostResponse = zod.record(zod.string(), zod.unknown())
+export const PasskeyAuthenticationVerifyResponse = zod.object({
+  "access_token": zod.string(),
+  "refresh_token": zod.string(),
+  "token_type": zod.string().default(passkeyAuthenticationVerifyResponseTokenTypeDefault)
+})
 
 /**
- * Verify a passkey assertion and issue first-party tokens.
- * @summary Passkey Authentication Verify
+ * @summary PasskeyRegistrationOptions
  */
-export const passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostBodyCeremonyIdMin = 32;
-export const passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostBodyCeremonyIdMax = 256;
+export const PasskeyRegistrationOptionsResponse = zod.record(zod.string(), zod.unknown())
+
+/**
+ * @summary PasskeyRegistrationVerify
+ */
+export const passkeyRegistrationVerifyBodyCeremonyIdMin = 32;
+export const passkeyRegistrationVerifyBodyCeremonyIdMax = 256;
 
 
 
-export const PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostBody = zod.object({
-  "ceremony_id": zod.string().min(passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostBodyCeremonyIdMin).max(passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostBodyCeremonyIdMax),
+export const PasskeyRegistrationVerifyBody = zod.object({
+  "ceremony_id": zod.string().min(passkeyRegistrationVerifyBodyCeremonyIdMin).max(passkeyRegistrationVerifyBodyCeremonyIdMax),
   "credential": zod.record(zod.string(), zod.unknown())
-}).describe('Complete a passkey authentication ceremony.')
+})
 
-export const passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostResponseTokenTypeDefault = `bearer`;
-
-export const PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostResponse = zod.object({
-  "access_token": zod.string(),
-  "refresh_token": zod.string(),
-  "token_type": zod.string().default(passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostResponseTokenTypeDefault)
-}).describe('Token response.')
-
-/**
- * Refresh access token using refresh token (with rotation).
- * @summary Refresh Token
- */
-export const RefreshTokenApiAuthRefreshPostBody = zod.object({
-  "refresh_token": zod.string()
-}).describe('Refresh token request.')
-
-export const refreshTokenApiAuthRefreshPostResponseTokenTypeDefault = `bearer`;
-
-export const RefreshTokenApiAuthRefreshPostResponse = zod.object({
-  "access_token": zod.string(),
-  "refresh_token": zod.string(),
-  "token_type": zod.string().default(refreshTokenApiAuthRefreshPostResponseTokenTypeDefault)
-}).describe('Token response.')
-
-/**
- * Logout: revoke both the access token and the refresh token.
- * @summary Logout
- */
-export const LogoutApiAuthLogoutPostBody = zod.object({
-  "refresh_token": zod.string()
-}).describe('Refresh token request.')
-
-export const LogoutApiAuthLogoutPostResponse = zod.void()
-
-/**
- * Return the current authenticated user.
- * @summary Get Me
- */
-export const getMeApiAuthMeGetResponseEmailVerifiedDefault = false;
-
-export const GetMeApiAuthMeGetResponse = zod.object({
-  "id": zod.string(),
-  "email": zod.string(),
-  "name": zod.union([zod.string(),zod.null()]).optional(),
-  "image": zod.union([zod.string(),zod.null()]).optional(),
-  "email_verified": zod.boolean().default(getMeApiAuthMeGetResponseEmailVerifiedDefault),
-  "created_at": zod.iso.datetime({"offset":true}),
-  "updated_at": zod.iso.datetime({"offset":true})
-}).describe('User response model.')
+export const PasskeyRegistrationVerifyResponse = zod.void()
 

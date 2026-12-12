@@ -5,4 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ValidationErrorCtx = { [key: string]: unknown };
+/**
+ * @nullable
+ */
+export type RefreshToken400Extra = {[key: string]: unknown} | unknown[] | null;

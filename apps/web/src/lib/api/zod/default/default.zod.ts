@@ -8,30 +8,27 @@ import * as zod from 'zod';
 
 
 /**
- * Detailed health check endpoint with service statuses.
- * @summary Health Check
+ * @summary HealthCheck
  */
-export const healthCheckHealthGetResponseVersionDefault = `0.1.0`;
+export const healthCheckResponseVersionDefault = `0.1.0`;
 
-export const HealthCheckHealthGetResponse = zod.object({
+export const HealthCheckResponse = zod.object({
   "status": zod.enum(['healthy', 'degraded', 'unhealthy']),
-  "version": zod.string().default(healthCheckHealthGetResponseVersionDefault),
   "services": zod.record(zod.string(), zod.object({
   "status": zod.enum(['healthy', 'unhealthy']),
   "latency_ms": zod.union([zod.number(),zod.null()]).optional(),
   "error": zod.union([zod.string(),zod.null()]).optional()
-}).describe('Individual service health status.'))
-}).describe('Health check response with detailed service statuses.')
+})),
+  "version": zod.string().default(healthCheckResponseVersionDefault)
+})
 
 /**
- * Simple liveness probe for Kubernetes.
- * @summary Liveness Check
+ * @summary LivenessCheck
  */
-export const LivenessCheckHealthLiveGetResponse = zod.record(zod.string(), zod.string())
+export const LivenessCheckResponse = zod.record(zod.string(), zod.string())
 
 /**
- * Readiness probe - checks if app can serve traffic.
- * @summary Readiness Check
+ * @summary ReadinessCheck
  */
-export const ReadinessCheckHealthReadyGetResponse = zod.record(zod.string(), zod.string())
+export const ReadinessCheckResponse = zod.record(zod.string(), zod.string())
 

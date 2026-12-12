@@ -38,16 +38,25 @@ import {
 
 import type {
   EmailLoginRequest,
-  HTTPValidationError,
+  Login400,
+  Logout400,
   OAuthExchangeRequest,
-  OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams,
-  OauthCallbackApiAuthOauthProviderCallbackGetParams,
-  PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost200,
+  OauthAuthorize400,
+  OauthAuthorizeParams,
+  OauthCallback400,
+  OauthCallbackParams,
+  OauthExchange400,
+  PasskeyAuthenticationOptions200,
+  PasskeyAuthenticationOptions400,
   PasskeyAuthenticationOptionsRequest,
+  PasskeyAuthenticationVerify400,
   PasskeyAuthenticationVerifyRequest,
-  PasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost200,
+  PasskeyRegistrationOptions200,
+  PasskeyRegistrationVerify400,
   PasskeyRegistrationVerifyRequest,
+  RefreshToken400,
   RefreshTokenRequest,
+  Register400,
   RegisterRequest,
   TokenResponse,
   UserResponse
@@ -74,83 +83,234 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Register with email/password and issue backend tokens.
- * @summary Register
+ * @summary GetMe
  */
-export const useRegisterApiAuthRegisterPostHook = () => {
-        const registerApiAuthRegisterPost = useCustomInstance<TokenResponse>();
+export const useGetMeHook = () => {
+        const getMe = useCustomInstance<UserResponse>();
 
         return useCallback((
-    registerRequest: RegisterRequest,
+
  signal?: AbortSignal
 ) => {
 
 
-        return registerApiAuthRegisterPost(
-          {url: `/api/auth/register`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: registerRequest, signal
+        return getMe(
+          {url: `/api/auth/me`, method: 'GET', signal
     },
           );
-        }, [registerApiAuthRegisterPost])
+        }, [getMe])
       }
 
 
 
 
-export const getRegisterApiAuthRegisterPostMutationKey = () => ['registerApiAuthRegisterPost'] as const;
-
-export const useRegisterApiAuthRegisterPostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRegisterApiAuthRegisterPostHook>>>, TError,RegisterApiAuthRegisterPostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRegisterApiAuthRegisterPostHook>>>, TError,RegisterApiAuthRegisterPostMutationVariables, TContext> => {
-
-const mutationKey = getRegisterApiAuthRegisterPostMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      const registerApiAuthRegisterPost =  useRegisterApiAuthRegisterPostHook()
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useRegisterApiAuthRegisterPostHook>>>, RegisterApiAuthRegisterPostMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  registerApiAuthRegisterPost(data,)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RegisterApiAuthRegisterPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useRegisterApiAuthRegisterPostHook>>>>
-    export type RegisterApiAuthRegisterPostMutationBody = RegisterRequest
-    export type RegisterApiAuthRegisterPostMutationError = HTTPValidationError
-    export type RegisterApiAuthRegisterPostMutationVariables = {data: RegisterRequest}
-
-    /**
- * @summary Register
- */
-export const useRegisterApiAuthRegisterPost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRegisterApiAuthRegisterPostHook>>>, TError,RegisterApiAuthRegisterPostMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof useRegisterApiAuthRegisterPostHook>>>,
-        TError,
-        RegisterApiAuthRegisterPostMutationVariables,
-        TContext
-      > => {
-      return useMutation(useRegisterApiAuthRegisterPostMutationOptions(options), queryClient);
+export const getGetMeInfiniteQueryKey = () => {
+    return [
+    'infinite', `/api/auth/me`
+    ] as const;
     }
-    /**
- * Login with email/password and issue first-party tokens.
+
+export const getGetMeQueryKey = () => {
+    return [
+    `/api/auth/me`
+    ] as const;
+    }
+
+
+export const useGetMeInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeInfiniteQueryKey();
+
+  const getMe =  useGetMeHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>> = ({ signal }) => getMe(signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMeInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>
+export type GetMeInfiniteQueryError = unknown
+
+
+export function useGetMeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>, TError = unknown>(
+  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>,
+          TError,
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>,
+          TError,
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GetMe
+ */
+
+export function useGetMeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMeInfiniteQueryOptions(options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const useGetMeQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeQueryKey();
+
+  const getMe =  useGetMeHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>> = ({ signal }) => getMe(signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMeQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>
+export type GetMeQueryError = unknown
+
+
+export function useGetMe<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>,
+          TError,
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMe<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>,
+          TError,
+          Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMe<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GetMe
+ */
+
+export function useGetMe<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const useGetMeSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeQueryKey();
+
+  const getMe =  useGetMeHook();
+
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>> = ({ signal }) => getMe(signal);
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type GetMeSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>>
+export type GetMeSuspenseQueryError = unknown
+
+
+export function useGetMeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary GetMe
+ */
+
+export function useGetMeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeHook>>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = useGetMeSuspenseQueryOptions(options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Login
  */
-export const useLoginApiAuthLoginPostHook = () => {
-        const loginApiAuthLoginPost = useCustomInstance<TokenResponse>();
+export const useLoginHook = () => {
+        const login = useCustomInstance<TokenResponse>();
 
         return useCallback((
     emailLoginRequest: EmailLoginRequest,
@@ -158,38 +318,38 @@ export const useLoginApiAuthLoginPostHook = () => {
 ) => {
 
 
-        return loginApiAuthLoginPost(
+        return login(
           {url: `/api/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: emailLoginRequest, signal
     },
           );
-        }, [loginApiAuthLoginPost])
+        }, [login])
       }
 
 
 
 
-export const getLoginApiAuthLoginPostMutationKey = () => ['loginApiAuthLoginPost'] as const;
+export const getLoginMutationKey = () => ['login'] as const;
 
-export const useLoginApiAuthLoginPostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLoginApiAuthLoginPostHook>>>, TError,LoginApiAuthLoginPostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLoginApiAuthLoginPostHook>>>, TError,LoginApiAuthLoginPostMutationVariables, TContext> => {
+export const useLoginMutationOptions = <TError = Login400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError,LoginMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError,LoginMutationVariables, TContext> => {
 
-const mutationKey = getLoginApiAuthLoginPostMutationKey();
+const mutationKey = getLoginMutationKey();
 const {mutation: mutationOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }};
 
-      const loginApiAuthLoginPost =  useLoginApiAuthLoginPostHook()
+      const login =  useLoginHook()
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useLoginApiAuthLoginPostHook>>>, LoginApiAuthLoginPostMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, LoginMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  loginApiAuthLoginPost(data,)
+          return  login(data,)
         }
 
 
@@ -199,125 +359,337 @@ const {mutation: mutationOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type LoginApiAuthLoginPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLoginApiAuthLoginPostHook>>>>
-    export type LoginApiAuthLoginPostMutationBody = EmailLoginRequest
-    export type LoginApiAuthLoginPostMutationError = HTTPValidationError
-    export type LoginApiAuthLoginPostMutationVariables = {data: EmailLoginRequest}
+    export type LoginMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>>
+    export type LoginMutationBody = EmailLoginRequest
+    export type LoginMutationError = Login400
+    export type LoginMutationVariables = {data: EmailLoginRequest}
 
     /**
  * @summary Login
  */
-export const useLoginApiAuthLoginPost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLoginApiAuthLoginPostHook>>>, TError,LoginApiAuthLoginPostMutationVariables, TContext>, }
+export const useLogin = <TError = Login400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLoginHook>>>, TError,LoginMutationVariables, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof useLoginApiAuthLoginPostHook>>>,
+        Awaited<ReturnType<ReturnType<typeof useLoginHook>>>,
         TError,
-        LoginApiAuthLoginPostMutationVariables,
+        LoginMutationVariables,
         TContext
       > => {
-      return useMutation(useLoginApiAuthLoginPostMutationOptions(options), queryClient);
+      return useMutation(useLoginMutationOptions(options), queryClient);
     }
     /**
- * Start an OAuth Authorization Code + PKCE transaction.
- * @summary Oauth Authorize
+ * @summary Logout
  */
-export const useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook = () => {
-        const oauthAuthorizeApiAuthOauthProviderAuthorizeGet = useCustomInstance<unknown>();
+export const useLogoutHook = () => {
+        const logout = useCustomInstance<void>();
 
         return useCallback((
-    provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams,
+    refreshTokenRequest: RefreshTokenRequest,
  signal?: AbortSignal
 ) => {
 
 
-        return oauthAuthorizeApiAuthOauthProviderAuthorizeGet(
-          {url: `/api/auth/oauth/${provider}/authorize`, method: 'GET',
-        params, signal
+        return logout(
+          {url: `/api/auth/logout`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: refreshTokenRequest, signal
     },
           );
-        }, [oauthAuthorizeApiAuthOauthProviderAuthorizeGet])
+        }, [logout])
       }
 
 
 
 
-export const getOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfiniteQueryKey = (provider: 'google' | 'github' | 'facebook',
-    params?: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams,) => {
+export const getLogoutMutationKey = () => ['logout'] as const;
+
+export const useLogoutMutationOptions = <TError = Logout400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>, TError,LogoutMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>, TError,LogoutMutationVariables, TContext> => {
+
+const mutationKey = getLogoutMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      const logout =  useLogoutHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>, LogoutMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  logout(data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>>
+    export type LogoutMutationBody = RefreshTokenRequest
+    export type LogoutMutationError = Logout400
+    export type LogoutMutationVariables = {data: RefreshTokenRequest}
+
+    /**
+ * @summary Logout
+ */
+export const useLogout = <TError = Logout400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>, TError,LogoutMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<ReturnType<typeof useLogoutHook>>>,
+        TError,
+        LogoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(useLogoutMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary RefreshToken
+ */
+export const useRefreshTokenHook = () => {
+        const refreshToken = useCustomInstance<TokenResponse>();
+
+        return useCallback((
+    refreshTokenRequest: RefreshTokenRequest,
+ signal?: AbortSignal
+) => {
+
+
+        return refreshToken(
+          {url: `/api/auth/refresh`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: refreshTokenRequest, signal
+    },
+          );
+        }, [refreshToken])
+      }
+
+
+
+
+export const getRefreshTokenMutationKey = () => ['refreshToken'] as const;
+
+export const useRefreshTokenMutationOptions = <TError = RefreshToken400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRefreshTokenHook>>>, TError,RefreshTokenMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRefreshTokenHook>>>, TError,RefreshTokenMutationVariables, TContext> => {
+
+const mutationKey = getRefreshTokenMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      const refreshToken =  useRefreshTokenHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useRefreshTokenHook>>>, RefreshTokenMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  refreshToken(data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshTokenMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useRefreshTokenHook>>>>
+    export type RefreshTokenMutationBody = RefreshTokenRequest
+    export type RefreshTokenMutationError = RefreshToken400
+    export type RefreshTokenMutationVariables = {data: RefreshTokenRequest}
+
+    /**
+ * @summary RefreshToken
+ */
+export const useRefreshToken = <TError = RefreshToken400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRefreshTokenHook>>>, TError,RefreshTokenMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<ReturnType<typeof useRefreshTokenHook>>>,
+        TError,
+        RefreshTokenMutationVariables,
+        TContext
+      > => {
+      return useMutation(useRefreshTokenMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Register
+ */
+export const useRegisterHook = () => {
+        const register = useCustomInstance<TokenResponse>();
+
+        return useCallback((
+    registerRequest: RegisterRequest,
+ signal?: AbortSignal
+) => {
+
+
+        return register(
+          {url: `/api/auth/register`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: registerRequest, signal
+    },
+          );
+        }, [register])
+      }
+
+
+
+
+export const getRegisterMutationKey = () => ['register'] as const;
+
+export const useRegisterMutationOptions = <TError = Register400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRegisterHook>>>, TError,RegisterMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRegisterHook>>>, TError,RegisterMutationVariables, TContext> => {
+
+const mutationKey = getRegisterMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      const register =  useRegisterHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useRegisterHook>>>, RegisterMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  register(data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useRegisterHook>>>>
+    export type RegisterMutationBody = RegisterRequest
+    export type RegisterMutationError = Register400
+    export type RegisterMutationVariables = {data: RegisterRequest}
+
+    /**
+ * @summary Register
+ */
+export const useRegister = <TError = Register400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRegisterHook>>>, TError,RegisterMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<ReturnType<typeof useRegisterHook>>>,
+        TError,
+        RegisterMutationVariables,
+        TContext
+      > => {
+      return useMutation(useRegisterMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary OauthAuthorize
+ */
+export const useOauthAuthorizeHook = () => {
+        const oauthAuthorize = useCustomInstance<unknown>();
+
+        return useCallback((
+    provider: 'google' | 'github' | 'facebook',
+    params: OauthAuthorizeParams,
+ signal?: AbortSignal
+) => {
+
+
+        return oauthAuthorize(
+          {url: `/api/auth/oauth/${provider}/authorize`, method: 'GET',
+        params, signal
+    },
+          );
+        }, [oauthAuthorize])
+      }
+
+
+
+
+export const getOauthAuthorizeInfiniteQueryKey = (provider: 'google' | 'github' | 'facebook',
+    params?: OauthAuthorizeParams,) => {
     return [
     'infinite', `/api/auth/oauth/${provider}/authorize`, ...(params ? [params] : [])
     ] as const;
     }
 
-export const getOauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryKey = (provider: 'google' | 'github' | 'facebook',
-    params?: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams,) => {
+export const getOauthAuthorizeQueryKey = (provider: 'google' | 'github' | 'facebook',
+    params?: OauthAuthorizeParams,) => {
     return [
     `/api/auth/oauth/${provider}/authorize`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const useOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>, TError = HTTPValidationError>(provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+export const useOauthAuthorizeInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>, TError = void | OauthAuthorize400>(provider: 'google' | 'github' | 'facebook',
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfiniteQueryKey(provider,params);
+  const queryKey =  queryOptions?.queryKey ?? getOauthAuthorizeInfiniteQueryKey(provider,params);
 
-  const oauthAuthorizeApiAuthOauthProviderAuthorizeGet =  useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook();
+  const oauthAuthorize =  useOauthAuthorizeHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>> = ({ signal }) => oauthAuthorizeApiAuthOauthProviderAuthorizeGet(provider,params, signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>> = ({ signal }) => oauthAuthorize(provider,params, signal);
 
 
 
-   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type OauthAuthorizeApiAuthOauthProviderAuthorizeGetInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>
-export type OauthAuthorizeApiAuthOauthProviderAuthorizeGetInfiniteQueryError = HTTPValidationError
+export type OauthAuthorizeInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>
+export type OauthAuthorizeInfiniteQueryError = void | OauthAuthorize400
 
 
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>> & Pick<
+    params: OauthAuthorizeParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>> & Pick<
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Oauth Authorize
+ * @summary OauthAuthorize
  */
 
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfiniteQueryOptions(provider,params,options)
+  const queryOptions = useOauthAuthorizeInfiniteQueryOptions(provider,params,options)
 
   const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -329,67 +701,67 @@ export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetInfinite<TData 
 
 
 
-export const useOauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+export const useOauthAuthorizeQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(provider: 'google' | 'github' | 'facebook',
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryKey(provider,params);
+  const queryKey =  queryOptions?.queryKey ?? getOauthAuthorizeQueryKey(provider,params);
 
-  const oauthAuthorizeApiAuthOauthProviderAuthorizeGet =  useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook();
+  const oauthAuthorize =  useOauthAuthorizeHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>> = ({ signal }) => oauthAuthorizeApiAuthOauthProviderAuthorizeGet(provider,params, signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>> = ({ signal }) => oauthAuthorize(provider,params, signal);
 
 
 
-   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type OauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>
-export type OauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryError = HTTPValidationError
+export type OauthAuthorizeQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>
+export type OauthAuthorizeQueryError = void | OauthAuthorize400
 
 
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorize<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>> & Pick<
+    params: OauthAuthorizeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorize<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>> & Pick<
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorize<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Oauth Authorize
+ * @summary OauthAuthorize
  */
 
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorize<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useOauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryOptions(provider,params,options)
+  const queryOptions = useOauthAuthorizeQueryOptions(provider,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -401,55 +773,55 @@ export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGet<TData = Awaite
 
 
 
-export const useOauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+export const useOauthAuthorizeSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(provider: 'google' | 'github' | 'facebook',
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOauthAuthorizeApiAuthOauthProviderAuthorizeGetQueryKey(provider,params);
+  const queryKey =  queryOptions?.queryKey ?? getOauthAuthorizeQueryKey(provider,params);
 
-  const oauthAuthorizeApiAuthOauthProviderAuthorizeGet =  useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook();
+  const oauthAuthorize =  useOauthAuthorizeHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>> = ({ signal }) => oauthAuthorizeApiAuthOauthProviderAuthorizeGet(provider,params, signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>> = ({ signal }) => oauthAuthorize(provider,params, signal);
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
-export type OauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>>
-export type OauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspenseQueryError = HTTPValidationError
+export type OauthAuthorizeSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>>
+export type OauthAuthorizeSuspenseQueryError = void | OauthAuthorize400
 
 
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Oauth Authorize
+ * @summary OauthAuthorize
  */
 
-export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError = HTTPValidationError>(
+export function useOauthAuthorizeSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError = void | OauthAuthorize400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthAuthorizeApiAuthOauthProviderAuthorizeGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeApiAuthOauthProviderAuthorizeGetHook>>>, TError, TData>>, }
+    params: OauthAuthorizeParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthAuthorizeHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useOauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspenseQueryOptions(provider,params,options)
+  const queryOptions = useOauthAuthorizeSuspenseQueryOptions(provider,params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -462,106 +834,105 @@ export function useOauthAuthorizeApiAuthOauthProviderAuthorizeGetSuspense<TData 
 
 
 /**
- * Handle the provider callback and redirect with a one-time login code.
- * @summary Oauth Callback
+ * @summary OauthCallback
  */
-export const useOauthCallbackApiAuthOauthProviderCallbackGetHook = () => {
-        const oauthCallbackApiAuthOauthProviderCallbackGet = useCustomInstance<unknown>();
+export const useOauthCallbackHook = () => {
+        const oauthCallback = useCustomInstance<unknown>();
 
         return useCallback((
     provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams,
+    params: OauthCallbackParams,
  signal?: AbortSignal
 ) => {
 
 
-        return oauthCallbackApiAuthOauthProviderCallbackGet(
+        return oauthCallback(
           {url: `/api/auth/oauth/${provider}/callback`, method: 'GET',
         params, signal
     },
           );
-        }, [oauthCallbackApiAuthOauthProviderCallbackGet])
+        }, [oauthCallback])
       }
 
 
 
 
-export const getOauthCallbackApiAuthOauthProviderCallbackGetInfiniteQueryKey = (provider: 'google' | 'github' | 'facebook',
-    params?: OauthCallbackApiAuthOauthProviderCallbackGetParams,) => {
+export const getOauthCallbackInfiniteQueryKey = (provider: 'google' | 'github' | 'facebook',
+    params?: OauthCallbackParams,) => {
     return [
     'infinite', `/api/auth/oauth/${provider}/callback`, ...(params ? [params] : [])
     ] as const;
     }
 
-export const getOauthCallbackApiAuthOauthProviderCallbackGetQueryKey = (provider: 'google' | 'github' | 'facebook',
-    params?: OauthCallbackApiAuthOauthProviderCallbackGetParams,) => {
+export const getOauthCallbackQueryKey = (provider: 'google' | 'github' | 'facebook',
+    params?: OauthCallbackParams,) => {
     return [
     `/api/auth/oauth/${provider}/callback`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const useOauthCallbackApiAuthOauthProviderCallbackGetInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>, TError = HTTPValidationError>(provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+export const useOauthCallbackInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>, TError = void | OauthCallback400>(provider: 'google' | 'github' | 'facebook',
+    params: OauthCallbackParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOauthCallbackApiAuthOauthProviderCallbackGetInfiniteQueryKey(provider,params);
+  const queryKey =  queryOptions?.queryKey ?? getOauthCallbackInfiniteQueryKey(provider,params);
 
-  const oauthCallbackApiAuthOauthProviderCallbackGet =  useOauthCallbackApiAuthOauthProviderCallbackGetHook();
+  const oauthCallback =  useOauthCallbackHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>> = ({ signal }) => oauthCallbackApiAuthOauthProviderCallbackGet(provider,params, signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>> = ({ signal }) => oauthCallback(provider,params, signal);
 
 
 
-   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type OauthCallbackApiAuthOauthProviderCallbackGetInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>
-export type OauthCallbackApiAuthOauthProviderCallbackGetInfiniteQueryError = HTTPValidationError
+export type OauthCallbackInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>
+export type OauthCallbackInfiniteQueryError = void | OauthCallback400
 
 
-export function useOauthCallbackApiAuthOauthProviderCallbackGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthCallbackInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>> & Pick<
+    params: OauthCallbackParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthCallbackApiAuthOauthProviderCallbackGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthCallbackInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>> & Pick<
+    params: OauthCallbackParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthCallbackApiAuthOauthProviderCallbackGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthCallbackInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Oauth Callback
+ * @summary OauthCallback
  */
 
-export function useOauthCallbackApiAuthOauthProviderCallbackGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>, TError = HTTPValidationError>(
+export function useOauthCallbackInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useOauthCallbackApiAuthOauthProviderCallbackGetInfiniteQueryOptions(provider,params,options)
+  const queryOptions = useOauthCallbackInfiniteQueryOptions(provider,params,options)
 
   const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -573,67 +944,67 @@ export function useOauthCallbackApiAuthOauthProviderCallbackGetInfinite<TData = 
 
 
 
-export const useOauthCallbackApiAuthOauthProviderCallbackGetQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+export const useOauthCallbackQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(provider: 'google' | 'github' | 'facebook',
+    params: OauthCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOauthCallbackApiAuthOauthProviderCallbackGetQueryKey(provider,params);
+  const queryKey =  queryOptions?.queryKey ?? getOauthCallbackQueryKey(provider,params);
 
-  const oauthCallbackApiAuthOauthProviderCallbackGet =  useOauthCallbackApiAuthOauthProviderCallbackGetHook();
+  const oauthCallback =  useOauthCallbackHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>> = ({ signal }) => oauthCallbackApiAuthOauthProviderCallbackGet(provider,params, signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>> = ({ signal }) => oauthCallback(provider,params, signal);
 
 
 
-   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type OauthCallbackApiAuthOauthProviderCallbackGetQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>
-export type OauthCallbackApiAuthOauthProviderCallbackGetQueryError = HTTPValidationError
+export type OauthCallbackQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>
+export type OauthCallbackQueryError = void | OauthCallback400
 
 
-export function useOauthCallbackApiAuthOauthProviderCallbackGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallback<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>> & Pick<
+    params: OauthCallbackParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthCallbackApiAuthOauthProviderCallbackGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallback<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>> & Pick<
+    params: OauthCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthCallbackApiAuthOauthProviderCallbackGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallback<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Oauth Callback
+ * @summary OauthCallback
  */
 
-export function useOauthCallbackApiAuthOauthProviderCallbackGet<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallback<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useOauthCallbackApiAuthOauthProviderCallbackGetQueryOptions(provider,params,options)
+  const queryOptions = useOauthCallbackQueryOptions(provider,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -645,55 +1016,55 @@ export function useOauthCallbackApiAuthOauthProviderCallbackGet<TData = Awaited<
 
 
 
-export const useOauthCallbackApiAuthOauthProviderCallbackGetSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+export const useOauthCallbackSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(provider: 'google' | 'github' | 'facebook',
+    params: OauthCallbackParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getOauthCallbackApiAuthOauthProviderCallbackGetQueryKey(provider,params);
+  const queryKey =  queryOptions?.queryKey ?? getOauthCallbackQueryKey(provider,params);
 
-  const oauthCallbackApiAuthOauthProviderCallbackGet =  useOauthCallbackApiAuthOauthProviderCallbackGetHook();
+  const oauthCallback =  useOauthCallbackHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>> = ({ signal }) => oauthCallbackApiAuthOauthProviderCallbackGet(provider,params, signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>> = ({ signal }) => oauthCallback(provider,params, signal);
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
-export type OauthCallbackApiAuthOauthProviderCallbackGetSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>>
-export type OauthCallbackApiAuthOauthProviderCallbackGetSuspenseQueryError = HTTPValidationError
+export type OauthCallbackSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>>
+export type OauthCallbackSuspenseQueryError = void | OauthCallback400
 
 
-export function useOauthCallbackApiAuthOauthProviderCallbackGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallbackSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthCallbackApiAuthOauthProviderCallbackGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallbackSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOauthCallbackApiAuthOauthProviderCallbackGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallbackSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Oauth Callback
+ * @summary OauthCallback
  */
 
-export function useOauthCallbackApiAuthOauthProviderCallbackGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError = HTTPValidationError>(
+export function useOauthCallbackSuspense<TData = Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError = void | OauthCallback400>(
  provider: 'google' | 'github' | 'facebook',
-    params: OauthCallbackApiAuthOauthProviderCallbackGetParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackApiAuthOauthProviderCallbackGetHook>>>, TError, TData>>, }
+    params: OauthCallbackParams, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useOauthCallbackHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useOauthCallbackApiAuthOauthProviderCallbackGetSuspenseQueryOptions(provider,params,options)
+  const queryOptions = useOauthCallbackSuspenseQueryOptions(provider,params,options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -706,11 +1077,10 @@ export function useOauthCallbackApiAuthOauthProviderCallbackGetSuspense<TData = 
 
 
 /**
- * Exchange a single-use OAuth code for first-party access and refresh tokens.
- * @summary Oauth Exchange
+ * @summary OauthExchange
  */
-export const useOauthExchangeApiAuthOauthExchangePostHook = () => {
-        const oauthExchangeApiAuthOauthExchangePost = useCustomInstance<TokenResponse>();
+export const useOauthExchangeHook = () => {
+        const oauthExchange = useCustomInstance<TokenResponse>();
 
         return useCallback((
     oAuthExchangeRequest: OAuthExchangeRequest,
@@ -718,38 +1088,38 @@ export const useOauthExchangeApiAuthOauthExchangePostHook = () => {
 ) => {
 
 
-        return oauthExchangeApiAuthOauthExchangePost(
+        return oauthExchange(
           {url: `/api/auth/oauth/exchange`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: oAuthExchangeRequest, signal
     },
           );
-        }, [oauthExchangeApiAuthOauthExchangePost])
+        }, [oauthExchange])
       }
 
 
 
 
-export const getOauthExchangeApiAuthOauthExchangePostMutationKey = () => ['oauthExchangeApiAuthOauthExchangePost'] as const;
+export const getOauthExchangeMutationKey = () => ['oauthExchange'] as const;
 
-export const useOauthExchangeApiAuthOauthExchangePostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOauthExchangeApiAuthOauthExchangePostHook>>>, TError,OauthExchangeApiAuthOauthExchangePostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOauthExchangeApiAuthOauthExchangePostHook>>>, TError,OauthExchangeApiAuthOauthExchangePostMutationVariables, TContext> => {
+export const useOauthExchangeMutationOptions = <TError = OauthExchange400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOauthExchangeHook>>>, TError,OauthExchangeMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOauthExchangeHook>>>, TError,OauthExchangeMutationVariables, TContext> => {
 
-const mutationKey = getOauthExchangeApiAuthOauthExchangePostMutationKey();
+const mutationKey = getOauthExchangeMutationKey();
 const {mutation: mutationOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }};
 
-      const oauthExchangeApiAuthOauthExchangePost =  useOauthExchangeApiAuthOauthExchangePostHook()
+      const oauthExchange =  useOauthExchangeHook()
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useOauthExchangeApiAuthOauthExchangePostHook>>>, OauthExchangeApiAuthOauthExchangePostMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useOauthExchangeHook>>>, OauthExchangeMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  oauthExchangeApiAuthOauthExchangePost(data,)
+          return  oauthExchange(data,)
         }
 
 
@@ -759,172 +1129,29 @@ const {mutation: mutationOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type OauthExchangeApiAuthOauthExchangePostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthExchangeApiAuthOauthExchangePostHook>>>>
-    export type OauthExchangeApiAuthOauthExchangePostMutationBody = OAuthExchangeRequest
-    export type OauthExchangeApiAuthOauthExchangePostMutationError = HTTPValidationError
-    export type OauthExchangeApiAuthOauthExchangePostMutationVariables = {data: OAuthExchangeRequest}
+    export type OauthExchangeMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useOauthExchangeHook>>>>
+    export type OauthExchangeMutationBody = OAuthExchangeRequest
+    export type OauthExchangeMutationError = OauthExchange400
+    export type OauthExchangeMutationVariables = {data: OAuthExchangeRequest}
 
     /**
- * @summary Oauth Exchange
+ * @summary OauthExchange
  */
-export const useOauthExchangeApiAuthOauthExchangePost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOauthExchangeApiAuthOauthExchangePostHook>>>, TError,OauthExchangeApiAuthOauthExchangePostMutationVariables, TContext>, }
+export const useOauthExchange = <TError = OauthExchange400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useOauthExchangeHook>>>, TError,OauthExchangeMutationVariables, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof useOauthExchangeApiAuthOauthExchangePostHook>>>,
+        Awaited<ReturnType<ReturnType<typeof useOauthExchangeHook>>>,
         TError,
-        OauthExchangeApiAuthOauthExchangePostMutationVariables,
+        OauthExchangeMutationVariables,
         TContext
       > => {
-      return useMutation(useOauthExchangeApiAuthOauthExchangePostMutationOptions(options), queryClient);
+      return useMutation(useOauthExchangeMutationOptions(options), queryClient);
     }
     /**
- * Create options for registering a passkey to the signed-in account.
- * @summary Passkey Registration Options
+ * @summary PasskeyAuthenticationOptions
  */
-export const usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook = () => {
-        const passkeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost = useCustomInstance<PasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost200>();
-
-        return useCallback((
-
- signal?: AbortSignal
-) => {
-
-
-        return passkeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost(
-          {url: `/api/auth/passkeys/register/options`, method: 'POST', signal
-    },
-          );
-        }, [passkeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost])
-      }
-
-
-
-
-export const getPasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostMutationKey = () => ['passkeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost'] as const;
-
-export const usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook>>>, TError,void, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook>>>, TError,void, TContext> => {
-
-const mutationKey = getPasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      const passkeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost =  usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook()
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook>>>, void> = () => {
-
-
-          return  passkeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost()
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook>>>>
-
-    export type PasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostMutationError = unknown
-
-
-    /**
- * @summary Passkey Registration Options
- */
-export const usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook>>>, TError,void, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostHook>>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(usePasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPostMutationOptions(options), queryClient);
-    }
-    /**
- * Verify and store a new passkey.
- * @summary Passkey Registration Verify
- */
-export const usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook = () => {
-        const passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPost = useCustomInstance<void>();
-
-        return useCallback((
-    passkeyRegistrationVerifyRequest: PasskeyRegistrationVerifyRequest,
- signal?: AbortSignal
-) => {
-
-
-        return passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPost(
-          {url: `/api/auth/passkeys/register/verify`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: passkeyRegistrationVerifyRequest, signal
-    },
-          );
-        }, [passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPost])
-      }
-
-
-
-
-export const getPasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationKey = () => ['passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPost'] as const;
-
-export const usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook>>>, TError,PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook>>>, TError,PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationVariables, TContext> => {
-
-const mutationKey = getPasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      const passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPost =  usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook()
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook>>>, PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  passkeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPost(data,)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook>>>>
-    export type PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationBody = PasskeyRegistrationVerifyRequest
-    export type PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationError = HTTPValidationError
-    export type PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationVariables = {data: PasskeyRegistrationVerifyRequest}
-
-    /**
- * @summary Passkey Registration Verify
- */
-export const usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook>>>, TError,PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostHook>>>,
-        TError,
-        PasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationVariables,
-        TContext
-      > => {
-      return useMutation(usePasskeyRegistrationVerifyApiAuthPasskeysRegisterVerifyPostMutationOptions(options), queryClient);
-    }
-    /**
- * Create options for signing in with a passkey.
- * @summary Passkey Authentication Options
- */
-export const usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook = () => {
-        const passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost = useCustomInstance<PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost200>();
+export const usePasskeyAuthenticationOptionsHook = () => {
+        const passkeyAuthenticationOptions = useCustomInstance<PasskeyAuthenticationOptions200>();
 
         return useCallback((
     passkeyAuthenticationOptionsRequest: PasskeyAuthenticationOptionsRequest,
@@ -932,38 +1159,38 @@ export const usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPo
 ) => {
 
 
-        return passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost(
+        return passkeyAuthenticationOptions(
           {url: `/api/auth/passkeys/authenticate/options`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: passkeyAuthenticationOptionsRequest, signal
     },
           );
-        }, [passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost])
+        }, [passkeyAuthenticationOptions])
       }
 
 
 
 
-export const getPasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationKey = () => ['passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost'] as const;
+export const getPasskeyAuthenticationOptionsMutationKey = () => ['passkeyAuthenticationOptions'] as const;
 
-export const usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook>>>, TError,PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook>>>, TError,PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationVariables, TContext> => {
+export const usePasskeyAuthenticationOptionsMutationOptions = <TError = PasskeyAuthenticationOptions400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsHook>>>, TError,PasskeyAuthenticationOptionsMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsHook>>>, TError,PasskeyAuthenticationOptionsMutationVariables, TContext> => {
 
-const mutationKey = getPasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationKey();
+const mutationKey = getPasskeyAuthenticationOptionsMutationKey();
 const {mutation: mutationOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }};
 
-      const passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost =  usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook()
+      const passkeyAuthenticationOptions =  usePasskeyAuthenticationOptionsHook()
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook>>>, PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsHook>>>, PasskeyAuthenticationOptionsMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  passkeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost(data,)
+          return  passkeyAuthenticationOptions(data,)
         }
 
 
@@ -973,30 +1200,29 @@ const {mutation: mutationOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook>>>>
-    export type PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationBody = PasskeyAuthenticationOptionsRequest
-    export type PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationError = HTTPValidationError
-    export type PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationVariables = {data: PasskeyAuthenticationOptionsRequest}
+    export type PasskeyAuthenticationOptionsMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsHook>>>>
+    export type PasskeyAuthenticationOptionsMutationBody = PasskeyAuthenticationOptionsRequest
+    export type PasskeyAuthenticationOptionsMutationError = PasskeyAuthenticationOptions400
+    export type PasskeyAuthenticationOptionsMutationVariables = {data: PasskeyAuthenticationOptionsRequest}
 
     /**
- * @summary Passkey Authentication Options
+ * @summary PasskeyAuthenticationOptions
  */
-export const usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook>>>, TError,PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationVariables, TContext>, }
+export const usePasskeyAuthenticationOptions = <TError = PasskeyAuthenticationOptions400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsHook>>>, TError,PasskeyAuthenticationOptionsMutationVariables, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostHook>>>,
+        Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationOptionsHook>>>,
         TError,
-        PasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationVariables,
+        PasskeyAuthenticationOptionsMutationVariables,
         TContext
       > => {
-      return useMutation(usePasskeyAuthenticationOptionsApiAuthPasskeysAuthenticateOptionsPostMutationOptions(options), queryClient);
+      return useMutation(usePasskeyAuthenticationOptionsMutationOptions(options), queryClient);
     }
     /**
- * Verify a passkey assertion and issue first-party tokens.
- * @summary Passkey Authentication Verify
+ * @summary PasskeyAuthenticationVerify
  */
-export const usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook = () => {
-        const passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost = useCustomInstance<TokenResponse>();
+export const usePasskeyAuthenticationVerifyHook = () => {
+        const passkeyAuthenticationVerify = useCustomInstance<TokenResponse>();
 
         return useCallback((
     passkeyAuthenticationVerifyRequest: PasskeyAuthenticationVerifyRequest,
@@ -1004,38 +1230,38 @@ export const usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost
 ) => {
 
 
-        return passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost(
+        return passkeyAuthenticationVerify(
           {url: `/api/auth/passkeys/authenticate/verify`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: passkeyAuthenticationVerifyRequest, signal
     },
           );
-        }, [passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost])
+        }, [passkeyAuthenticationVerify])
       }
 
 
 
 
-export const getPasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationKey = () => ['passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost'] as const;
+export const getPasskeyAuthenticationVerifyMutationKey = () => ['passkeyAuthenticationVerify'] as const;
 
-export const usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook>>>, TError,PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook>>>, TError,PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationVariables, TContext> => {
+export const usePasskeyAuthenticationVerifyMutationOptions = <TError = PasskeyAuthenticationVerify400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyHook>>>, TError,PasskeyAuthenticationVerifyMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyHook>>>, TError,PasskeyAuthenticationVerifyMutationVariables, TContext> => {
 
-const mutationKey = getPasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationKey();
+const mutationKey = getPasskeyAuthenticationVerifyMutationKey();
 const {mutation: mutationOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }};
 
-      const passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost =  usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook()
+      const passkeyAuthenticationVerify =  usePasskeyAuthenticationVerifyHook()
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook>>>, PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyHook>>>, PasskeyAuthenticationVerifyMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  passkeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost(data,)
+          return  passkeyAuthenticationVerify(data,)
         }
 
 
@@ -1045,69 +1271,137 @@ const {mutation: mutationOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook>>>>
-    export type PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationBody = PasskeyAuthenticationVerifyRequest
-    export type PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationError = HTTPValidationError
-    export type PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationVariables = {data: PasskeyAuthenticationVerifyRequest}
+    export type PasskeyAuthenticationVerifyMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyHook>>>>
+    export type PasskeyAuthenticationVerifyMutationBody = PasskeyAuthenticationVerifyRequest
+    export type PasskeyAuthenticationVerifyMutationError = PasskeyAuthenticationVerify400
+    export type PasskeyAuthenticationVerifyMutationVariables = {data: PasskeyAuthenticationVerifyRequest}
 
     /**
- * @summary Passkey Authentication Verify
+ * @summary PasskeyAuthenticationVerify
  */
-export const usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook>>>, TError,PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationVariables, TContext>, }
+export const usePasskeyAuthenticationVerify = <TError = PasskeyAuthenticationVerify400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyHook>>>, TError,PasskeyAuthenticationVerifyMutationVariables, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostHook>>>,
+        Awaited<ReturnType<ReturnType<typeof usePasskeyAuthenticationVerifyHook>>>,
         TError,
-        PasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationVariables,
+        PasskeyAuthenticationVerifyMutationVariables,
         TContext
       > => {
-      return useMutation(usePasskeyAuthenticationVerifyApiAuthPasskeysAuthenticateVerifyPostMutationOptions(options), queryClient);
+      return useMutation(usePasskeyAuthenticationVerifyMutationOptions(options), queryClient);
     }
     /**
- * Refresh access token using refresh token (with rotation).
- * @summary Refresh Token
+ * @summary PasskeyRegistrationOptions
  */
-export const useRefreshTokenApiAuthRefreshPostHook = () => {
-        const refreshTokenApiAuthRefreshPost = useCustomInstance<TokenResponse>();
+export const usePasskeyRegistrationOptionsHook = () => {
+        const passkeyRegistrationOptions = useCustomInstance<PasskeyRegistrationOptions200>();
 
         return useCallback((
-    refreshTokenRequest: RefreshTokenRequest,
+
  signal?: AbortSignal
 ) => {
 
 
-        return refreshTokenApiAuthRefreshPost(
-          {url: `/api/auth/refresh`, method: 'POST',
+        return passkeyRegistrationOptions(
+          {url: `/api/auth/passkeys/register/options`, method: 'POST', signal
+    },
+          );
+        }, [passkeyRegistrationOptions])
+      }
+
+
+
+
+export const getPasskeyRegistrationOptionsMutationKey = () => ['passkeyRegistrationOptions'] as const;
+
+export const usePasskeyRegistrationOptionsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsHook>>>, TError,void, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsHook>>>, TError,void, TContext> => {
+
+const mutationKey = getPasskeyRegistrationOptionsMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      const passkeyRegistrationOptions =  usePasskeyRegistrationOptionsHook()
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsHook>>>, void> = () => {
+
+
+          return  passkeyRegistrationOptions()
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PasskeyRegistrationOptionsMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsHook>>>>
+
+    export type PasskeyRegistrationOptionsMutationError = unknown
+
+
+    /**
+ * @summary PasskeyRegistrationOptions
+ */
+export const usePasskeyRegistrationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsHook>>>, TError,void, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationOptionsHook>>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(usePasskeyRegistrationOptionsMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary PasskeyRegistrationVerify
+ */
+export const usePasskeyRegistrationVerifyHook = () => {
+        const passkeyRegistrationVerify = useCustomInstance<void>();
+
+        return useCallback((
+    passkeyRegistrationVerifyRequest: PasskeyRegistrationVerifyRequest,
+ signal?: AbortSignal
+) => {
+
+
+        return passkeyRegistrationVerify(
+          {url: `/api/auth/passkeys/register/verify`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: refreshTokenRequest, signal
+      data: passkeyRegistrationVerifyRequest, signal
     },
           );
-        }, [refreshTokenApiAuthRefreshPost])
+        }, [passkeyRegistrationVerify])
       }
 
 
 
 
-export const getRefreshTokenApiAuthRefreshPostMutationKey = () => ['refreshTokenApiAuthRefreshPost'] as const;
+export const getPasskeyRegistrationVerifyMutationKey = () => ['passkeyRegistrationVerify'] as const;
 
-export const useRefreshTokenApiAuthRefreshPostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRefreshTokenApiAuthRefreshPostHook>>>, TError,RefreshTokenApiAuthRefreshPostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRefreshTokenApiAuthRefreshPostHook>>>, TError,RefreshTokenApiAuthRefreshPostMutationVariables, TContext> => {
+export const usePasskeyRegistrationVerifyMutationOptions = <TError = PasskeyRegistrationVerify400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyHook>>>, TError,PasskeyRegistrationVerifyMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyHook>>>, TError,PasskeyRegistrationVerifyMutationVariables, TContext> => {
 
-const mutationKey = getRefreshTokenApiAuthRefreshPostMutationKey();
+const mutationKey = getPasskeyRegistrationVerifyMutationKey();
 const {mutation: mutationOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
       : {mutation: { mutationKey, }};
 
-      const refreshTokenApiAuthRefreshPost =  useRefreshTokenApiAuthRefreshPostHook()
+      const passkeyRegistrationVerify =  usePasskeyRegistrationVerifyHook()
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useRefreshTokenApiAuthRefreshPostHook>>>, RefreshTokenApiAuthRefreshPostMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyHook>>>, PasskeyRegistrationVerifyMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  refreshTokenApiAuthRefreshPost(data,)
+          return  passkeyRegistrationVerify(data,)
         }
 
 
@@ -1117,318 +1411,21 @@ const {mutation: mutationOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type RefreshTokenApiAuthRefreshPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useRefreshTokenApiAuthRefreshPostHook>>>>
-    export type RefreshTokenApiAuthRefreshPostMutationBody = RefreshTokenRequest
-    export type RefreshTokenApiAuthRefreshPostMutationError = HTTPValidationError
-    export type RefreshTokenApiAuthRefreshPostMutationVariables = {data: RefreshTokenRequest}
+    export type PasskeyRegistrationVerifyMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyHook>>>>
+    export type PasskeyRegistrationVerifyMutationBody = PasskeyRegistrationVerifyRequest
+    export type PasskeyRegistrationVerifyMutationError = PasskeyRegistrationVerify400
+    export type PasskeyRegistrationVerifyMutationVariables = {data: PasskeyRegistrationVerifyRequest}
 
     /**
- * @summary Refresh Token
+ * @summary PasskeyRegistrationVerify
  */
-export const useRefreshTokenApiAuthRefreshPost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useRefreshTokenApiAuthRefreshPostHook>>>, TError,RefreshTokenApiAuthRefreshPostMutationVariables, TContext>, }
+export const usePasskeyRegistrationVerify = <TError = PasskeyRegistrationVerify400,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyHook>>>, TError,PasskeyRegistrationVerifyMutationVariables, TContext>, }
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof useRefreshTokenApiAuthRefreshPostHook>>>,
+        Awaited<ReturnType<ReturnType<typeof usePasskeyRegistrationVerifyHook>>>,
         TError,
-        RefreshTokenApiAuthRefreshPostMutationVariables,
+        PasskeyRegistrationVerifyMutationVariables,
         TContext
       > => {
-      return useMutation(useRefreshTokenApiAuthRefreshPostMutationOptions(options), queryClient);
+      return useMutation(usePasskeyRegistrationVerifyMutationOptions(options), queryClient);
     }
-    /**
- * Logout: revoke both the access token and the refresh token.
- * @summary Logout
- */
-export const useLogoutApiAuthLogoutPostHook = () => {
-        const logoutApiAuthLogoutPost = useCustomInstance<void>();
-
-        return useCallback((
-    refreshTokenRequest: RefreshTokenRequest,
- signal?: AbortSignal
-) => {
-
-
-        return logoutApiAuthLogoutPost(
-          {url: `/api/auth/logout`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: refreshTokenRequest, signal
-    },
-          );
-        }, [logoutApiAuthLogoutPost])
-      }
-
-
-
-
-export const getLogoutApiAuthLogoutPostMutationKey = () => ['logoutApiAuthLogoutPost'] as const;
-
-export const useLogoutApiAuthLogoutPostMutationOptions = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutApiAuthLogoutPostHook>>>, TError,LogoutApiAuthLogoutPostMutationVariables, TContext>, }
-): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutApiAuthLogoutPostHook>>>, TError,LogoutApiAuthLogoutPostMutationVariables, TContext> => {
-
-const mutationKey = getLogoutApiAuthLogoutPostMutationKey();
-const {mutation: mutationOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }};
-
-      const logoutApiAuthLogoutPost =  useLogoutApiAuthLogoutPostHook()
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useLogoutApiAuthLogoutPostHook>>>, LogoutApiAuthLogoutPostMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  logoutApiAuthLogoutPost(data,)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type LogoutApiAuthLogoutPostMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLogoutApiAuthLogoutPostHook>>>>
-    export type LogoutApiAuthLogoutPostMutationBody = RefreshTokenRequest
-    export type LogoutApiAuthLogoutPostMutationError = HTTPValidationError
-    export type LogoutApiAuthLogoutPostMutationVariables = {data: RefreshTokenRequest}
-
-    /**
- * @summary Logout
- */
-export const useLogoutApiAuthLogoutPost = <TError = HTTPValidationError,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useLogoutApiAuthLogoutPostHook>>>, TError,LogoutApiAuthLogoutPostMutationVariables, TContext>, }
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<ReturnType<typeof useLogoutApiAuthLogoutPostHook>>>,
-        TError,
-        LogoutApiAuthLogoutPostMutationVariables,
-        TContext
-      > => {
-      return useMutation(useLogoutApiAuthLogoutPostMutationOptions(options), queryClient);
-    }
-    /**
- * Return the current authenticated user.
- * @summary Get Me
- */
-export const useGetMeApiAuthMeGetHook = () => {
-        const getMeApiAuthMeGet = useCustomInstance<UserResponse>();
-
-        return useCallback((
-
- signal?: AbortSignal
-) => {
-
-
-        return getMeApiAuthMeGet(
-          {url: `/api/auth/me`, method: 'GET', signal
-    },
-          );
-        }, [getMeApiAuthMeGet])
-      }
-
-
-
-
-export const getGetMeApiAuthMeGetInfiniteQueryKey = () => {
-    return [
-    'infinite', `/api/auth/me`
-    ] as const;
-    }
-
-export const getGetMeApiAuthMeGetQueryKey = () => {
-    return [
-    `/api/auth/me`
-    ] as const;
-    }
-
-
-export const useGetMeApiAuthMeGetInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetMeApiAuthMeGetInfiniteQueryKey();
-
-  const getMeApiAuthMeGet =  useGetMeApiAuthMeGetHook();
-
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>> = ({ signal }) => getMeApiAuthMeGet(signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetMeApiAuthMeGetInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>
-export type GetMeApiAuthMeGetInfiniteQueryError = unknown
-
-
-export function useGetMeApiAuthMeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>, TError = unknown>(
-  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>,
-          TError,
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMeApiAuthMeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>,
-          TError,
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMeApiAuthMeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get Me
- */
-
-export function useGetMeApiAuthMeGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = useGetMeApiAuthMeGetInfiniteQueryOptions(options)
-
-  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const useGetMeApiAuthMeGetQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetMeApiAuthMeGetQueryKey();
-
-  const getMeApiAuthMeGet =  useGetMeApiAuthMeGetHook();
-
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>> = ({ signal }) => getMeApiAuthMeGet(signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetMeApiAuthMeGetQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>
-export type GetMeApiAuthMeGetQueryError = unknown
-
-
-export function useGetMeApiAuthMeGet<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>,
-          TError,
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMeApiAuthMeGet<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>,
-          TError,
-          Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMeApiAuthMeGet<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get Me
- */
-
-export function useGetMeApiAuthMeGet<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = useGetMeApiAuthMeGetQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export const useGetMeApiAuthMeGetSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
-) => {
-
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetMeApiAuthMeGetQueryKey();
-
-  const getMeApiAuthMeGet =  useGetMeApiAuthMeGetHook();
-
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>> = ({ signal }) => getMeApiAuthMeGet(signal);
-
-
-
-
-
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
-}
-
-export type GetMeApiAuthMeGetSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>>
-export type GetMeApiAuthMeGetSuspenseQueryError = unknown
-
-
-export function useGetMeApiAuthMeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMeApiAuthMeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMeApiAuthMeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get Me
- */
-
-export function useGetMeApiAuthMeGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetMeApiAuthMeGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = useGetMeApiAuthMeGetSuspenseQueryOptions(options)
-
-  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
