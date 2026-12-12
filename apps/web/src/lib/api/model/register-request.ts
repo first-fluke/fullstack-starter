@@ -5,9 +5,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Email/password registration request.
- */
 export interface RegisterRequest {
   email: string;
   password: string;

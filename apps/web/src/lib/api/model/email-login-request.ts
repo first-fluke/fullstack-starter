@@ -5,9 +5,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-/**
- * Email/password login request.
- */
 export interface EmailLoginRequest {
   email: string;
   password: string;

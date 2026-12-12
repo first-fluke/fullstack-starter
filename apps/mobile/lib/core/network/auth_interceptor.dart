@@ -66,7 +66,7 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
     }
 
     try {
-      final tokenResponse = await authService.refreshTokenApiAuthRefreshPost(
+      final tokenResponse = await authService.refreshToken(
         body: RefreshTokenRequest(refreshToken: refreshToken),
       );
 

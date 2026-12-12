@@ -13,7 +13,7 @@
     "/health": {
       "get": {
         "summary": "HealthCheck",
-        "operationId": "health_check_health_get",
+        "operationId": "health_check",
         "responses": {
           "200": {
             "description": "Request fulfilled, document follows",
@@ -33,7 +33,7 @@
     "/health/live": {
       "get": {
         "summary": "LivenessCheck",
-        "operationId": "liveness_check_health_live_get",
+        "operationId": "liveness_check",
         "responses": {
           "200": {
             "description": "Request fulfilled, document follows",
@@ -56,7 +56,7 @@
     "/health/ready": {
       "get": {
         "summary": "ReadinessCheck",
-        "operationId": "readiness_check_health_ready_get",
+        "operationId": "readiness_check",
         "responses": {
           "200": {
             "description": "Request fulfilled, document follows",
@@ -82,7 +82,7 @@
           "authentication"
         ],
         "summary": "GetMe",
-        "operationId": "get_me_api_auth_me_get",
+        "operationId": "get_me",
         "responses": {
           "200": {
             "description": "Request fulfilled, document follows",
@@ -105,7 +105,7 @@
           "authentication"
         ],
         "summary": "Login",
-        "operationId": "login_api_auth_login_post",
+        "operationId": "login",
         "requestBody": {
           "content": {
             "application/json": {
@@ -176,7 +176,7 @@
           "authentication"
         ],
         "summary": "Logout",
-        "operationId": "logout_api_auth_logout_post",
+        "operationId": "logout",
         "requestBody": {
           "content": {
             "application/json": {
@@ -240,7 +240,7 @@
           "authentication"
         ],
         "summary": "RefreshToken",
-        "operationId": "refresh_token_api_auth_refresh_post",
+        "operationId": "refresh_token",
         "requestBody": {
           "content": {
             "application/json": {
@@ -311,7 +311,7 @@
           "authentication"
         ],
         "summary": "Register",
-        "operationId": "register_api_auth_register_post",
+        "operationId": "register",
         "requestBody": {
           "content": {
             "application/json": {
@@ -382,7 +382,7 @@
           "authentication"
         ],
         "summary": "OauthAuthorize",
-        "operationId": "oauth_authorize_api_auth_oauth__provider__authorize_get",
+        "operationId": "oauth_authorize",
         "parameters": [
           {
             "name": "provider",
@@ -520,7 +520,7 @@
           "authentication"
         ],
         "summary": "OauthCallback",
-        "operationId": "oauth_callback_api_auth_oauth__provider__callback_get",
+        "operationId": "oauth_callback",
         "parameters": [
           {
             "name": "provider",
@@ -646,7 +646,7 @@
           "authentication"
         ],
         "summary": "OauthExchange",
-        "operationId": "oauth_exchange_api_auth_oauth_exchange_post",
+        "operationId": "oauth_exchange",
         "requestBody": {
           "content": {
             "application/json": {
@@ -717,7 +717,7 @@
           "authentication"
         ],
         "summary": "PasskeyAuthenticationOptions",
-        "operationId": "passkey_authentication_options_api_auth_passkeys_authenticate_options_post",
+        "operationId": "passkey_authentication_options",
         "requestBody": {
           "content": {
             "application/json": {
@@ -789,7 +789,7 @@
           "authentication"
         ],
         "summary": "PasskeyAuthenticationVerify",
-        "operationId": "passkey_authentication_verify_api_auth_passkeys_authenticate_verify_post",
+        "operationId": "passkey_authentication_verify",
         "requestBody": {
           "content": {
             "application/json": {
@@ -860,7 +860,7 @@
           "authentication"
         ],
         "summary": "PasskeyRegistrationOptions",
-        "operationId": "passkey_registration_options_api_auth_passkeys_register_options_post",
+        "operationId": "passkey_registration_options",
         "responses": {
           "200": {
             "description": "Request fulfilled, document follows",
@@ -884,7 +884,7 @@
           "authentication"
         ],
         "summary": "PasskeyRegistrationVerify",
-        "operationId": "passkey_registration_verify_api_auth_passkeys_register_verify_post",
+        "operationId": "passkey_registration_verify",
         "requestBody": {
           "content": {
             "application/json": {

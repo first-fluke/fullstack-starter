@@ -7,11 +7,8 @@
 import type { HealthResponseServices } from './health-response-services';
 import type { HealthResponseStatus } from './health-response-status';
 
-/**
- * Health check response with detailed service statuses.
- */
 export interface HealthResponse {
   status: HealthResponseStatus;
-  version?: string;
   services: HealthResponseServices;
+  version?: string;
 }

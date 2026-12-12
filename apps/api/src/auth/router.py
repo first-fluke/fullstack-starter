@@ -105,7 +105,6 @@ class AuthController(Controller):
     @post(
         "/register",
         status_code=HTTP_201_CREATED,
-        operation_id="register_api_auth_register_post",
     )
     @rate_limit(requests=5, window=60)
     async def register(
@@ -135,7 +134,6 @@ class AuthController(Controller):
     @post(
         "/login",
         status_code=HTTP_200_OK,
-        operation_id="login_api_auth_login_post",
     )
     @rate_limit(requests=5, window=60)
     async def login(
@@ -156,7 +154,6 @@ class AuthController(Controller):
     @post(
         "/refresh",
         status_code=HTTP_200_OK,
-        operation_id="refresh_token_api_auth_refresh_post",
     )
     @rate_limit(requests=5, window=60)
     async def refresh_token(
@@ -211,7 +208,6 @@ class AuthController(Controller):
         "/logout",
         status_code=HTTP_204_NO_CONTENT,
         guards=[require_auth_guard],
-        operation_id="logout_api_auth_logout_post",
     )
     async def logout(
         self,
@@ -246,7 +242,6 @@ class AuthController(Controller):
         "/me",
         status_code=HTTP_200_OK,
         guards=[require_auth_guard],
-        operation_id="get_me_api_auth_me_get",
     )
     async def get_me(
         self,
@@ -284,7 +279,6 @@ class OAuthController(Controller):
     @get(
         "/{provider:str}/authorize",
         status_code=HTTP_302_FOUND,
-        operation_id="oauth_authorize_api_auth_oauth__provider__authorize_get",
     )
     @rate_limit(requests=5, window=60)
     async def oauth_authorize(
@@ -309,7 +303,6 @@ class OAuthController(Controller):
     @get(
         "/{provider:str}/callback",
         status_code=HTTP_302_FOUND,
-        operation_id="oauth_callback_api_auth_oauth__provider__callback_get",
     )
     async def oauth_callback(
         self,
@@ -345,7 +338,6 @@ class OAuthController(Controller):
     @post(
         "/exchange",
         status_code=HTTP_200_OK,
-        operation_id="oauth_exchange_api_auth_oauth_exchange_post",
     )
     @rate_limit(requests=10, window=60)
     async def oauth_exchange(
@@ -372,7 +364,6 @@ class PasskeyController(Controller):
         "/register/options",
         status_code=HTTP_200_OK,
         guards=[require_auth_guard],
-        operation_id="passkey_registration_options_api_auth_passkeys_register_options_post",
     )
     @rate_limit(requests=10, window=60)
     async def passkey_registration_options(
@@ -388,7 +379,6 @@ class PasskeyController(Controller):
         "/register/verify",
         status_code=HTTP_204_NO_CONTENT,
         guards=[require_auth_guard],
-        operation_id="passkey_registration_verify_api_auth_passkeys_register_verify_post",
     )
     @rate_limit(requests=10, window=60)
     async def passkey_registration_verify(
@@ -410,7 +400,6 @@ class PasskeyController(Controller):
     @post(
         "/authenticate/options",
         status_code=HTTP_200_OK,
-        operation_id="passkey_authentication_options_api_auth_passkeys_authenticate_options_post",
     )
     @rate_limit(requests=10, window=60)
     async def passkey_authentication_options(
@@ -425,7 +414,6 @@ class PasskeyController(Controller):
     @post(
         "/authenticate/verify",
         status_code=HTTP_200_OK,
-        operation_id="passkey_authentication_verify_api_auth_passkeys_authenticate_verify_post",
     )
     @rate_limit(requests=10, window=60)
     async def passkey_authentication_verify(

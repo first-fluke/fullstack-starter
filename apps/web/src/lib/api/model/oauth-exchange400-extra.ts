@@ -5,4 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type LivenessCheckHealthLiveGet200 = {[key: string]: string};
+/**
+ * @nullable
+ */
+export type OauthExchange400Extra = {[key: string]: unknown} | unknown[] | null;

@@ -34,8 +34,8 @@ import {
 
 import type {
   HealthResponse,
-  LivenessCheckHealthLiveGet200,
-  ReadinessCheckHealthReadyGet200
+  LivenessCheck200,
+  ReadinessCheck200
 } from '../model';
 
 import { useCustomInstance } from '../../../hooks/use-custom-instance';
@@ -59,11 +59,10 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Detailed health check endpoint with service statuses.
- * @summary Health Check
+ * @summary HealthCheck
  */
-export const useHealthCheckHealthGetHook = () => {
-        const healthCheckHealthGet = useCustomInstance<HealthResponse>();
+export const useHealthCheckHook = () => {
+        const healthCheck = useCustomInstance<HealthResponse>();
 
         return useCallback((
 
@@ -71,85 +70,85 @@ export const useHealthCheckHealthGetHook = () => {
 ) => {
 
 
-        return healthCheckHealthGet(
+        return healthCheck(
           {url: `/health`, method: 'GET', signal
     },
           );
-        }, [healthCheckHealthGet])
+        }, [healthCheck])
       }
 
 
 
 
-export const getHealthCheckHealthGetInfiniteQueryKey = () => {
+export const getHealthCheckInfiniteQueryKey = () => {
     return [
     'infinite', `/health`
     ] as const;
     }
 
-export const getHealthCheckHealthGetQueryKey = () => {
+export const getHealthCheckQueryKey = () => {
     return [
     `/health`
     ] as const;
     }
 
 
-export const useHealthCheckHealthGetInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export const useHealthCheckInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getHealthCheckHealthGetInfiniteQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getHealthCheckInfiniteQueryKey();
 
-  const healthCheckHealthGet =  useHealthCheckHealthGetHook();
+  const healthCheck =  useHealthCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>> = ({ signal }) => healthCheckHealthGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>> = ({ signal }) => healthCheck(signal);
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type HealthCheckHealthGetInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>
-export type HealthCheckHealthGetInfiniteQueryError = unknown
+export type HealthCheckInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>
+export type HealthCheckInfiniteQueryError = unknown
 
 
-export function useHealthCheckHealthGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>, TError = unknown>(
-  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>> & Pick<
+export function useHealthCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>, TError = unknown>(
+  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useHealthCheckHealthGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>> & Pick<
+export function useHealthCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useHealthCheckHealthGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Health Check
+ * @summary HealthCheck
  */
 
-export function useHealthCheckHealthGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useHealthCheckHealthGetInfiniteQueryOptions(options)
+  const queryOptions = useHealthCheckInfiniteQueryOptions(options)
 
   const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -161,62 +160,62 @@ export function useHealthCheckHealthGetInfinite<TData = InfiniteData<Awaited<Ret
 
 
 
-export const useHealthCheckHealthGetQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export const useHealthCheckQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getHealthCheckHealthGetQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getHealthCheckQueryKey();
 
-  const healthCheckHealthGet =  useHealthCheckHealthGetHook();
+  const healthCheck =  useHealthCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>> = ({ signal }) => healthCheckHealthGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>> = ({ signal }) => healthCheck(signal);
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type HealthCheckHealthGetQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>
-export type HealthCheckHealthGetQueryError = unknown
+export type HealthCheckQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>
+export type HealthCheckQueryError = unknown
 
 
-export function useHealthCheckHealthGet<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>> & Pick<
+export function useHealthCheck<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useHealthCheckHealthGet<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>> & Pick<
+export function useHealthCheck<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useHealthCheckHealthGet<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheck<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Health Check
+ * @summary HealthCheck
  */
 
-export function useHealthCheckHealthGet<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheck<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useHealthCheckHealthGetQueryOptions(options)
+  const queryOptions = useHealthCheckQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -228,50 +227,50 @@ export function useHealthCheckHealthGet<TData = Awaited<ReturnType<ReturnType<ty
 
 
 
-export const useHealthCheckHealthGetSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export const useHealthCheckSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getHealthCheckHealthGetQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getHealthCheckQueryKey();
 
-  const healthCheckHealthGet =  useHealthCheckHealthGetHook();
+  const healthCheck =  useHealthCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>> = ({ signal }) => healthCheckHealthGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>> = ({ signal }) => healthCheck(signal);
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
-export type HealthCheckHealthGetSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>>
-export type HealthCheckHealthGetSuspenseQueryError = unknown
+export type HealthCheckSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>>
+export type HealthCheckSuspenseQueryError = unknown
 
 
-export function useHealthCheckHealthGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useHealthCheckHealthGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useHealthCheckHealthGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Health Check
+ * @summary HealthCheck
  */
 
-export function useHealthCheckHealthGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHealthGetHook>>>, TError, TData>>, }
+export function useHealthCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useHealthCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useHealthCheckHealthGetSuspenseQueryOptions(options)
+  const queryOptions = useHealthCheckSuspenseQueryOptions(options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -284,11 +283,10 @@ export function useHealthCheckHealthGetSuspense<TData = Awaited<ReturnType<Retur
 
 
 /**
- * Simple liveness probe for Kubernetes.
- * @summary Liveness Check
+ * @summary LivenessCheck
  */
-export const useLivenessCheckHealthLiveGetHook = () => {
-        const livenessCheckHealthLiveGet = useCustomInstance<LivenessCheckHealthLiveGet200>();
+export const useLivenessCheckHook = () => {
+        const livenessCheck = useCustomInstance<LivenessCheck200>();
 
         return useCallback((
 
@@ -296,85 +294,85 @@ export const useLivenessCheckHealthLiveGetHook = () => {
 ) => {
 
 
-        return livenessCheckHealthLiveGet(
+        return livenessCheck(
           {url: `/health/live`, method: 'GET', signal
     },
           );
-        }, [livenessCheckHealthLiveGet])
+        }, [livenessCheck])
       }
 
 
 
 
-export const getLivenessCheckHealthLiveGetInfiniteQueryKey = () => {
+export const getLivenessCheckInfiniteQueryKey = () => {
     return [
     'infinite', `/health/live`
     ] as const;
     }
 
-export const getLivenessCheckHealthLiveGetQueryKey = () => {
+export const getLivenessCheckQueryKey = () => {
     return [
     `/health/live`
     ] as const;
     }
 
 
-export const useLivenessCheckHealthLiveGetInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export const useLivenessCheckInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getLivenessCheckHealthLiveGetInfiniteQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getLivenessCheckInfiniteQueryKey();
 
-  const livenessCheckHealthLiveGet =  useLivenessCheckHealthLiveGetHook();
+  const livenessCheck =  useLivenessCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>> = ({ signal }) => livenessCheckHealthLiveGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>> = ({ signal }) => livenessCheck(signal);
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type LivenessCheckHealthLiveGetInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>
-export type LivenessCheckHealthLiveGetInfiniteQueryError = unknown
+export type LivenessCheckInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>
+export type LivenessCheckInfiniteQueryError = unknown
 
 
-export function useLivenessCheckHealthLiveGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>, TError = unknown>(
-  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>> & Pick<
+export function useLivenessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>, TError = unknown>(
+  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLivenessCheckHealthLiveGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>> & Pick<
+export function useLivenessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLivenessCheckHealthLiveGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Liveness Check
+ * @summary LivenessCheck
  */
 
-export function useLivenessCheckHealthLiveGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useLivenessCheckHealthLiveGetInfiniteQueryOptions(options)
+  const queryOptions = useLivenessCheckInfiniteQueryOptions(options)
 
   const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -386,62 +384,62 @@ export function useLivenessCheckHealthLiveGetInfinite<TData = InfiniteData<Await
 
 
 
-export const useLivenessCheckHealthLiveGetQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export const useLivenessCheckQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getLivenessCheckHealthLiveGetQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getLivenessCheckQueryKey();
 
-  const livenessCheckHealthLiveGet =  useLivenessCheckHealthLiveGetHook();
+  const livenessCheck =  useLivenessCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>> = ({ signal }) => livenessCheckHealthLiveGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>> = ({ signal }) => livenessCheck(signal);
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type LivenessCheckHealthLiveGetQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>
-export type LivenessCheckHealthLiveGetQueryError = unknown
+export type LivenessCheckQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>
+export type LivenessCheckQueryError = unknown
 
 
-export function useLivenessCheckHealthLiveGet<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>> & Pick<
+export function useLivenessCheck<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLivenessCheckHealthLiveGet<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>> & Pick<
+export function useLivenessCheck<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLivenessCheckHealthLiveGet<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheck<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Liveness Check
+ * @summary LivenessCheck
  */
 
-export function useLivenessCheckHealthLiveGet<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheck<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useLivenessCheckHealthLiveGetQueryOptions(options)
+  const queryOptions = useLivenessCheckQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -453,50 +451,50 @@ export function useLivenessCheckHealthLiveGet<TData = Awaited<ReturnType<ReturnT
 
 
 
-export const useLivenessCheckHealthLiveGetSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export const useLivenessCheckSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getLivenessCheckHealthLiveGetQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getLivenessCheckQueryKey();
 
-  const livenessCheckHealthLiveGet =  useLivenessCheckHealthLiveGetHook();
+  const livenessCheck =  useLivenessCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>> = ({ signal }) => livenessCheckHealthLiveGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>> = ({ signal }) => livenessCheck(signal);
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
-export type LivenessCheckHealthLiveGetSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>>
-export type LivenessCheckHealthLiveGetSuspenseQueryError = unknown
+export type LivenessCheckSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>>
+export type LivenessCheckSuspenseQueryError = unknown
 
 
-export function useLivenessCheckHealthLiveGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLivenessCheckHealthLiveGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useLivenessCheckHealthLiveGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Liveness Check
+ * @summary LivenessCheck
  */
 
-export function useLivenessCheckHealthLiveGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHealthLiveGetHook>>>, TError, TData>>, }
+export function useLivenessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useLivenessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useLivenessCheckHealthLiveGetSuspenseQueryOptions(options)
+  const queryOptions = useLivenessCheckSuspenseQueryOptions(options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -509,11 +507,10 @@ export function useLivenessCheckHealthLiveGetSuspense<TData = Awaited<ReturnType
 
 
 /**
- * Readiness probe - checks if app can serve traffic.
- * @summary Readiness Check
+ * @summary ReadinessCheck
  */
-export const useReadinessCheckHealthReadyGetHook = () => {
-        const readinessCheckHealthReadyGet = useCustomInstance<ReadinessCheckHealthReadyGet200>();
+export const useReadinessCheckHook = () => {
+        const readinessCheck = useCustomInstance<ReadinessCheck200>();
 
         return useCallback((
 
@@ -521,85 +518,85 @@ export const useReadinessCheckHealthReadyGetHook = () => {
 ) => {
 
 
-        return readinessCheckHealthReadyGet(
+        return readinessCheck(
           {url: `/health/ready`, method: 'GET', signal
     },
           );
-        }, [readinessCheckHealthReadyGet])
+        }, [readinessCheck])
       }
 
 
 
 
-export const getReadinessCheckHealthReadyGetInfiniteQueryKey = () => {
+export const getReadinessCheckInfiniteQueryKey = () => {
     return [
     'infinite', `/health/ready`
     ] as const;
     }
 
-export const getReadinessCheckHealthReadyGetQueryKey = () => {
+export const getReadinessCheckQueryKey = () => {
     return [
     `/health/ready`
     ] as const;
     }
 
 
-export const useReadinessCheckHealthReadyGetInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export const useReadinessCheckInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>, TError = unknown>( options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReadinessCheckHealthReadyGetInfiniteQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getReadinessCheckInfiniteQueryKey();
 
-  const readinessCheckHealthReadyGet =  useReadinessCheckHealthReadyGetHook();
+  const readinessCheck =  useReadinessCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>> = ({ signal }) => readinessCheckHealthReadyGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>> = ({ signal }) => readinessCheck(signal);
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ReadinessCheckHealthReadyGetInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>
-export type ReadinessCheckHealthReadyGetInfiniteQueryError = unknown
+export type ReadinessCheckInfiniteQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>
+export type ReadinessCheckInfiniteQueryError = unknown
 
 
-export function useReadinessCheckHealthReadyGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>, TError = unknown>(
-  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>> & Pick<
+export function useReadinessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>, TError = unknown>(
+  options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useReadinessCheckHealthReadyGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>> & Pick<
+export function useReadinessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useReadinessCheckHealthReadyGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Readiness Check
+ * @summary ReadinessCheck
  */
 
-export function useReadinessCheckHealthReadyGetInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>, TError = unknown>(
-  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheckInfinite<TData = InfiniteData<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>, TError = unknown>(
+  options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useReadinessCheckHealthReadyGetInfiniteQueryOptions(options)
+  const queryOptions = useReadinessCheckInfiniteQueryOptions(options)
 
   const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -611,62 +608,62 @@ export function useReadinessCheckHealthReadyGetInfinite<TData = InfiniteData<Awa
 
 
 
-export const useReadinessCheckHealthReadyGetQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export const useReadinessCheckQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReadinessCheckHealthReadyGetQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getReadinessCheckQueryKey();
 
-  const readinessCheckHealthReadyGet =  useReadinessCheckHealthReadyGetHook();
+  const readinessCheck =  useReadinessCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>> = ({ signal }) => readinessCheckHealthReadyGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>> = ({ signal }) => readinessCheck(signal);
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ReadinessCheckHealthReadyGetQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>
-export type ReadinessCheckHealthReadyGetQueryError = unknown
+export type ReadinessCheckQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>
+export type ReadinessCheckQueryError = unknown
 
 
-export function useReadinessCheckHealthReadyGet<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>> & Pick<
+export function useReadinessCheck<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useReadinessCheckHealthReadyGet<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>> & Pick<
+export function useReadinessCheck<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>,
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>,
           TError,
-          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>
+          Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>
         > , 'initialData'
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useReadinessCheckHealthReadyGet<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheck<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Readiness Check
+ * @summary ReadinessCheck
  */
 
-export function useReadinessCheckHealthReadyGet<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheck<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useReadinessCheckHealthReadyGetQueryOptions(options)
+  const queryOptions = useReadinessCheckQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -678,50 +675,50 @@ export function useReadinessCheckHealthReadyGet<TData = Awaited<ReturnType<Retur
 
 
 
-export const useReadinessCheckHealthReadyGetSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export const useReadinessCheckSuspenseQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
 ) => {
 
 const {query: queryOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getReadinessCheckHealthReadyGetQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getReadinessCheckQueryKey();
 
-  const readinessCheckHealthReadyGet =  useReadinessCheckHealthReadyGetHook();
+  const readinessCheck =  useReadinessCheckHook();
 
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>> = ({ signal }) => readinessCheckHealthReadyGet(signal);
-
-
+    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>> = ({ signal }) => readinessCheck(signal);
 
 
 
-   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
 }
 
-export type ReadinessCheckHealthReadyGetSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>>
-export type ReadinessCheckHealthReadyGetSuspenseQueryError = unknown
+export type ReadinessCheckSuspenseQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>>
+export type ReadinessCheckSuspenseQueryError = unknown
 
 
-export function useReadinessCheckHealthReadyGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useReadinessCheckHealthReadyGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useReadinessCheckHealthReadyGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Readiness Check
+ * @summary ReadinessCheck
  */
 
-export function useReadinessCheckHealthReadyGetSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError = unknown>(
-  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHealthReadyGetHook>>>, TError, TData>>, }
+export function useReadinessCheckSuspense<TData = Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError = unknown>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<ReturnType<typeof useReadinessCheckHook>>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = useReadinessCheckHealthReadyGetSuspenseQueryOptions(options)
+  const queryOptions = useReadinessCheckSuspenseQueryOptions(options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

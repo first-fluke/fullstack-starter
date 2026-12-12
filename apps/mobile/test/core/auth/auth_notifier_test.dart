@@ -186,9 +186,8 @@ void main() {
         // Initial state: authenticated.
         when(storage.getAccessToken).thenAnswer((_) async => 'at');
         when(storage.getRefreshToken).thenAnswer((_) async => 'rt');
-        when(
-          () => authService.logoutApiAuthLogoutPost(body: any(named: 'body')),
-        ).thenAnswer((_) async {});
+        when(() => authService.logout(body: any(named: 'body')))
+            .thenAnswer((_) async {});
         when(storage.clearTokens).thenAnswer((_) async {});
 
         await container.read(authStateProvider.future);
@@ -207,9 +206,8 @@ void main() {
 
         when(storage.getAccessToken).thenAnswer((_) async => 'at');
         when(storage.getRefreshToken).thenAnswer((_) async => 'rt');
-        when(
-          () => authService.logoutApiAuthLogoutPost(body: any(named: 'body')),
-        ).thenThrow(Exception('network error'));
+        when(() => authService.logout(body: any(named: 'body')))
+            .thenThrow(Exception('network error'));
         when(storage.clearTokens).thenAnswer((_) async {});
 
         await container.read(authStateProvider.future);

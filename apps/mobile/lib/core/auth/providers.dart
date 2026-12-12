@@ -212,7 +212,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     try {
       final tokens = await ref
           .read(authServiceProvider)
-          .loginApiAuthLoginPost(
+          .login(
             body: EmailLoginRequest(email: email, password: password),
           );
       await login(
@@ -294,7 +294,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       final refreshToken = await storage.getRefreshToken();
       if (refreshToken != null) {
         final authService = ref.read(authServiceProvider);
-        await authService.logoutApiAuthLogoutPost(
+        await authService.logout(
           body: RefreshTokenRequest(refreshToken: refreshToken),
         );
       }

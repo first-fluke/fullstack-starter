@@ -6,9 +6,6 @@
  */
 import type { PasskeyAuthenticationVerifyRequestCredential } from './passkey-authentication-verify-request-credential';
 
-/**
- * Complete a passkey authentication ceremony.
- */
 export interface PasskeyAuthenticationVerifyRequest {
   /**
      * @minLength 32

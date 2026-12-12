@@ -9,7 +9,6 @@ import 'service_status_status.dart';
 part 'service_status.freezed.dart';
 part 'service_status.g.dart';
 
-/// Individual service health status.
 @Freezed()
 abstract class ServiceStatus with _$ServiceStatus {
   const factory ServiceStatus({

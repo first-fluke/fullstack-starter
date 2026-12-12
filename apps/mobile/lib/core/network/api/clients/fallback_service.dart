@@ -13,21 +13,15 @@ part 'fallback_service.g.dart';
 abstract class FallbackService {
   factory FallbackService(Dio dio, {String? baseUrl}) = _FallbackService;
 
-  /// Health Check.
-  ///
-  /// Detailed health check endpoint with service statuses.
+  /// HealthCheck
   @GET('/health')
-  Future<HealthResponse> healthCheckHealthGet();
+  Future<HealthResponse> healthCheck();
 
-  /// Liveness Check.
-  ///
-  /// Simple liveness probe for Kubernetes.
+  /// LivenessCheck
   @GET('/health/live')
-  Future<Map<String, String>> livenessCheckHealthLiveGet();
+  Future<Map<String, String>> livenessCheck();
 
-  /// Readiness Check.
-  ///
-  /// Readiness probe - checks if app can serve traffic.
+  /// ReadinessCheck
   @GET('/health/ready')
-  Future<Map<String, String>> readinessCheckHealthReadyGet();
+  Future<Map<String, String>> readinessCheck();
 }

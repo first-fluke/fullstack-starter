@@ -7,7 +7,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'email_login_request.freezed.dart';
 part 'email_login_request.g.dart';
 
-/// Email/password login request.
 @Freezed()
 abstract class EmailLoginRequest with _$EmailLoginRequest {
   const factory EmailLoginRequest({

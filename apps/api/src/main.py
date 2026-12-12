@@ -218,7 +218,7 @@ class HealthController(Controller):
 
     path = "/health"
 
-    @get("/", operation_id="health_check_health_get")
+    @get("/")
     async def health_check(self) -> HealthResponse:
         """Detailed health check endpoint with service statuses."""
         services: dict[str, ServiceStatus] = {}
@@ -246,12 +246,12 @@ class HealthController(Controller):
             services=services,
         )
 
-    @get("/live", operation_id="liveness_check_health_live_get")
+    @get("/live")
     async def liveness_check(self) -> dict[str, str]:
         """Simple liveness probe for Kubernetes."""
         return {"status": "ok"}
 
-    @get("/ready", operation_id="readiness_check_health_ready_get")
+    @get("/ready")
     async def readiness_check(self) -> dict[str, str]:
         """Readiness probe - checks if app can serve traffic."""
         db_status = await check_database()
@@ -277,6 +277,9 @@ openapi_config = (
         title=settings.PROJECT_NAME,
         version="0.1.0",
         path="/docs",
+        # Name each operation after its handler, e.g. ``login``. Litestar
+        # rejects duplicate operation ids, so handler names stay unique.
+        operation_id_creator=lambda handler, _method, _path: handler.handler_name,
         components=Components(
             security_schemes={
                 "BearerToken": SecurityScheme(

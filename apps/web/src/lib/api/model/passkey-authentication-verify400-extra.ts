@@ -5,4 +5,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type PasskeyRegistrationOptionsApiAuthPasskeysRegisterOptionsPost200 = { [key: string]: unknown };
+/**
+ * @nullable
+ */
+export type PasskeyAuthenticationVerify400Extra = {[key: string]: unknown} | unknown[] | null;
