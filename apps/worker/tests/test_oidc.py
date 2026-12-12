@@ -80,7 +80,8 @@ async def test_oidc_dependency_returns_500_when_verify_on_but_audience_missing(
         headers={"Authorization": "Bearer fake-token"},
     )
     assert response.status_code == 500
-    assert "WORKER_OIDC_AUDIENCE" in response.json()["detail"]
+    assert response.json()["error"] == "internal_server_error"
+    assert "WORKER_OIDC_AUDIENCE" in response.json()["message"]
 
 
 @pytest.mark.asyncio

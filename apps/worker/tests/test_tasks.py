@@ -61,6 +61,10 @@ async def test_process_returns_401_when_oidc_enabled_and_no_token() -> None:
     ) as client:
         response = await client.post("/tasks/process", json=ANALYSIS_BODY)
     assert response.status_code == 401
+    assert response.json() == {
+        "status_code": 401,
+        "detail": "Missing Authorization header",
+    }
 
 
 @pytest.mark.asyncio
@@ -84,19 +88,23 @@ async def test_standalone_tasks_controller_requires_oidc() -> None:
 
 
 # ---------------------------------------------------------------------------
-# AC3: 422 for invalid task_type
+# AC3: 400 in Litestar's validation body for invalid task_type
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_process_returns_422_for_invalid_task_type(
+async def test_process_returns_400_for_invalid_task_type(
     client: AsyncClient,
 ) -> None:
     response = await client.post(
         "/tasks/process",
         json={"task_type": "unknown", "data": {}},
     )
-    assert response.status_code == 422
+    assert response.status_code == 400
+    body = response.json()
+    assert body["status_code"] == 400
+    assert body["detail"] == "Validation failed for POST /tasks/process"
+    assert [item["source"] for item in body["extra"]] == ["body"]
 
 
 # ---------------------------------------------------------------------------
