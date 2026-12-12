@@ -9,12 +9,11 @@ from litestar import Controller, Litestar, Request, Response, get
 from litestar.config.compression import CompressionConfig
 from litestar.config.cors import CORSConfig
 from litestar.di import Provide
-from litestar.exceptions import HTTPException, ValidationException
+from litestar.exceptions import HTTPException
 from litestar.middleware import DefineMiddleware
 from litestar.openapi.config import OpenAPIConfig
 from litestar.openapi.spec import Components, SecurityScheme
 from litestar.status_codes import (
-    HTTP_422_UNPROCESSABLE_ENTITY,
     HTTP_500_INTERNAL_SERVER_ERROR,
     HTTP_503_SERVICE_UNAVAILABLE,
 )
@@ -102,7 +101,7 @@ class RequestIDMiddleware:
 
 # Error response model
 class ErrorResponse(msgspec.Struct):
-    """Standard error response format."""
+    """Body of an unhandled error (500)."""
 
     error: str
     message: str
@@ -110,30 +109,16 @@ class ErrorResponse(msgspec.Struct):
     trace_id: str | None = None
 
 
-def http_exception_handler(
-    _request: Request[Any, Any, Any], exc: HTTPException
-) -> Response[dict[str, Any]]:
-    """Handle Litestar HTTPExceptions with a consistent JSON body."""
-    if isinstance(exc, ValidationException):
-        return Response(
-            status_code=HTTP_422_UNPROCESSABLE_ENTITY,
-            content={"detail": exc.detail, "extra": exc.extra},
-            headers=exc.headers,
-        )
-    return Response(
-        status_code=exc.status_code,
-        content={"detail": exc.detail},
-        headers=exc.headers,
-    )
-
-
 def global_exception_handler(
     request: Request[Any, Any, Any], exc: Exception
 ) -> Response[Any]:
-    """Handle all unhandled exceptions with consistent format."""
-    if isinstance(exc, HTTPException):
-        return http_exception_handler(request, exc)
+    """Answer an unhandled exception with ``ErrorResponse``.
 
+    Registered under status 500, so Litestar routes here every exception that
+    is not an ``HTTPException`` and every ``HTTPException`` with status 500.
+    Other ``HTTPException``s, request validation included, keep Litestar's
+    own body: ``{"status_code", "detail", "extra"?}``.
+    """
     request_id = request.headers.get("X-Request-ID")
 
     # Get trace context
@@ -332,10 +317,7 @@ app = Litestar(
         get_opentelemetry_plugin(),
         get_structlog_plugin(),
     ],
-    exception_handlers={
-        HTTPException: http_exception_handler,
-        Exception: global_exception_handler,
-    },
+    exception_handlers={HTTP_500_INTERNAL_SERVER_ERROR: global_exception_handler},
     lifespan=[lifespan],
 )
 app.asgi_handler = BodySizeLimitMiddleware(

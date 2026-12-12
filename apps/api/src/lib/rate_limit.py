@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from functools import wraps
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
-from litestar import Request, Response
+from litestar import Request
 from litestar.exceptions import HTTPException
 from litestar.middleware.rate_limit import (
     DurationUnit,
@@ -300,50 +300,6 @@ def rate_limit(
         return wrapper
 
     return decorator
-
-
-async def rate_limit_middleware(
-    request: Request[Any, Any, Any],
-    call_next: Callable[[Request[Any, Any, Any]], Awaitable[Response[Any]]],
-    config: RateLimitConfig | None = None,
-) -> Response[Any]:
-    """
-    Rate limit middleware helper.
-    """
-    if config is None:
-        config = RateLimitConfig()
-
-    # Skip rate limiting for health endpoints
-    if request.url.path.startswith("/health"):
-        return await call_next(request)
-
-    key_func = config.key_func or default_key_func
-    limiter = get_rate_limiter(config)
-    key = key_func(request)
-
-    if isinstance(limiter, RedisRateLimiter):
-        allowed, remaining, reset_after = await limiter.is_allowed(key)
-    else:
-        allowed, remaining, reset_after = limiter.is_allowed(key)
-
-    if not allowed:
-        logger.warning("Rate limit exceeded", key=key, path=request.url.path)
-        return Response(
-            status_code=HTTP_429_TOO_MANY_REQUESTS,
-            content={"detail": "Rate limit exceeded"},
-            headers={
-                "X-RateLimit-Limit": str(config.requests),
-                "X-RateLimit-Remaining": "0",
-                "X-RateLimit-Reset": str(reset_after),
-                "Retry-After": str(reset_after),
-            },
-        )
-
-    response = await call_next(request)
-    response.headers["X-RateLimit-Limit"] = str(config.requests)
-    response.headers["X-RateLimit-Remaining"] = str(remaining)
-    response.headers["X-RateLimit-Reset"] = str(reset_after)
-    return response
 
 
 def create_litestar_rate_limit_config(
