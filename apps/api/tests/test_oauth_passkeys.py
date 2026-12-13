@@ -30,7 +30,7 @@ class _FakeOAuthClient:
             200,
             json={
                 "sub": "google-subject-1",
-                "email": "oauth@example.com",
+                "email": "oauth@gmail.com",
                 "name": "OAuth User",
                 "email_verified": True,
             },
@@ -295,13 +295,29 @@ def test_oauth_denial_returns_to_client_and_consumes_state(
     assert replay.status_code == 400
 
 
+def test_oauth_authorize_unconfigured_provider_returns_400(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unknown caller for an unconfigured provider gets 400, not 5xx."""
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", None)
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", None)
+    ephemeral_auth_store.clear()
+    rate_limit_module._rate_limiter_registry.clear()
+    response = client.get(
+        "/api/auth/oauth/google/authorize",
+        params={"redirect_uri": "http://localhost:3000/ko/auth/callback"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 400
+
+
 def test_authenticated_user_can_start_passkey_registration(
     client: TestClient,
 ) -> None:
     rate_limit_module._rate_limiter_registry.clear()
     register = client.post(
         "/api/auth/register",
-        json={"email": "passkey@example.com", "password": "supersecret123"},
+        json={"email": "passkey@gmail.com", "password": "supersecret123"},
     )
     response = client.post(
         "/api/auth/passkeys/register/options",
