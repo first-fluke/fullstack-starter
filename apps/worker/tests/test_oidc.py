@@ -39,9 +39,30 @@ def test_settings_ok_when_verify_oidc_false_and_no_audience() -> None:
     assert s.WORKER_VERIFY_OIDC is False
 
 
+def test_settings_raises_in_prod_without_oidc_verification() -> None:
+    """Production must fail closed: verification off is rejected at startup."""
+    with pytest.raises(ValidationError, match="WORKER_VERIFY_OIDC must be True"):
+        Settings(PROJECT_ENV="prod", WORKER_VERIFY_OIDC=False)
+
+
+def test_settings_ok_in_prod_with_oidc_verification() -> None:
+    s = Settings(
+        PROJECT_ENV="prod",
+        WORKER_VERIFY_OIDC=True,
+        WORKER_OIDC_AUDIENCE="https://example.com/",
+    )
+    assert s.WORKER_VERIFY_OIDC is True
+
+
+def test_settings_ok_in_local_without_oidc_verification() -> None:
+    s = Settings(PROJECT_ENV="local", WORKER_VERIFY_OIDC=False)
+    assert s.WORKER_VERIFY_OIDC is False
+
+
 # ---------------------------------------------------------------------------
-# C-2b: Dependency returns 500 when verify is on but audience is missing at
-#        request time (runtime override path, e.g. test patching).
+# C-2b: Dependency returns 400 when verify is on but audience is missing at
+#        request time (runtime override path, e.g. test patching). An
+#        unauthenticated caller must not trigger a 5xx alert.
 # ---------------------------------------------------------------------------
 
 
@@ -67,21 +88,22 @@ ANALYSIS_BODY = {"task_type": "analysis", "text": "hello world"}
 
 
 @pytest.mark.asyncio
-async def test_oidc_dependency_returns_500_when_verify_on_but_audience_missing(
+async def test_oidc_dependency_returns_400_when_verify_on_but_audience_missing(
     client: AsyncClient,
     worker_settings: Settings,
 ) -> None:
     """If WORKER_VERIFY_OIDC is True at runtime but WORKER_OIDC_AUDIENCE is empty,
-    the dependency must return 500 rather than silently skipping audience check."""
+    the dependency must return 400 rather than silently skipping the audience
+    check — and rather than 500, which an unknown caller could use to page ops."""
     worker_settings.WORKER_OIDC_AUDIENCE = None  # misconfigured at runtime
     response = await client.post(
         "/tasks/process",
         json=ANALYSIS_BODY,
         headers={"Authorization": "Bearer fake-token"},
     )
-    assert response.status_code == 500
-    assert response.json()["error"] == "internal_server_error"
-    assert "WORKER_OIDC_AUDIENCE" in response.json()["message"]
+    assert response.status_code == 400
+    assert response.json()["status_code"] == 400
+    assert "WORKER_OIDC_AUDIENCE" in response.json()["detail"]
 
 
 @pytest.mark.asyncio

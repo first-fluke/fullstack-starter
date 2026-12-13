@@ -9,8 +9,8 @@ from litestar.connection import ASGIConnection
 from litestar.exceptions import HTTPException
 from litestar.handlers.base import BaseRouteHandler
 from litestar.status_codes import (
+    HTTP_400_BAD_REQUEST,
     HTTP_401_UNAUTHORIZED,
-    HTTP_500_INTERNAL_SERVER_ERROR,
 )
 
 from src.lib.config import Settings, settings
@@ -27,9 +27,11 @@ async def _verify_connection_oidc(
 
     # Defensive runtime guard — the pydantic validator blocks this at startup,
     # but a runtime settings override (e.g. in tests) could bypass it.
+    # Answer 400, not 500: an unauthenticated caller must not be able to
+    # trigger a server-error alert by reaching a misconfigured endpoint.
     if not config.WORKER_OIDC_AUDIENCE:
         raise HTTPException(
-            status_code=HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=HTTP_400_BAD_REQUEST,
             detail=(
                 "OIDC verification is enabled but WORKER_OIDC_AUDIENCE is not "
                 "configured. Set WORKER_OIDC_AUDIENCE in the environment."
