@@ -30,8 +30,32 @@ class _FakeOAuthClient:
             200,
             json={
                 "sub": "google-subject-1",
-                "email": "oauth@example.com",
+                "email": "oauth@gmail.com",
                 "name": "OAuth User",
+                "email_verified": True,
+            },
+        )
+
+
+class _FakeReservedOAuthClient:
+    async def __aenter__(self) -> _FakeReservedOAuthClient:
+        return self
+
+    async def __aexit__(self, *_args: object) -> None:
+        return None
+
+    async def post(self, url: str, **_kwargs: object) -> httpx.Response:
+        assert url == "https://oauth2.googleapis.com/token"
+        return httpx.Response(200, json={"access_token": "provider-access-token"})
+
+    async def get(self, url: str, **_kwargs: object) -> httpx.Response:
+        assert url == "https://openidconnect.googleapis.com/v1/userinfo"
+        return httpx.Response(
+            200,
+            json={
+                "sub": "google-subject-reserved",
+                "email": "legacy@example.com",
+                "name": "Legacy User",
                 "email_verified": True,
             },
         )
@@ -295,13 +319,87 @@ def test_oauth_denial_returns_to_client_and_consumes_state(
     assert replay.status_code == 400
 
 
+def test_existing_oauth_user_signs_in_without_revalidation(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An existing user whose email is reserved still signs in via OAuth.
+
+    The account is seeded directly (sign-up would reject the reserved
+    domain today, but such accounts exist). ``validate_signup_email`` must
+    never run for the existing-user path: no DNS check, no 400.
+    """
+    import asyncio
+
+    import src.auth.oauth_service as oauth_module
+    from src.lib.database import async_session_factory
+
+    async def _seed() -> None:
+        async with async_session_factory() as session:
+            from src.users.model import User
+
+            session.add(
+                User(email="legacy@example.com", email_verified=True)
+            )
+            await session.commit()
+
+    asyncio.run(_seed())
+
+    async def _forbidden(*_args: object, **_kwargs: object) -> str:
+        raise AssertionError("existing OAuth users must not be re-validated")
+
+    monkeypatch.setattr(oauth_module, "validate_signup_email", _forbidden)
+    _configure_google(monkeypatch)
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **_kwargs: _FakeReservedOAuthClient()
+    )
+
+    start = client.get(
+        "/api/auth/oauth/google/authorize",
+        params={
+            "redirect_uri": "http://localhost:3000/ko/auth/callback",
+            "return_to": "/dashboard",
+        },
+        follow_redirects=False,
+    )
+    assert start.status_code == 302
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+
+    callback = client.get(
+        "/api/auth/oauth/google/callback",
+        params={"code": "provider-code", "state": state},
+        follow_redirects=False,
+    )
+    assert callback.status_code == 302
+    code = parse_qs(urlparse(callback.headers["location"]).query)["code"][0]
+
+    exchange = client.post("/api/auth/oauth/exchange", json={"code": code})
+    assert exchange.status_code == 200
+    assert exchange.json()["access_token"]
+
+
+def test_oauth_authorize_unconfigured_provider_returns_400(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unknown caller for an unconfigured provider gets 400, not 5xx."""
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", None)
+    monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", None)
+    ephemeral_auth_store.clear()
+    rate_limit_module._rate_limiter_registry.clear()
+    response = client.get(
+        "/api/auth/oauth/google/authorize",
+        params={"redirect_uri": "http://localhost:3000/ko/auth/callback"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 400
+
+
 def test_authenticated_user_can_start_passkey_registration(
     client: TestClient,
 ) -> None:
     rate_limit_module._rate_limiter_registry.clear()
     register = client.post(
         "/api/auth/register",
-        json={"email": "passkey@example.com", "password": "supersecret123"},
+        json={"email": "passkey@gmail.com", "password": "supersecret123"},
     )
     response = client.post(
         "/api/auth/passkeys/register/options",

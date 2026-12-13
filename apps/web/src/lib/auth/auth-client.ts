@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { ENV } from "varlock/env";
+import axios from "axios";
+
 import { apiClient } from "@/lib/api-client";
+import { assertSignupEmailSyntax } from "@/lib/auth/email-validation";
 import {
   AUTH_STATE_CHANGE_EVENT,
   type AuthTokens,
@@ -105,13 +108,26 @@ function serializeAuthenticationCredential(credential: PublicKeyCredential) {
 }
 
 export async function signUpWithEmail(email: string, password: string, name: string) {
-  const { data } = await apiClient.post<AuthTokens>("/api/auth/register", {
-    email,
-    password,
-    name,
-  });
-  setTokens(data);
-  return data;
+  const normalizedEmail = assertSignupEmailSyntax(email);
+  try {
+    const { data } = await apiClient.post<AuthTokens>("/api/auth/register", {
+      email: normalizedEmail,
+      password,
+      name,
+    });
+    setTokens(data);
+    return data;
+  } catch (error) {
+    // Surface the API's 400 detail (e.g. disposable/reserved domain,
+    // undeliverable domain) so the form can show it verbatim.
+    if (axios.isAxiosError(error)) {
+      const detail = error.response?.data?.detail;
+      if (typeof detail === "string" && detail) {
+        throw new Error(detail);
+      }
+    }
+    throw error;
+  }
 }
 
 export async function signInWithEmail(email: string, password: string) {

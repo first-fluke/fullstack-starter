@@ -23,6 +23,39 @@ if TEST_DB_PATH.exists():
 
 
 @pytest.fixture(autouse=True)
+def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep sign-up tests hermetic: never query real DNS.
+
+    ``validate_email`` is stubbed to accept-only unless a test installs its
+    own fake. Tests that exercise deliverability outcomes give
+    ``validate_email`` a fake resolver (see ``test_email_validation.py``).
+    """
+    import src.lib.email_validation as email_validation_module
+
+    real_validate = email_validation_module.validate_email
+
+    def _accept(
+        email: str,
+        *,
+        check_deliverability: bool = True,
+        timeout: int | None = None,
+        **kwargs: object,
+    ) -> object:
+        if check_deliverability:
+            # Accept without touching DNS.
+            return object()
+        return real_validate(
+            email,
+            check_deliverability=False,
+            timeout=timeout,
+            **kwargs,  # type: ignore[arg-type]
+        )
+
+    _accept._real_validate = real_validate  # type: ignore[attr-defined]
+    monkeypatch.setattr(email_validation_module, "validate_email", _accept)
+
+
+@pytest.fixture(autouse=True)
 def reset_database() -> Iterator[None]:
     """Reset the SQLite test database for each test."""
 

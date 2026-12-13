@@ -57,22 +57,41 @@ def _is_trusted_proxy(host: str) -> bool:
     return False
 
 
-def default_key_func(request: Request[Any, Any, Any]) -> str:
-    """Default rate limit key: IP address + path.
+def resolve_client_ip(request: Request[Any, Any, Any]) -> str:
+    """Resolve the client IP for rate-limit keys and logs.
 
-    X-Forwarded-For is only honoured when the direct upstream client
-    (request.client.host) is within a trusted CIDR (settings.TRUSTED_PROXY_IPS).
-    Otherwise the direct connection IP is used to prevent header spoofing.
+    ``X-Forwarded-For`` is only honoured when the direct peer
+    (``request.client.host``) is within a trusted CIDR
+    (``settings.TRUSTED_PROXY_IPS``). The header is then walked right to
+    left: hops appended by trusted proxies are skipped and the first
+    untrusted hop from the right is the client — the hop the trusted
+    proxy actually observed. The left-most value is caller-supplied and
+    must never be trusted. If every hop is trusted, the left-most value
+    is the outermost proxy's assertion and is used as the fallback.
+    Without a trusted direct peer the connection IP is used.
     """
     client_host = request.client.host if request.client else "unknown"
 
-    if _is_trusted_proxy(client_host):
-        forwarded = request.headers.get("X-Forwarded-For")
-        ip = forwarded.split(",")[0].strip() if forwarded else client_host
-    else:
-        ip = client_host
+    if not _is_trusted_proxy(client_host):
+        return client_host
 
-    return f"{ip}:{request.url.path}"
+    forwarded = request.headers.get("X-Forwarded-For")
+    if not forwarded:
+        return client_host
+
+    hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+    if not hops:
+        return client_host
+
+    for hop in reversed(hops):
+        if not _is_trusted_proxy(hop):
+            return hop
+    return hops[0]
+
+
+def default_key_func(request: Request[Any, Any, Any]) -> str:
+    """Default rate limit key: resolved client IP + path."""
+    return f"{resolve_client_ip(request)}:{request.url.path}"
 
 
 @dataclass

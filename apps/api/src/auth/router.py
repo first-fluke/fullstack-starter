@@ -49,6 +49,7 @@ from src.lib.auth import (
     verify_password,
 )
 from src.lib.dependencies import DBSession
+from src.lib.email_validation import validate_login_email, validate_signup_email
 from src.lib.rate_limit import rate_limit
 from src.lib.token_store import revoke, revoke_if_not_revoked
 from src.users.model import User, UserResponse
@@ -114,7 +115,8 @@ class AuthController(Controller):
         db: DBSession,
     ) -> TokenResponse:
         """Register with email/password and issue backend tokens."""
-        existing_user = await _get_user_by_email(db, data.email)
+        email = await validate_signup_email(data.email)
+        existing_user = await _get_user_by_email(db, email)
         if existing_user:
             raise HTTPException(
                 status_code=HTTP_409_CONFLICT,
@@ -123,7 +125,7 @@ class AuthController(Controller):
 
         user = await _create_user(
             db,
-            email=data.email,
+            email=email,
             name=data.name,
             email_verified=False,
             password_hash=hash_password(data.password),
@@ -143,7 +145,8 @@ class AuthController(Controller):
         db: DBSession,
     ) -> TokenResponse:
         """Login with email/password and issue first-party tokens."""
-        user = await _get_user_by_email(db, data.email)
+        email = await validate_login_email(data.email)
+        user = await _get_user_by_email(db, email)
         if not user or not verify_password(data.password, user.password_hash):
             raise HTTPException(
                 status_code=HTTP_401_UNAUTHORIZED,

@@ -14,7 +14,6 @@ from litestar.status_codes import (
     HTTP_400_BAD_REQUEST,
     HTTP_401_UNAUTHORIZED,
     HTTP_409_CONFLICT,
-    HTTP_503_SERVICE_UNAVAILABLE,
 )
 
 from src.auth.ephemeral_store import ephemeral_auth_store
@@ -22,6 +21,7 @@ from src.auth.repository import AuthRepository
 from src.auth.schemas import OAuthProvider
 from src.lib.auth import OAuthUserInfo
 from src.lib.config import settings
+from src.lib.email_validation import validate_signup_email
 
 _OAUTH_STATE_TTL = 600
 _OAUTH_CODE_TTL = 60
@@ -69,8 +69,10 @@ def _provider_config(provider: OAuthProvider) -> OAuthProviderConfig:
     }
     config = configs[provider]
     if config is None or not config.client_id or not config.client_secret:
+        # 400, not 503: an unknown caller hitting /authorize or /callback for
+        # an unconfigured provider must not be able to trigger a 5xx alert.
         raise HTTPException(
-            status_code=HTTP_503_SERVICE_UNAVAILABLE,
+            status_code=HTTP_400_BAD_REQUEST,
             detail=f"OAuth provider is not configured: {provider}",
         )
     return config
@@ -214,14 +216,20 @@ async def complete_oauth_callback(
                 status_code=HTTP_400_BAD_REQUEST,
                 detail="OAuth provider did not return an email address",
             )
-        email = user_info.email or f"facebook_{user_info.id}@oauth.placeholder"
-        user = await repository.get_user_by_email(email)
+        raw_email = (
+            user_info.email or f"facebook_{user_info.id}@oauth.placeholder"
+        )
+        user = await repository.get_user_by_email(raw_email)
         if user is not None and not user_info.email_verified:
             raise HTTPException(
                 status_code=HTTP_409_CONFLICT,
                 detail="Sign in first, then link this OAuth account",
             )
         if user is None:
+            # Only a brand-new account is validated. An existing user's
+            # sign-in must never re-run the DNS check or the reserved /
+            # disposable rules.
+            email = await validate_signup_email(raw_email)
             user = await repository.create_user(
                 email=email,
                 name=user_info.name,
