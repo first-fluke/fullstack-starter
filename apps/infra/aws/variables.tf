@@ -286,6 +286,12 @@ variable "JWT_SECRET" {
   sensitive   = true
 }
 
+variable "WORKER_INTERNAL_KEY" {
+  description = "Shared secret task callers present to the worker (X-Internal-Key header)"
+  type        = string
+  sensitive   = true
+}
+
 # OAuth Providers
 variable "GOOGLE_CLIENT_ID" {
   description = "Google OAuth client ID"

@@ -25,7 +25,11 @@ resource "google_pubsub_subscription" "worker" {
   message_retention_duration = "86400s"
 
   push_config {
-    push_endpoint = "${google_cloud_run_v2_service.worker.uri}/tasks/pubsub"
+    # Pub/Sub push cannot set arbitrary headers, so the internal key rides
+    # in the endpoint query string; the worker accepts it there as a
+    # fallback to the X-Internal-Key header. OIDC still authenticates the
+    # push caller when WORKER_VERIFY_OIDC is enabled.
+    push_endpoint = "${google_cloud_run_v2_service.worker.uri}/tasks/pubsub?key=${urlencode(var.WORKER_INTERNAL_KEY)}"
 
     oidc_token {
       service_account_email = google_service_account.pubsub.email

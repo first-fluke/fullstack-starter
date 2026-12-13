@@ -220,7 +220,11 @@ def test_health_reports_running_scheduler_inside_lifespan() -> None:
 
 def test_health_scheduler_is_isolated_between_apps() -> None:
     scheduled = create_app(
-        Settings(PROJECT_ENV="staging", WORKER_SCHEDULES_FILE=COMMITTED_SCHEDULES)
+        Settings(
+            PROJECT_ENV="staging",
+            WORKER_INTERNAL_KEY="test-scheduler-internal-key",
+            WORKER_SCHEDULES_FILE=COMMITTED_SCHEDULES,
+        )
     )
     unmanaged = create_app(Settings(PROJECT_ENV="local", WORKER_SCHEDULES_FILE=None))
     with TestClient(scheduled) as scheduled_client, TestClient(unmanaged) as other:

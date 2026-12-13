@@ -163,9 +163,10 @@ resource "oci_container_instances_container_instance" "worker" {
     image_url    = local.worker_image
 
     environment_variables = merge(local.backend_environment, {
-      OPENAI_API_KEY    = var.OPENAI_API_KEY
-      ANTHROPIC_API_KEY = var.ANTHROPIC_API_KEY
-      GOOGLE_AI_API_KEY = var.GOOGLE_AI_API_KEY
+      WORKER_INTERNAL_KEY = var.WORKER_INTERNAL_KEY
+      OPENAI_API_KEY      = var.OPENAI_API_KEY
+      ANTHROPIC_API_KEY   = var.ANTHROPIC_API_KEY
+      GOOGLE_AI_API_KEY   = var.GOOGLE_AI_API_KEY
     })
   }
 

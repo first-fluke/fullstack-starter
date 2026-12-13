@@ -62,6 +62,7 @@ WEBAUTHN_RP_ID = "fullstack-starter-dev-web-xxxxx.a.run.app"
 # Secrets (injected via Infisical - do not commit real values)
 # DATABASE_PASSWORD    = ""
 # JWT_SECRET           = ""
+# WORKER_INTERNAL_KEY  = ""
 # GOOGLE_CLIENT_ID     = ""
 # GOOGLE_CLIENT_SECRET = ""
 # GITHUB_CLIENT_ID     = ""

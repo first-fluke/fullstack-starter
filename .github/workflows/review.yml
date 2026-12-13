@@ -77,6 +77,7 @@ jobs:
         env:
           PROJECT_ENV: prod
           JWE_SECRET_KEY: ci-fixture-encryption-key-for-schema-validation
+          WORKER_INTERNAL_KEY: ci-fixture-worker-internal-key-for-schema-validation
           DATABASE_URL: postgresql+asyncpg://ci:fixture@localhost:5432/app
           CORS_ORIGINS: '["https://example.com"]'
           APP_ENV: staging
