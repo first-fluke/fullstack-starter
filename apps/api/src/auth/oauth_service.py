@@ -216,16 +216,20 @@ async def complete_oauth_callback(
                 status_code=HTTP_400_BAD_REQUEST,
                 detail="OAuth provider did not return an email address",
             )
-        email = user_info.email or f"facebook_{user_info.id}@oauth.placeholder"
-        if user_info.email:
-            email = await validate_signup_email(email)
-        user = await repository.get_user_by_email(email)
+        raw_email = (
+            user_info.email or f"facebook_{user_info.id}@oauth.placeholder"
+        )
+        user = await repository.get_user_by_email(raw_email)
         if user is not None and not user_info.email_verified:
             raise HTTPException(
                 status_code=HTTP_409_CONFLICT,
                 detail="Sign in first, then link this OAuth account",
             )
         if user is None:
+            # Only a brand-new account is validated. An existing user's
+            # sign-in must never re-run the DNS check or the reserved /
+            # disposable rules.
+            email = await validate_signup_email(raw_email)
             user = await repository.create_user(
                 email=email,
                 name=user_info.name,

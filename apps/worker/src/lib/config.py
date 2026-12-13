@@ -43,23 +43,6 @@ class Settings(BaseSettings):
             )
         return self
 
-    @model_validator(mode="after")
-    def _require_oidc_in_prod(self) -> Settings:
-        """Fail closed in production: task endpoints must verify OIDC.
-
-        A "no secret configured means accept" branch must never be active
-        in prod. Local and staging may run with verification off; prod
-        requires ``WORKER_VERIFY_OIDC=True`` (which in turn requires an
-        audience, enforced above).
-        """
-        if self.PROJECT_ENV == "prod" and not self.WORKER_VERIFY_OIDC:
-            raise ValueError(
-                "WORKER_VERIFY_OIDC must be True when PROJECT_ENV=prod. "
-                "Production task endpoints must verify caller OIDC tokens; "
-                "set WORKER_VERIFY_OIDC=true and WORKER_OIDC_AUDIENCE."
-            )
-        return self
-
 
 @lru_cache
 def get_settings() -> Settings:

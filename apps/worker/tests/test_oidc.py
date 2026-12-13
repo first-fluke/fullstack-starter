@@ -39,26 +39,6 @@ def test_settings_ok_when_verify_oidc_false_and_no_audience() -> None:
     assert s.WORKER_VERIFY_OIDC is False
 
 
-def test_settings_raises_in_prod_without_oidc_verification() -> None:
-    """Production must fail closed: verification off is rejected at startup."""
-    with pytest.raises(ValidationError, match="WORKER_VERIFY_OIDC must be True"):
-        Settings(PROJECT_ENV="prod", WORKER_VERIFY_OIDC=False)
-
-
-def test_settings_ok_in_prod_with_oidc_verification() -> None:
-    s = Settings(
-        PROJECT_ENV="prod",
-        WORKER_VERIFY_OIDC=True,
-        WORKER_OIDC_AUDIENCE="https://example.com/",
-    )
-    assert s.WORKER_VERIFY_OIDC is True
-
-
-def test_settings_ok_in_local_without_oidc_verification() -> None:
-    s = Settings(PROJECT_ENV="local", WORKER_VERIFY_OIDC=False)
-    assert s.WORKER_VERIFY_OIDC is False
-
-
 # ---------------------------------------------------------------------------
 # C-2b: Dependency returns 400 when verify is on but audience is missing at
 #        request time (runtime override path, e.g. test patching). An

@@ -26,6 +26,7 @@ dependencies = [
     "bcrypt>=5.0.0",
     "webauthn>=3.0.0",
     "email-validator>=2.3.0",
+    "disposable-email-domains>=0.0.300",
 ]
 
 # Optional GenAI SDK auto-instrumentation (OTel GenAI semconv).

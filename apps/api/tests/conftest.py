@@ -26,14 +26,30 @@ if TEST_DB_PATH.exists():
 def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep sign-up tests hermetic: never query real DNS.
 
-    ``email_validation`` resolves deliverability in an executor, so patch
-    ``validate_email`` itself to accept any syntactically plausible address.
-    Tests that exercise deliverability outcomes patch it per-test.
+    ``validate_email`` is stubbed to accept-only unless a test installs its
+    own fake. Tests that exercise deliverability outcomes give
+    ``validate_email`` a fake resolver (see ``test_email_validation.py``).
     """
     import src.lib.email_validation as email_validation_module
 
-    def _accept(email: str, **_kwargs: object) -> object:
-        return object()
+    real_validate = email_validation_module.validate_email
+
+    def _accept(
+        email: str,
+        *,
+        check_deliverability: bool = True,
+        timeout: int | None = None,
+        **kwargs: object,
+    ) -> object:
+        if check_deliverability:
+            # Accept without touching DNS.
+            return object()
+        return real_validate(
+            email,
+            check_deliverability=False,
+            timeout=timeout,
+            **kwargs,  # type: ignore[arg-type]
+        )
 
     monkeypatch.setattr(email_validation_module, "validate_email", _accept)
 

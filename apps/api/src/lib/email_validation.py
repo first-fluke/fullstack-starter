@@ -1,29 +1,47 @@
 """Email address validation for sign-up and sign-in paths.
 
 Syntax and domain-deliverability checks use ``email-validator`` with
-``check_deliverability=True``. Deliverability failures are split into two
-groups:
+``check_deliverability=True``. The DNS timeout is passed into
+``validate_email`` itself (its ``timeout=`` argument bounds the resolver),
+so the worker thread ends with the wait instead of parking an executor
+thread for the library's default lifetime.
 
-* Definite failures (no such domain / no MX or A record, or a syntactically
-  invalid address) reject the address.
-* Transient resolver failures (timeout, temporary DNS errors) accept the
-  address so a DNS outage cannot block every sign-up. Transient cases are
-  recognized by ``asyncio.TimeoutError`` from the bounded DNS wait and by
-  resolver-error wording in ``EmailNotValidError`` messages; definite
-  no-such-domain / no-MX-or-A wording rejects.
+Outcomes are classified by exception type, never by matching words in the
+message:
 
-Disposable and reserved domains are rejected regardless of deliverability.
+* ``EmailSyntaxError`` rejects with 400.
+* ``EmailUndeliverableError`` rejects with 400 only for its definite cases
+  (the domain does not exist; no MX and no A/AAAA; a null MX; SPF
+  reject-all). A resolver timeout is reported by the library as unknown
+  deliverability and passes, as does its catch-all "error while checking"
+  case.
+* Any other resolver failure accepts the address, so a DNS outage cannot
+  block every sign-up.
+
+Disposable domains come from the published ``disposable-email-domains``
+package. Reserved domains are rejected regardless of deliverability.
+In ``PROJECT_ENV=local`` the DNS check and the reserved/disposable rules
+are skipped, so a developer can sign up offline with ``dev@example.com``;
+staging and prod enforce everything. The switch is ``PROJECT_ENV`` only.
+
+Login applies none of this: it only normalizes and syntax-checks, so an
+account that already exists can always sign in again and an unknown
+address answers exactly as before.
 """
 
 import asyncio
-import socket
 
-from email_validator import EmailNotValidError, validate_email
+from disposable_email_domains import blocklist as DISPOSABLE_DOMAINS
+from email_validator import (
+    EmailSyntaxError,
+    EmailUndeliverableError,
+    validate_email,
+)
 from litestar.exceptions import HTTPException
 from litestar.status_codes import HTTP_400_BAD_REQUEST
 
 from src.lib.auth import normalize_email
-from src.lib.disposable_domains import DISPOSABLE_DOMAINS
+from src.lib.config import settings
 
 RESERVED_DOMAINS = frozenset(
     {
@@ -31,6 +49,8 @@ RESERVED_DOMAINS = frozenset(
         "example.net",
         "example.org",
         "example.jp",
+        "example.co.jp",
+        "example.ne.jp",
         "example",
         "test",
         "invalid",
@@ -40,23 +60,17 @@ RESERVED_DOMAINS = frozenset(
 
 RESERVED_SUFFIXES = (".test", ".invalid", ".localhost", ".example")
 
-_TRANSIENT_MARKERS = (
-    "timed out",
-    "timeout",
-    "temporary",
-    "try again",
-    "servfail",
-    "server failure",
+# Definite-deliverability phrases the installed library raises with:
+# NXDOMAIN ("does not exist"), null MX / no MX+A+AAAA ("does not accept
+# email"), and SPF reject-all ("does not send email"). The library's
+# catch-all "error while checking" wording is deliberately absent.
+_DEFINITE_UNDELIVERABLE_PHRASES = (
+    "does not exist",
+    "does not accept email",
+    "does not send email",
 )
 
-_DEFINITE_MARKERS = (
-    "does not exist",
-    "no mx",
-    "no a",
-    "no mx or a",
-    "no mail server",
-    "nxdomain",
-)
+_DEFAULT_DNS_TIMEOUT = 3
 
 
 def _invalid(detail: str) -> HTTPException:
@@ -80,41 +94,49 @@ def _is_disposable(domain: str) -> bool:
     )
 
 
-async def _validate_with_timeout(email: str, *, dns_timeout: float) -> None:
-    def _check() -> None:
-        validate_email(email, allow_smtputf8=True, check_deliverability=True)
+def _is_local_env() -> bool:
+    return settings.PROJECT_ENV == "local"
 
-    try:
-        await asyncio.wait_for(
-            asyncio.get_running_loop().run_in_executor(None, _check),
+
+async def _validate_with_timeout(email: str, *, dns_timeout: int) -> None:
+    def _check() -> None:
+        validate_email(
+            email,
+            allow_smtputf8=True,
+            check_deliverability=True,
             timeout=dns_timeout,
         )
-    except TimeoutError:
-        return
-    except EmailNotValidError as exc:
-        message = str(exc).lower()
-        if any(marker in message for marker in _TRANSIENT_MARKERS):
-            return
-        if any(marker in message for marker in _DEFINITE_MARKERS):
-            raise _invalid("Email domain does not exist") from exc
-        for marker in ("dns", "mx", "mail server", "resolve"):
-            if marker in message:
-                raise _invalid("Email domain is not deliverable") from exc
+
+    try:
+        await asyncio.get_running_loop().run_in_executor(None, _check)
+    except EmailSyntaxError as exc:
         raise _invalid("Invalid email address") from exc
-    except (socket.gaierror, OSError):
+    except EmailUndeliverableError as exc:
+        message = str(exc).lower()
+        if any(phrase in message for phrase in _DEFINITE_UNDELIVERABLE_PHRASES):
+            raise _invalid("Email domain does not exist or cannot receive mail") from exc
+        return
+    except Exception:  # noqa: BLE001 - resolver failures accept, never block
         return
 
 
-async def validate_signup_email(email: str, *, dns_timeout: float = 3.0) -> str:
+async def validate_signup_email(
+    email: str, *, dns_timeout: int = _DEFAULT_DNS_TIMEOUT
+) -> str:
     """Validate an email for account creation or email change.
 
     Returns the normalized email. Raises HTTP 400 for syntactically invalid
     addresses, definite deliverability failures, disposable domains, and
-    reserved domains. Transient DNS failures are accepted.
+    reserved domains. In ``PROJECT_ENV=local`` the DNS check and the
+    reserved/disposable rules are skipped (syntax still applies).
+    Transient DNS failures are accepted.
     """
     normalized = normalize_email(email)
     if not normalized or "@" not in normalized:
         raise _invalid("Invalid email address")
+    if _is_local_env():
+        _syntax_check(normalized)
+        return normalized
     domain = _domain_of(normalized)
     if _is_reserved(domain):
         raise _invalid("Email domain is not allowed")
@@ -124,25 +146,40 @@ async def validate_signup_email(email: str, *, dns_timeout: float = 3.0) -> str:
     return normalized
 
 
-async def validate_login_email(email: str) -> str:
-    """Validate syntax for login lookups without a deliverability check.
+def _syntax_check(email: str) -> None:
+    """Raise HTTP 400 unless ``email`` is syntactically valid."""
+    try:
+        validate_email(
+            email,
+            allow_smtputf8=True,
+            check_deliverability=False,
+            globally_deliverable=False,
+        )
+    except Exception as exc:
+        raise _invalid("Invalid email address") from exc
 
-    Login must not probe DNS: accounts created before this policy, or during
-    a DNS outage, must still be able to sign in. Disposable/reserved checks
-    are not applied here because login never creates an account.
+
+async def validate_login_email(email: str) -> str:
+    """Normalize and syntax-check an email for a sign-in lookup.
+
+    No other rule applies: no reserved, disposable, or DNS check. Sign-in
+    must never reject an address sign-up once accepted, and an unknown
+    address must answer exactly as a normal failed login does.
     """
     normalized = normalize_email(email)
     if not normalized or "@" not in normalized:
         raise _invalid("Invalid email address")
-    domain = _domain_of(normalized)
-    if _is_reserved(domain):
-        raise _invalid("Email domain is not allowed")
 
     def _check() -> None:
-        validate_email(normalized, allow_smtputf8=True, check_deliverability=False)
+        validate_email(
+            normalized,
+            allow_smtputf8=True,
+            check_deliverability=False,
+            globally_deliverable=False,
+        )
 
     try:
         await asyncio.get_running_loop().run_in_executor(None, _check)
-    except EmailNotValidError as exc:
+    except Exception as exc:
         raise _invalid("Invalid email address") from exc
     return normalized
