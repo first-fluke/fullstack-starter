@@ -8,11 +8,8 @@
  */
 export function assertSignupEmailSyntax(email: string): string {
   const normalized = email.trim().toLowerCase();
-  if (!normalized || !normalized.includes("@")) {
-    throw new Error("Invalid email address");
-  }
-  const [localPart, domain] = normalized.split("@");
-  if (!localPart || !domain || domain.includes("@")) {
+  const parts = normalized.split("@");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
     throw new Error("Invalid email address");
   }
   return normalized;

@@ -114,9 +114,12 @@ async def _validate_with_timeout(email: str, *, dns_timeout: int) -> None:
     except EmailUndeliverableError as exc:
         message = str(exc).lower()
         if any(phrase in message for phrase in _DEFINITE_UNDELIVERABLE_PHRASES):
-            raise _invalid("Email domain does not exist or cannot receive mail") from exc
+            raise _invalid(
+                "Email domain does not exist or cannot receive mail"
+            ) from exc
         return
-    except Exception:  # noqa: BLE001 - resolver failures accept, never block
+    except Exception:
+        # Resolver failures accept: a DNS outage must not block sign-up.
         return
 
 
