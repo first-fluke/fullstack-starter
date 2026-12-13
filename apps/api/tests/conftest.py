@@ -51,6 +51,7 @@ def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
             **kwargs,  # type: ignore[arg-type]
         )
 
+    _accept._real_validate = real_validate  # type: ignore[attr-defined]
     monkeypatch.setattr(email_validation_module, "validate_email", _accept)
 
 

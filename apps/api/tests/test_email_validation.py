@@ -98,8 +98,14 @@ def _use_fake_resolver(
     monkeypatch: pytest.MonkeyPatch,
     handler: Callable[[str, str], list[_FakeRdata]],
 ) -> _FakeResolver:
-    """Route ``validate_email`` through a fake resolver, keeping its timeout."""
-    real_validate = email_validation_module.validate_email
+    """Route ``validate_email`` through a fake resolver, keeping its timeout.
+
+    The conftest autouse fixture has already replaced ``validate_email``
+    with an accept-only stub that keeps the real function on itself as
+    ``_real_validate``; unwrap it so the fake resolver drives the library.
+    """
+    current = email_validation_module.validate_email
+    real_validate = getattr(current, "_real_validate", current)
     resolver = _FakeResolver(handler)
 
     def _validate(
