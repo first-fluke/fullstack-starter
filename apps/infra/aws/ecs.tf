@@ -165,6 +165,7 @@ resource "aws_ecs_task_definition" "worker" {
     stopTimeout = 120
 
     environment = concat(local.backend_environment, [
+      { name = "WORKER_INTERNAL_KEY", value = var.WORKER_INTERNAL_KEY },
       { name = "OPENAI_API_KEY", value = var.OPENAI_API_KEY },
       { name = "ANTHROPIC_API_KEY", value = var.ANTHROPIC_API_KEY },
       { name = "GOOGLE_AI_API_KEY", value = var.GOOGLE_AI_API_KEY },

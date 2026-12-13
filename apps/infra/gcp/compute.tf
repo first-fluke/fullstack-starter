@@ -310,6 +310,11 @@ resource "google_cloud_run_v2_service" "worker" {
         value = google_storage_bucket.uploads.name
       }
 
+      env {
+        name  = "WORKER_INTERNAL_KEY"
+        value = var.WORKER_INTERNAL_KEY
+      }
+
       startup_probe {
         http_get {
           path = "/health"

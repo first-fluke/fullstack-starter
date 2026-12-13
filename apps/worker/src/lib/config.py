@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     WORKER_VERIFY_OIDC: bool = False
     WORKER_OIDC_AUDIENCE: str | None = None
+    # Shared secret callers must present in the X-Internal-Key header on task
+    # routes. Optional locally; required in staging/prod (fail closed below).
+    WORKER_INTERNAL_KEY: str | None = None
 
     # In-process cron for single-instance deployments (apps/infra/vm). Leave
     # unset on managed stacks, which schedule through Cloud Scheduler instead.
@@ -40,6 +43,24 @@ class Settings(BaseSettings):
                 "WORKER_OIDC_AUDIENCE must be set when WORKER_VERIFY_OIDC is True. "
                 "Leaving audience empty causes google-auth to skip audience "
                 "verification, accepting tokens for any service."
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _require_internal_key_in_deployed_envs(self) -> Settings:
+        """Fail closed: staging/prod must configure ``WORKER_INTERNAL_KEY``.
+
+        Mirrors the API's ``JWE_SECRET_KEY`` requirement: a deployed worker
+        without an internal key would accept task calls from anyone who can
+        reach it, leaving network isolation as the only line of defence.
+        """
+        if self.PROJECT_ENV in ("staging", "prod") and not (
+            self.WORKER_INTERNAL_KEY and self.WORKER_INTERNAL_KEY.strip()
+        ):
+            raise ValueError(
+                "WORKER_INTERNAL_KEY must be set when PROJECT_ENV is "
+                f"'{self.PROJECT_ENV}'. Refusing to start without caller "
+                "authentication on task routes."
             )
         return self
 

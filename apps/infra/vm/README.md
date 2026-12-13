@@ -102,6 +102,7 @@ POSTGRES_USER=app
 POSTGRES_PASSWORD=<url-safe random>          # letters, digits, _ and - only: it is embedded in DATABASE_URL
 JWT_SECRET=<random>
 JWE_SECRET_KEY=<random>
+WORKER_INTERNAL_KEY=<random>
 STORAGE_BACKEND=gcs
 GCS_BUCKET_NAME=<terraform output uploads_bucket>
 ```

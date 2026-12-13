@@ -8,6 +8,7 @@ from litestar.background_tasks import BackgroundTask
 from litestar.params import JSONBody
 from litestar.status_codes import HTTP_202_ACCEPTED
 
+from src.lib.internal_key import verify_internal_key_guard
 from src.lib.logging import get_logger
 from src.lib.oidc import verify_oidc_guard
 from src.lib.retry import with_retry
@@ -47,10 +48,15 @@ type TaskPayload = AnalysisPayload | EmbeddingPayload
 
 
 class TasksController(Controller):
-    """Task processing endpoints guarded by Google OIDC verification."""
+    """Task endpoints guarded by Google OIDC and the internal-key shared secret.
+
+    Both guards run when both mechanisms are configured: OIDC verification
+    applies only when ``WORKER_VERIFY_OIDC`` is enabled, while the internal
+    key applies whenever ``WORKER_INTERNAL_KEY`` is set.
+    """
 
     path = "/"
-    guards = (verify_oidc_guard,)
+    guards = (verify_oidc_guard, verify_internal_key_guard)
 
     @post("/process", status_code=HTTP_202_ACCEPTED)
     async def process_task(

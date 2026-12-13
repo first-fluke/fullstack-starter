@@ -58,9 +58,11 @@ locals {
     "database-password"     = var.DATABASE_PASSWORD
     "redis-password"        = azurerm_redis_cache.main.primary_access_key
     "servicebus-connection" = azurerm_servicebus_namespace_authorization_rule.worker.primary_connection_string
+    "worker-internal-key"   = var.WORKER_INTERNAL_KEY
   }
 
   worker_environment = concat(local.backend_environment, [
+    { name = "WORKER_INTERNAL_KEY", value = null, secret_name = "worker-internal-key" },
     { name = "OPENAI_API_KEY", value = var.OPENAI_API_KEY, secret_name = null },
     { name = "ANTHROPIC_API_KEY", value = var.ANTHROPIC_API_KEY, secret_name = null },
     { name = "GOOGLE_AI_API_KEY", value = var.GOOGLE_AI_API_KEY, secret_name = null },
