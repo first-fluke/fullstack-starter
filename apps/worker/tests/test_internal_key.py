@@ -128,24 +128,19 @@ async def test_local_with_key_rejects_whitespace_header(
 
 
 @pytest.mark.asyncio
-async def test_query_param_key_accepted_when_header_absent(
+async def test_query_param_key_rejected_without_header(
     keyed_client: AsyncClient,
 ) -> None:
-    """Pub/Sub-style push callers cannot set headers; ?key= is the fallback."""
+    """Secrets must never travel in query strings (they leak into logs)."""
     response = await keyed_client.post(
         f"/tasks/process?key={SECRET}",
         json=ANALYSIS_BODY,
     )
-    assert response.status_code == 202
-
-
-@pytest.mark.asyncio
-async def test_query_param_wrong_key_rejected(keyed_client: AsyncClient) -> None:
-    response = await keyed_client.post(
-        "/tasks/process?key=wrong-secret",
-        json=ANALYSIS_BODY,
-    )
     assert response.status_code == 401
+    assert response.json() == {
+        "status_code": 401,
+        "detail": "Missing or invalid internal key",
+    }
 
 
 @pytest.mark.asyncio

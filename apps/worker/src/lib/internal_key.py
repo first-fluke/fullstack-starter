@@ -15,9 +15,6 @@ from litestar.status_codes import (
 from src.lib.config import Settings, settings
 
 INTERNAL_KEY_HEADER = "X-Internal-Key"
-# Fallback for callers that cannot set headers (GCP Pub/Sub push): the shared
-# secret may also arrive as the ``key`` query parameter.
-INTERNAL_KEY_QUERY_PARAM = "key"
 
 
 def _configured_key(config: Settings) -> str | None:
@@ -50,9 +47,7 @@ async def _verify_connection_internal_key(
             )
         return
 
-    presented = connection.headers.get(INTERNAL_KEY_HEADER, "") or (
-        connection.query_params.get(INTERNAL_KEY_QUERY_PARAM, "")
-    )
+    presented = connection.headers.get(INTERNAL_KEY_HEADER, "")
     if not presented or not hmac.compare_digest(
         presented.encode("utf-8"), expected.encode("utf-8")
     ):
