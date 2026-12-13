@@ -10,7 +10,10 @@ from src.lib.rate_limit import default_key_func, resolve_client_ip
 
 
 def _request(
-    *, client_host: str | None, headers: dict[str, str], path: str = "/api/auth/register"
+    *,
+    client_host: str | None,
+    headers: dict[str, str],
+    path: str = "/api/auth/register",
 ) -> Request[Any, Any, Any]:
     scope: dict[str, Any] = {
         "type": "http",

@@ -75,20 +75,19 @@ def _is_disposable(domain: str) -> bool:
     if domain in DISPOSABLE_DOMAINS:
         return True
     parts = domain.split(".")
-    for i in range(len(parts) - 1):
-        if ".".join(parts[i:]) in DISPOSABLE_DOMAINS:
-            return True
-    return False
+    return any(
+        ".".join(parts[i:]) in DISPOSABLE_DOMAINS for i in range(len(parts) - 1)
+    )
 
 
-async def _validate_with_timeout(email: str, timeout: float) -> None:
+async def _validate_with_timeout(email: str, *, dns_timeout: float) -> None:
     def _check() -> None:
         validate_email(email, allow_smtputf8=True, check_deliverability=True)
 
     try:
         await asyncio.wait_for(
             asyncio.get_running_loop().run_in_executor(None, _check),
-            timeout=timeout,
+            timeout=dns_timeout,
         )
     except TimeoutError:
         return
@@ -121,7 +120,7 @@ async def validate_signup_email(email: str, *, dns_timeout: float = 3.0) -> str:
         raise _invalid("Email domain is not allowed")
     if _is_disposable(domain):
         raise _invalid("Disposable email addresses are not allowed")
-    await _validate_with_timeout(normalized, dns_timeout)
+    await _validate_with_timeout(normalized, dns_timeout=dns_timeout)
     return normalized
 
 

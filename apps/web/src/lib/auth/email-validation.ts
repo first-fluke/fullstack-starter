@@ -13,9 +13,11 @@ const RESERVED_DOMAINS = new Set([
 
 const RESERVED_SUFFIXES = [".test", ".invalid", ".localhost", ".example"];
 
+const TRAILING_DOT = /\.$/;
+
 function domainOf(email: string): string {
   const parts = email.split("@");
-  return parts[parts.length - 1]?.trim().toLowerCase().replace(/\.$/, "") ?? "";
+  return parts[parts.length - 1]?.trim().toLowerCase().replace(TRAILING_DOT, "") ?? "";
 }
 
 export function isReservedEmailDomain(domain: string): boolean {
