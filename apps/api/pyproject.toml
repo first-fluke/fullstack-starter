@@ -25,6 +25,7 @@ dependencies = [
     "psycopg2-binary>=2.9.13",
     "bcrypt>=5.0.0",
     "webauthn>=3.0.0",
+    "email-validator>=2.3.0",
 ]
 
 # Optional GenAI SDK auto-instrumentation (OTel GenAI semconv).

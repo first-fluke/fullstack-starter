@@ -32,6 +32,7 @@ from src.auth.ephemeral_store import ephemeral_auth_store
 from src.auth.repository import AuthRepository
 from src.lib.auth import TokenResponse, create_access_token, create_refresh_token
 from src.lib.config import settings
+from src.lib.email_validation import validate_login_email
 
 _PASSKEY_CHALLENGE_TTL = 300
 
@@ -130,7 +131,8 @@ async def verify_registration(
 async def create_authentication_options(
     repository: AuthRepository, email: str
 ) -> dict[str, Any]:
-    user = await repository.get_user_by_email(email)
+    normalized = await validate_login_email(email)
+    user = await repository.get_user_by_email(normalized)
     if user is None:
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,

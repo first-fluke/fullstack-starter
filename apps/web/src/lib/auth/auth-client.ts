@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ENV } from "varlock/env";
 import { apiClient } from "@/lib/api-client";
+import { assertSignupEmailAllowed } from "@/lib/auth/email-validation";
 import {
   AUTH_STATE_CHANGE_EVENT,
   type AuthTokens,
@@ -105,8 +106,9 @@ function serializeAuthenticationCredential(credential: PublicKeyCredential) {
 }
 
 export async function signUpWithEmail(email: string, password: string, name: string) {
+  const normalizedEmail = assertSignupEmailAllowed(email);
   const { data } = await apiClient.post<AuthTokens>("/api/auth/register", {
-    email,
+    email: normalizedEmail,
     password,
     name,
   });

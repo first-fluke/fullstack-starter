@@ -44,7 +44,7 @@ def test_register_returns_backend_tokens(client: TestClient) -> None:
     response = client.post(
         "/api/auth/register",
         json={
-            "email": "grace@example.com",
+            "email": "grace@gmail.com",
             "password": "supersecret123",
             "name": "Grace",
         },
@@ -62,7 +62,7 @@ def test_email_login_and_me_flow(client: TestClient) -> None:
     register_response = client.post(
         "/api/auth/register",
         json={
-            "email": "grace@example.com",
+            "email": "grace@gmail.com",
             "password": "supersecret123",
             "name": "Grace",
         },
@@ -74,12 +74,12 @@ def test_email_login_and_me_flow(client: TestClient) -> None:
         headers={"Authorization": f"Bearer {access_token}"},
     )
     assert me_response.status_code == 200
-    assert me_response.json()["email"] == "grace@example.com"
+    assert me_response.json()["email"] == "grace@gmail.com"
 
     login_response = client.post(
         "/api/auth/login",
         json={
-            "email": "grace@example.com",
+            "email": "grace@gmail.com",
             "password": "supersecret123",
         },
     )
@@ -92,7 +92,7 @@ def test_email_login_and_me_flow(client: TestClient) -> None:
 def test_duplicate_email_registration_is_rejected(client: TestClient) -> None:
     _reset_all()
     payload = {
-        "email": "grace@example.com",
+        "email": "grace@gmail.com",
         "password": "supersecret123",
         "name": "Grace",
     }
@@ -119,17 +119,17 @@ def test_rate_limit_rejects_sixth_attempt(client: TestClient) -> None:
         resp = client.post(
             "/api/auth/register",
             json={
-                "email": f"rl-sixth-{i}@example.com",
+                "email": f"rl-sixth-{i}@gmail.com",
                 "password": "supersecret123",
             },
         )
-        # All five must succeed (201 for new email, 409 for duplicate — both are
+        # All five must succeed (201 for new email, 409 for duplicate ??both are
         # non-429 responses that the limiter counts).
         assert resp.status_code != 429, f"request {i + 1} unexpectedly rate-limited"
 
     sixth = client.post(
         "/api/auth/register",
-        json={"email": "rl-sixth-5@example.com", "password": "supersecret123"},
+        json={"email": "rl-sixth-5@gmail.com", "password": "supersecret123"},
     )
     assert sixth.status_code == 429
 
@@ -142,12 +142,12 @@ def test_rate_limit_rejects_sixth_login_attempt(client: TestClient) -> None:
     # succeed or fail with 401, but the rate-limit counter still increments.
     client.post(
         "/api/auth/register",
-        json={"email": "rl-login@example.com", "password": "supersecret123"},
+        json={"email": "rl-login@gmail.com", "password": "supersecret123"},
     )
     # Reset after register so the login counter starts clean.
     _reset_rate_limiter()
 
-    login_payload = {"email": "rl-login@example.com", "password": "supersecret123"}
+    login_payload = {"email": "rl-login@gmail.com", "password": "supersecret123"}
     for _ in range(5):
         resp = client.post("/api/auth/login", json=login_payload)
         assert resp.status_code != 429
@@ -177,10 +177,10 @@ def _register_and_get_tokens(client: TestClient, email: str) -> dict[str, str]:
 
 def test_refresh_returns_new_refresh_token(client: TestClient) -> None:
     """POST /refresh must return a refresh_token different from the one submitted."""
-    tokens = _register_and_get_tokens(client, "rotation@example.com")
+    tokens = _register_and_get_tokens(client, "rotation@gmail.com")
     original_refresh = tokens["refresh_token"]
 
-    # Reset only the rate-limiter — the token store must keep its state so
+    # Reset only the rate-limiter ??the token store must keep its state so
     # revocations from this call are remembered.
     _reset_rate_limiter()
 
@@ -196,10 +196,10 @@ def test_refresh_returns_new_refresh_token(client: TestClient) -> None:
 
 def test_used_refresh_token_is_rejected(client: TestClient) -> None:
     """A refresh token that has already been used must be rejected with 401."""
-    tokens = _register_and_get_tokens(client, "revoke@example.com")
+    tokens = _register_and_get_tokens(client, "revoke@gmail.com")
     original_refresh = tokens["refresh_token"]
 
-    # First use — succeeds and revokes the token in the store.
+    # First use ??succeeds and revokes the token in the store.
     _reset_rate_limiter()
     first = client.post(
         "/api/auth/refresh",
@@ -207,7 +207,7 @@ def test_used_refresh_token_is_rejected(client: TestClient) -> None:
     )
     assert first.status_code == 200
 
-    # Second use of the *same* token — the store still holds the revocation, so
+    # Second use of the *same* token ??the store still holds the revocation, so
     # only the rate-limiter is reset here.
     _reset_rate_limiter()
     second = client.post(
@@ -219,11 +219,11 @@ def test_used_refresh_token_is_rejected(client: TestClient) -> None:
 
 def test_logout_then_refresh_fails(client: TestClient) -> None:
     """After /logout, using the old refresh token returns 401."""
-    tokens = _register_and_get_tokens(client, "logout@example.com")
+    tokens = _register_and_get_tokens(client, "logout@gmail.com")
     access_token = tokens["access_token"]
     refresh_token = tokens["refresh_token"]
 
-    # Logout — revokes both tokens in the store.
+    # Logout ??revokes both tokens in the store.
     _reset_rate_limiter()
     logout_resp = client.post(
         "/api/auth/logout",
@@ -232,7 +232,7 @@ def test_logout_then_refresh_fails(client: TestClient) -> None:
     )
     assert logout_resp.status_code == 204
 
-    # Attempt to use the revoked refresh token — only the rate-limiter is reset.
+    # Attempt to use the revoked refresh token ??only the rate-limiter is reset.
     _reset_rate_limiter()
     refresh_resp = client.post(
         "/api/auth/refresh",
@@ -258,7 +258,7 @@ def test_logout_requires_authentication(client: TestClient) -> None:
 
 def test_revoked_access_token_rejected_on_me(client: TestClient) -> None:
     """Access token revoked via /logout must be rejected by /me with 401 (C-1)."""
-    tokens = _register_and_get_tokens(client, "c1-access-revoke@example.com")
+    tokens = _register_and_get_tokens(client, "c1-access-revoke@gmail.com")
     access_token = tokens["access_token"]
     refresh_token = tokens["refresh_token"]
 
@@ -270,7 +270,7 @@ def test_revoked_access_token_rejected_on_me(client: TestClient) -> None:
     )
     assert me_before.status_code == 200
 
-    # Logout — revokes the access token in the store.
+    # Logout ??revokes the access token in the store.
     logout_resp = client.post(
         "/api/auth/logout",
         json={"refresh_token": refresh_token},
@@ -288,7 +288,7 @@ def test_revoked_access_token_rejected_on_me(client: TestClient) -> None:
 
 
 # ---------------------------------------------------------------------------
-# L-2: Concurrent refresh replay — exactly one succeeds
+# L-2: Concurrent refresh replay ??exactly one succeeds
 # ---------------------------------------------------------------------------
 
 
@@ -298,7 +298,7 @@ def test_concurrent_refresh_replay_exactly_one_succeeds(client: TestClient) -> N
     Uses asyncio.gather to simulate true concurrency against the in-memory store.
     The atomic revoke_if_not_revoked claim ensures the second caller is rejected.
     """
-    tokens = _register_and_get_tokens(client, "l2-concurrent@example.com")
+    tokens = _register_and_get_tokens(client, "l2-concurrent@gmail.com")
     original_refresh = tokens["refresh_token"]
     _reset_rate_limiter()
 
