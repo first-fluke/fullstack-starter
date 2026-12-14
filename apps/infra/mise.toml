@@ -85,11 +85,11 @@
 "vm:init:local" = { dir = "vm", run = "terraform init -backend=false -input=false", description = "Install VM providers without a backend (for validate)" }
 
 # Ansible runs in an isolated, pinned controller through uv (no system Ansible needed).
-"vm:ansible:check" = { dir = "vm/ansible", run = "uv tool run --python 3.14 --from ansible-core==2.21.5 ansible-playbook -i localhost, --syntax-check playbook.yml", description = "Syntax-check the VM playbook" }
-"vm:ansible:lint" = { dir = "vm/ansible", run = "uv tool run --python 3.14 --from ansible-lint==26.10.1 --with ansible-core==2.21.5 ansible-lint playbook.yml", description = "Lint the VM playbook" }
+"vm:ansible:check" = { dir = "vm/ansible", run = "uv tool run --python 3.15 --from ansible-core==2.22.1 ansible-playbook -i localhost, --syntax-check playbook.yml", description = "Syntax-check the VM playbook" }
+"vm:ansible:lint" = { dir = "vm/ansible", run = "uv tool run --python 3.15 --from ansible-lint==26.11.1 --with ansible-core==2.22.1 ansible-lint playbook.yml", description = "Lint the VM playbook" }
 "vm:env:export" = { dir = "vm/ansible", run = "infisical export --env=prod --path=/vm --format=dotenv > app.env", description = "Write runtime secrets for the VM to vm/ansible/app.env (gitignored)" }
-"vm:deploy" = { dir = "vm/ansible", run = "uv tool run --python 3.14 --from ansible-core==2.21.5 ansible-playbook playbook.yml", description = "Configure the VM and deploy the image digests in group_vars" }
-"vm:deploy:schedules" = { dir = "vm/ansible", run = "uv tool run --python 3.14 --from ansible-core==2.21.5 ansible-playbook playbook.yml --tags worker-schedules", description = "Push worker schedules.toml and recreate only the worker" }
+"vm:deploy" = { dir = "vm/ansible", run = "uv tool run --python 3.15 --from ansible-core==2.22.1 ansible-playbook playbook.yml", description = "Configure the VM and deploy the image digests in group_vars" }
+"vm:deploy:schedules" = { dir = "vm/ansible", run = "uv tool run --python 3.15 --from ansible-core==2.22.1 ansible-playbook playbook.yml --tags worker-schedules", description = "Push worker schedules.toml and recreate only the worker" }
 
 [tasks."freemium:setup"]
 description = "Provision everything"

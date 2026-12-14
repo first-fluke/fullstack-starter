@@ -17,11 +17,11 @@
 graph TB
     subgraph Client["客户端"]
         Web[Next.js 16<br/>React 19]
-        Mobile[Flutter 3.44.8<br/>Riverpod]
+        Mobile[Flutter 3.50.3<br/>Riverpod]
     end
 
     subgraph GCP["GCP Cloud Run"]
-        API[Litestar<br/>Python 3.14]
+        API[Litestar<br/>Python 3.15]
         Worker[Worker<br/>CloudTasks]
     end
 
@@ -156,7 +156,7 @@ curl https://mise.run | sh
 # 信任项目配置（首次克隆时需要）
 mise trust
 
-# 安装所有运行时（Node 26、Python 3.14、Flutter 3、bun、uv、Terraform）
+# 安装所有运行时（Node 26、Python 3.15、Flutter 3、bun、uv、Terraform）
 mise install
 ```
 

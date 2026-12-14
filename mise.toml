@@ -57,13 +57,13 @@ EOF
 
 [tools]
 node = "26"
-python = "3.14"
+python = "3.15"
 bun = "latest"
 uv = "latest"
-flutter = "3.47.7"
+flutter = "3.50.3"
 terraform = "1"
 hadolint = "latest"
-hk = "2.7.0"
+hk = "2.16.0"
 "github:Infisical/cli" = "latest"
 
 [tasks]

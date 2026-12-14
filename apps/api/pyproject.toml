@@ -3,7 +3,7 @@ name = "api"
 version = "0.1.0"
 description = "Litestar backend API"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "litestar[standard,opentelemetry]>=2.25.0",
     "sqlalchemy[asyncio]>=2.1.10",
@@ -25,8 +25,8 @@ dependencies = [
     "psycopg2-binary>=2.9.13",
     "bcrypt>=5.1.0",
     "webauthn>=3.0.1",
-    "email-validator>=2.3.0",
-    "disposable-email-domains>=0.0.302",
+    "email-validator>=2.4.0",
+    "disposable-email-domains>=0.0.303",
 ]
 
 # Optional GenAI SDK auto-instrumentation (OTel GenAI semconv).
@@ -92,7 +92,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"
 
 # Optional extras (storage-azure, genai-openai, genai-google) are absent in
 # the default environment; scope import-not-found to those guarded files only.
