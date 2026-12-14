@@ -148,61 +148,61 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get delete;
 
-  /// No description provided for @login.
+  /// Login action label
   ///
   /// In en, this message translates to:
   /// **'Log in'**
   String get login;
 
-  /// No description provided for @email.
+  /// Email field label
   ///
   /// In en, this message translates to:
   /// **'Email'**
   String get email;
 
-  /// No description provided for @password.
+  /// Password field label
   ///
   /// In en, this message translates to:
   /// **'Password'**
   String get password;
 
-  /// No description provided for @loginWithEmail.
+  /// Email login button label
   ///
   /// In en, this message translates to:
   /// **'Log in with email'**
   String get loginWithEmail;
 
-  /// No description provided for @loginWithPasskey.
+  /// Passkey login button label
   ///
   /// In en, this message translates to:
   /// **'Log in with a passkey'**
   String get loginWithPasskey;
 
-  /// No description provided for @registerPasskey.
+  /// Passkey registration button label
   ///
   /// In en, this message translates to:
   /// **'Add a passkey'**
   String get registerPasskey;
 
-  /// No description provided for @passkeyRegistered.
+  /// Confirmation message after registering a passkey
   ///
   /// In en, this message translates to:
   /// **'Passkey added'**
   String get passkeyRegistered;
 
-  /// No description provided for @logout.
+  /// Logout action label
   ///
   /// In en, this message translates to:
   /// **'Log out'**
   String get logout;
 
-  /// No description provided for @emailRequired.
+  /// Validation message when email is missing
   ///
   /// In en, this message translates to:
   /// **'Enter your email address'**
   String get emailRequired;
 
-  /// No description provided for @emailPasswordRequired.
+  /// Validation message when email or password is missing
   ///
   /// In en, this message translates to:
   /// **'Enter your email address and password'**
