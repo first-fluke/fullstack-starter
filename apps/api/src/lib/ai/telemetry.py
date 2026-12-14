@@ -50,7 +50,7 @@ import json
 import logging
 import os
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from typing import Any, Final
 
@@ -294,7 +294,7 @@ def genai_span(
     server_port: int | None = None,
     conversation_id: str | None = None,
     tracer: Tracer | None = None,
-) -> Iterator[GenAISpanHandle]:
+) -> Generator[GenAISpanHandle]:
     """Open a GenAI inference span following the OTel GenAI semantic conventions.
 
     The span is named ``{operation} {request_model}`` and carries the required
@@ -387,7 +387,10 @@ def instrument_genai_sdks() -> None:
 
 def _instrument_openai() -> None:
     try:
-        from opentelemetry.instrumentation.openai_v2 import OpenAIInstrumentor
+        # Optional genai-openai extra; absent in default environment.
+        from opentelemetry.instrumentation.openai_v2 import (
+            OpenAIInstrumentor,
+        )  # ty: ignore[import-not-found, unused-ignore-comment]
     except ImportError:
         return
     try:
@@ -399,9 +402,10 @@ def _instrument_openai() -> None:
 
 def _instrument_google_genai() -> None:
     try:
+        # Optional genai-google extra; absent in default environment.
         from opentelemetry.instrumentation.google_genai import (
             GoogleGenAiSdkInstrumentor,
-        )
+        )  # ty: ignore[import-not-found, unused-ignore-comment]
     except ImportError:
         return
     try:

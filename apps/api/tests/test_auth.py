@@ -305,8 +305,12 @@ def test_concurrent_refresh_replay_exactly_one_succeeds(client: TestClient) -> N
     from src.main import app
 
     async def _do_refresh() -> int:
+        # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
+            transport=httpx.ASGITransport(
+                app=app  # ty: ignore[invalid-argument-type]
+            ),
+            base_url="http://test",
         ) as ac:
             resp = await ac.post(
                 "/api/auth/refresh",

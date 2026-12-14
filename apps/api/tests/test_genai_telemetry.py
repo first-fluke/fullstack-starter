@@ -5,6 +5,7 @@ from collections.abc import Iterator
 import pytest
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import (
+    Histogram,
     HistogramDataPoint,
     InMemoryMetricReader,
 )
@@ -56,11 +57,12 @@ def _histogram_points(
     reader: InMemoryMetricReader, name: str
 ) -> list[HistogramDataPoint]:
     data = reader.get_metrics_data()
+    assert data is not None
     points: list[HistogramDataPoint] = []
     for resource_metric in data.resource_metrics:
         for scope_metric in resource_metric.scope_metrics:
             for metric in scope_metric.metrics:
-                if metric.name == name:
+                if metric.name == name and isinstance(metric.data, Histogram):
                     points.extend(metric.data.data_points)
     return points
 
@@ -112,17 +114,21 @@ def test_token_usage_and_duration_metrics(
         call.set_response(input_tokens=100, output_tokens=50)
 
     token_points = _histogram_points(metric_reader, "gen_ai.client.token.usage")
-    by_type = {p.attributes[GenAIAttr.TOKEN_TYPE]: p for p in token_points}
+    by_type = {
+        (p.attributes or {})[GenAIAttr.TOKEN_TYPE]: p for p in token_points
+    }
     assert by_type["input"].sum == 100
     assert by_type["output"].sum == 50
-    assert by_type["input"].attributes[GenAIAttr.PROVIDER_NAME] == "gcp.gemini"
+    input_attrs = by_type["input"].attributes or {}
+    assert input_attrs[GenAIAttr.PROVIDER_NAME] == "gcp.gemini"
 
     duration_points = _histogram_points(
         metric_reader, "gen_ai.client.operation.duration"
     )
     assert len(duration_points) == 1
     assert duration_points[0].count == 1
-    assert duration_points[0].attributes[GenAIAttr.OPERATION_NAME] == "chat"
+    duration_attrs = duration_points[0].attributes or {}
+    assert duration_attrs[GenAIAttr.OPERATION_NAME] == "chat"
 
 
 def test_content_not_captured_by_default(
@@ -187,7 +193,8 @@ def test_error_sets_error_type_on_span_and_metric(
     duration_points = _histogram_points(
         metric_reader, "gen_ai.client.operation.duration"
     )
-    assert duration_points[0].attributes[GenAIAttr.ERROR_TYPE] == "ValueError"
+    duration_attrs = duration_points[0].attributes or {}
+    assert duration_attrs[GenAIAttr.ERROR_TYPE] == "ValueError"
 
 
 def test_provider_name_mapping() -> None:

@@ -2,6 +2,7 @@
 
 import hmac
 from collections.abc import AsyncIterator
+from typing import Literal
 from unittest.mock import patch
 
 import pytest
@@ -17,8 +18,12 @@ ANALYSIS_BODY = {"task_type": "analysis", "text": "hello world"}
 
 
 def _client_for(config: Settings) -> AsyncClient:
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
+    app = create_app(config)
     return AsyncClient(
-        transport=ASGITransport(app=create_app(config)),
+        transport=ASGITransport(
+            app=app  # ty: ignore[invalid-argument-type]
+        ),
         base_url="http://test",
     )
 
@@ -36,7 +41,7 @@ async def client() -> AsyncIterator[AsyncClient]:
 
 @pytest.mark.parametrize("project_env", ["staging", "prod"])
 def test_settings_raises_in_deployed_env_without_internal_key(
-    project_env: str,
+    project_env: Literal["staging", "prod"],
 ) -> None:
     with pytest.raises(ValidationError, match="WORKER_INTERNAL_KEY must be set"):
         Settings(PROJECT_ENV=project_env)
@@ -45,14 +50,16 @@ def test_settings_raises_in_deployed_env_without_internal_key(
 @pytest.mark.parametrize("project_env", ["staging", "prod"])
 @pytest.mark.parametrize("blank_key", ["", "   ", "\t\n"])
 def test_settings_raises_in_deployed_env_with_blank_internal_key(
-    project_env: str, blank_key: str
+    project_env: Literal["staging", "prod"], blank_key: str
 ) -> None:
     with pytest.raises(ValidationError, match="WORKER_INTERNAL_KEY must be set"):
         Settings(PROJECT_ENV=project_env, WORKER_INTERNAL_KEY=blank_key)
 
 
 @pytest.mark.parametrize("project_env", ["staging", "prod"])
-def test_settings_ok_in_deployed_env_with_internal_key(project_env: str) -> None:
+def test_settings_ok_in_deployed_env_with_internal_key(
+    project_env: Literal["staging", "prod"],
+) -> None:
     settings = Settings(PROJECT_ENV=project_env, WORKER_INTERNAL_KEY=SECRET)
     assert settings.WORKER_INTERNAL_KEY == SECRET
 

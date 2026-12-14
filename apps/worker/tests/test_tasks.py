@@ -1,5 +1,7 @@
 """Tests for POST /tasks/process endpoint and execute_task background function."""
 
+from collections.abc import AsyncIterator
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from litestar import Litestar
@@ -16,9 +18,12 @@ from src.routers.tasks import TasksController
 
 
 @pytest.fixture
-async def client() -> AsyncClient:
+async def client() -> AsyncIterator[AsyncClient]:
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
-        transport=ASGITransport(app=app),
+        transport=ASGITransport(
+            app=app  # ty: ignore[invalid-argument-type]
+        ),
         base_url="http://test",
     ) as ac:
         yield ac
@@ -56,8 +61,12 @@ async def test_process_returns_401_when_oidc_enabled_and_no_token() -> None:
     protected = create_app(
         Settings(WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE="https://example.com")
     )
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
-        transport=ASGITransport(app=protected), base_url="http://test"
+        transport=ASGITransport(
+            app=protected  # ty: ignore[invalid-argument-type]
+        ),
+        base_url="http://test",
     ) as client:
         response = await client.post("/tasks/process", json=ANALYSIS_BODY)
     assert response.status_code == 401
@@ -80,8 +89,12 @@ async def test_standalone_tasks_controller_requires_oidc() -> None:
             }
         ),
     )
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
-        transport=ASGITransport(app=protected), base_url="http://test"
+        transport=ASGITransport(
+            app=protected  # ty: ignore[invalid-argument-type]
+        ),
+        base_url="http://test",
     ) as client:
         response = await client.post("/process", json=ANALYSIS_BODY)
     assert response.status_code == 401

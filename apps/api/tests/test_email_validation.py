@@ -7,6 +7,7 @@ catch-all error — is what gets tested, not a stub of ``validate_email``.
 """
 
 from collections.abc import Callable
+from typing import Any
 
 import dns.exception
 import dns.resolver
@@ -113,20 +114,21 @@ def _use_fake_resolver(
         *,
         check_deliverability: bool = True,
         timeout: int | None = None,
-        **kwargs: object,
+        **kwargs: Any,
     ) -> object:
         if check_deliverability:
             return real_validate(
                 email,
                 check_deliverability=True,
-                dns_resolver=resolver,  # type: ignore[arg-type]
-                **kwargs,  # type: ignore[arg-type]
+                # _FakeResolver test double only implements resolve().
+                dns_resolver=resolver,  # ty: ignore[invalid-argument-type]
+                **kwargs,
             )
         return real_validate(
             email,
             check_deliverability=False,
             timeout=timeout,
-            **kwargs,  # type: ignore[arg-type]
+            **kwargs,
         )
 
     monkeypatch.setattr(email_validation_module, "validate_email", _validate)

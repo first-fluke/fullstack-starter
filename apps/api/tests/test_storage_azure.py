@@ -12,7 +12,10 @@ import pytest
 
 pytest.importorskip("azure.storage.blob")
 
-from azure.core.exceptions import ResourceNotFoundError
+# Optional storage-azure extra; test skips above when absent.
+from azure.core.exceptions import (
+    ResourceNotFoundError,
+)  # ty: ignore[import-not-found, unused-ignore-comment]
 
 from src.lib.config import Settings
 from src.lib.storage.azure import (

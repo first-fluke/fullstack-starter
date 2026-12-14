@@ -22,13 +22,18 @@ This adapter requires the optional ``storage-azure`` extra::
 from datetime import UTC, datetime, timedelta
 from typing import override
 
-from azure.core.exceptions import ResourceNotFoundError
+# Optional storage-azure extra; absent in default environment.
+from azure.core.exceptions import (
+    ResourceNotFoundError,
+)  # ty: ignore[import-not-found, unused-ignore-comment]
 from azure.storage.blob import (
     BlobSasPermissions,
     ContentSettings,
     generate_blob_sas,
-)
-from azure.storage.blob.aio import BlobServiceClient
+)  # ty: ignore[import-not-found, unused-ignore-comment]
+from azure.storage.blob.aio import (
+    BlobServiceClient,
+)  # ty: ignore[import-not-found, unused-ignore-comment]
 
 from src.lib.config import Settings, settings
 from src.lib.storage.base import StorageProvider
@@ -115,7 +120,10 @@ class AzureBlobStorageProvider(StorageProvider):
         # Fall back to managed/workload identity. azure-identity is imported
         # lazily so connection-string / shared-key deployments don't need it.
         try:
-            from azure.identity.aio import DefaultAzureCredential
+            # Optional azure-identity dep; absent in default environment.
+            from azure.identity.aio import (
+                DefaultAzureCredential,
+            )  # ty: ignore[import-not-found, unused-ignore-comment]
         except ImportError as exc:  # pragma: no cover - optional dependency
             msg = (
                 "Managed-identity Azure auth requires azure-identity; install "

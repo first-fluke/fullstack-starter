@@ -244,8 +244,12 @@ def test_health_is_503_when_scheduler_is_not_running() -> None:
     async def _check() -> None:
         from httpx import ASGITransport, AsyncClient
 
+        # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(
+                app=app  # ty: ignore[invalid-argument-type]
+            ),
+            base_url="http://test",
         ) as client:
             response = await client.get("/health")
             assert response.status_code == 503

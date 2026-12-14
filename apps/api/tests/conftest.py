@@ -3,6 +3,7 @@ import os
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from litestar import Litestar
@@ -39,7 +40,7 @@ def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
         *,
         check_deliverability: bool = True,
         timeout: int | None = None,
-        **kwargs: object,
+        **kwargs: Any,
     ) -> object:
         if check_deliverability:
             # Accept without touching DNS.
@@ -48,10 +49,10 @@ def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
             email,
             check_deliverability=False,
             timeout=timeout,
-            **kwargs,  # type: ignore[arg-type]
+            **kwargs,
         )
 
-    _accept._real_validate = real_validate  # type: ignore[attr-defined]
+    setattr(_accept, "_real_validate", real_validate)
     monkeypatch.setattr(email_validation_module, "validate_email", _accept)
 
 

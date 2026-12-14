@@ -1,6 +1,7 @@
 """Tests for the storage provider factory."""
 
 import base64
+from collections.abc import Iterator
 
 import pytest
 
@@ -11,7 +12,7 @@ FAKE_ACCOUNT_KEY = base64.b64encode(b"0" * 32).decode()
 
 
 @pytest.fixture(autouse=True)
-def _clear_cache() -> None:
+def _clear_cache() -> Iterator[None]:
     """Reset the singleton cache around every test."""
     get_storage_provider.cache_clear()
     yield
