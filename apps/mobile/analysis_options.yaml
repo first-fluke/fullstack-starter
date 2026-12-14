@@ -18,6 +18,8 @@ analyzer:
     - "**/*.freezed.dart"
     # Firebase generated file
     - "lib/firebase_options.dart"
+    # flutter gen-l10n generated files
+    - "lib/i18n/generated/**"
     - build/**
     - android/**
     - ios/**

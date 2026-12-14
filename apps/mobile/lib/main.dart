@@ -3,10 +3,9 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile/core/router/router.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/firebase_options.dart';
@@ -75,9 +74,7 @@ class MyApp extends ConsumerWidget {
         routerConfig: router,
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
           ...FLocalizations.localizationsDelegates,
         ],
         supportedLocales: const [Locale('ko'), Locale('en'), Locale('ja')],
