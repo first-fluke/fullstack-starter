@@ -50,7 +50,7 @@ storage-azure = [
 dev = [
     "ruff>=0.16.8",
     "poethepoet>=0.48.0",
-    "pyrefly>=1.3.2",
+    "ty>=1.4.0",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
@@ -77,7 +77,7 @@ format = "ruff format ."
 check = ["lint", "format"]
 
 # Type checking
-typecheck = "pyrefly check"
+typecheck = "ty check"
 
 # All checks
 "all-checks" = ["check", "typecheck"]
@@ -91,25 +91,17 @@ test = "pytest tests/ -n 4"
 asyncio_mode = "auto"
 testpaths = ["tests"]
 
-[tool.pyrefly]
+[tool.ty.environment]
 python-version = "3.14"
-project-includes = ["src"]
-search-path = ["."]
-preset = "strict"
-check-unannotated-defs = true
-# Pydantic models are supported natively.
-# Preserve import exceptions for untyped and optional SDKs.
-ignore-missing-imports = [
-    "asyncpg.*",
-    "redis.asyncio.*",
-    "jwcrypto.*",
-    "opentelemetry.instrumentation.openai_v2.*",
-    "opentelemetry.instrumentation.google_genai.*",
-    "azure.*",
-]
-# Preserve the previous treatment of untyped crypto SDK modules.
-replace-untyped-imports-with-any = ["jwcrypto.*"]
 
-[tool.pyrefly.errors]
-no-any-return = "error"
-unannotated-return = "error"
+# Optional extras (storage-azure, genai-openai, genai-google) are absent in
+# the default environment; scope import-not-found to those guarded files only.
+[[tool.ty.overrides]]
+include = [
+    "src/lib/ai/telemetry.py",
+    "src/lib/storage/azure.py",
+    "tests/test_storage_azure.py",
+]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"

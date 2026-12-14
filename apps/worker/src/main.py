@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -76,7 +76,7 @@ def create_app(config: Settings | None = None) -> Litestar:
     runtime = build_scheduler(config)
 
     @asynccontextmanager
-    async def lifespan(_app: Litestar) -> AsyncIterator[None]:
+    async def lifespan(_app: Litestar) -> AsyncGenerator[None]:
         configure_logging()
         if runtime is not None:
             runtime.start()

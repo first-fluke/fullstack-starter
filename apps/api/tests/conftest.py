@@ -1,8 +1,9 @@
 import asyncio
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from litestar import Litestar
@@ -34,25 +35,33 @@ def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
 
     real_validate = email_validation_module.validate_email
 
-    def _accept(
-        email: str,
-        *,
-        check_deliverability: bool = True,
-        timeout: int | None = None,
-        **kwargs: object,
-    ) -> object:
-        if check_deliverability:
-            # Accept without touching DNS.
-            return object()
-        return real_validate(
-            email,
-            check_deliverability=False,
-            timeout=timeout,
-            **kwargs,  # type: ignore[arg-type]
-        )
+    class _AcceptOnlyValidate:
+        def __init__(self, real: Callable[..., object]) -> None:
+            self._real_validate = real
 
-    _accept._real_validate = real_validate  # type: ignore[attr-defined]
-    monkeypatch.setattr(email_validation_module, "validate_email", _accept)
+        def __call__(
+            self,
+            email: str,
+            *,
+            check_deliverability: bool = True,
+            timeout: int | None = None,
+            **kwargs: Any,
+        ) -> object:
+            if check_deliverability:
+                # Accept without touching DNS.
+                return object()
+            return self._real_validate(
+                email,
+                check_deliverability=False,
+                timeout=timeout,
+                **kwargs,
+            )
+
+    monkeypatch.setattr(
+        email_validation_module,
+        "validate_email",
+        _AcceptOnlyValidate(real_validate),
+    )
 
 
 @pytest.fixture(autouse=True)

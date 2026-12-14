@@ -6,7 +6,6 @@ request body size here.
 """
 
 import json
-from typing import cast
 
 from litestar.types import ASGIApp, Message, Receive, Scope, Send
 from litestar.types.asgi_types import ReceiveMessage
@@ -50,7 +49,7 @@ class BodySizeLimitMiddleware:
             nonlocal received_bytes
             message = await receive()
             if message["type"] == "http.request":
-                body_bytes = cast(bytes, message.get("body", b""))
+                body_bytes = message.get("body", b"")
                 received_bytes += len(body_bytes)
                 if received_bytes > self.max_body_size:
                     raise _BodyTooLargeError

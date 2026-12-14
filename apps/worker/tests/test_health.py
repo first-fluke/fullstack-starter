@@ -1,5 +1,7 @@
 """Tests for GET /health endpoint."""
 
+from collections.abc import AsyncIterator
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -7,9 +9,12 @@ from src.main import app
 
 
 @pytest.fixture
-async def client() -> AsyncClient:
+async def client() -> AsyncIterator[AsyncClient]:
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
-        transport=ASGITransport(app=app),
+        transport=ASGITransport(
+            app=app  # ty: ignore[invalid-argument-type]
+        ),
         base_url="http://test",
     ) as ac:
         yield ac

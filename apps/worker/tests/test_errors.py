@@ -28,8 +28,12 @@ async def test_unhandled_exception_uses_error_response() -> None:
         state=State({"worker_settings": config}),
         exception_handlers=create_app(config).exception_handlers,
     )
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
-        transport=ASGITransport(app=errors_app), base_url="http://test"
+        transport=ASGITransport(
+            app=errors_app  # ty: ignore[invalid-argument-type]
+        ),
+        base_url="http://test",
     ) as client:
         unhandled = await client.get("/boom")
         handled = await client.get("/forbidden")
@@ -44,8 +48,12 @@ async def test_unhandled_exception_uses_error_response() -> None:
 @pytest.mark.asyncio
 async def test_unknown_route_uses_litestar_body() -> None:
     app = create_app(Settings(WORKER_SCHEDULES_FILE=None))
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
+        transport=ASGITransport(
+            app=app  # ty: ignore[invalid-argument-type]
+        ),
+        base_url="http://test",
     ) as client:
         response = await client.get("/does-not-exist")
 

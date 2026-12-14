@@ -308,6 +308,7 @@ mise tasks --all
 | `mise //apps/worker:test` | Executar testes |
 | `mise //apps/worker:lint` | Executar linter |
 | `mise //apps/worker:format` | Formatar código |
+| `mise //apps/worker:typecheck` | Verificação de tipos |
 
 </details>
 

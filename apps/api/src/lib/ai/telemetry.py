@@ -50,7 +50,7 @@ import json
 import logging
 import os
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 from contextlib import contextmanager
 from typing import Any, Final
 
@@ -294,7 +294,7 @@ def genai_span(
     server_port: int | None = None,
     conversation_id: str | None = None,
     tracer: Tracer | None = None,
-) -> Iterator[GenAISpanHandle]:
+) -> Generator[GenAISpanHandle]:
     """Open a GenAI inference span following the OTel GenAI semantic conventions.
 
     The span is named ``{operation} {request_model}`` and carries the required

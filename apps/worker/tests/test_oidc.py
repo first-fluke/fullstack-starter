@@ -57,8 +57,12 @@ def worker_settings() -> Settings:
 async def client(worker_settings: Settings) -> AsyncIterator[AsyncClient]:
     from src.main import create_app
 
+    worker_app = create_app(worker_settings)
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
-        transport=ASGITransport(app=create_app(worker_settings)),
+        transport=ASGITransport(
+            app=worker_app  # ty: ignore[invalid-argument-type]
+        ),
         base_url="http://test",
     ) as ac:
         yield ac
@@ -107,12 +111,19 @@ async def test_oidc_settings_are_isolated_between_apps() -> None:
             WORKER_OIDC_AUDIENCE="https://protected-worker.example",
         )
     )
+    # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with (
         AsyncClient(
-            transport=ASGITransport(app=unprotected_app), base_url="http://test"
+            transport=ASGITransport(
+                app=unprotected_app  # ty: ignore[invalid-argument-type]
+            ),
+            base_url="http://test",
         ) as unprotected,
         AsyncClient(
-            transport=ASGITransport(app=protected_app), base_url="http://test"
+            transport=ASGITransport(
+                app=protected_app  # ty: ignore[invalid-argument-type]
+            ),
+            base_url="http://test",
         ) as protected,
     ):
         accepted = await unprotected.post("/tasks/process", json=ANALYSIS_BODY)
@@ -139,8 +150,12 @@ async def test_valid_oidc_token_is_verified_once_before_background_work(
         patch("src.lib.oidc.verify_oauth2_token") as verify,
         patch("src.routers.tasks.execute_task", new_callable=AsyncMock) as execute,
     ):
+        # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(
+                app=app  # ty: ignore[invalid-argument-type]
+            ),
+            base_url="http://test",
         ) as client:
             response = await client.post(
                 "/tasks/process",

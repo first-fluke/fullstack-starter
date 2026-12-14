@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 from uuid import uuid4
@@ -47,7 +47,7 @@ logger = get_logger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: Litestar) -> AsyncIterator[None]:
+async def lifespan(app: Litestar) -> AsyncGenerator[None]:
     """Application lifespan handler for startup/shutdown events."""
     # Startup
     logger.info("Starting application", env=settings.PROJECT_ENV)

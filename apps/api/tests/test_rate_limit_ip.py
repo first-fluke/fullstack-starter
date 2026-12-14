@@ -1,9 +1,10 @@
 """Client-IP resolution for rate limiting must resist header spoofing."""
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from litestar import Request
+from litestar.types import HTTPScope
 
 from src.lib.config import settings
 from src.lib.rate_limit import default_key_func, resolve_client_ip
@@ -26,7 +27,7 @@ def _request(
     }
     if client_host is not None:
         scope["client"] = (client_host, 12345)
-    return Request(scope)
+    return Request(cast(HTTPScope, scope))
 
 
 @pytest.fixture(autouse=True)
