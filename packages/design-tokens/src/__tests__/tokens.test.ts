@@ -246,6 +246,10 @@ describe("Token invariants and generated artifacts", () => {
       ["semantic", tokens.semantic],
     ];
 
+    expect(Object.keys(tokens.color.light).length).toBeGreaterThan(0);
+    expect(Object.keys(tokens.color.dark).length).toBeGreaterThan(0);
+    expect(Object.keys(tokens.semantic).length).toBeGreaterThan(0);
+
     for (const [group, entries] of groups) {
       for (const [name, color] of Object.entries(entries)) {
         expect(color.l, `${group}.${name}.l`).toBeGreaterThanOrEqual(0);

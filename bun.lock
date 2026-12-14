@@ -6,6 +6,7 @@
       "name": "fullstack-starter",
       "devDependencies": {
         "@commitlint/cli": "20",
+        "@gracefullight/biome-plugin": "0.2.7",
         "@gracefullight/validate-branch": "1.1.6",
         "varlock": "1.25.0",
       },
@@ -247,6 +248,8 @@
     "@google-cloud/opentelemetry-cloud-trace-exporter": ["@google-cloud/opentelemetry-cloud-trace-exporter@3.1.0", "", { "dependencies": { "@google-cloud/opentelemetry-resource-util": "^3.1.0", "@grpc/grpc-js": "^1.1.8", "@grpc/proto-loader": "^0.8.0", "google-auth-library": "^10.0.0" }, "peerDependencies": { "@opentelemetry/api": "^1.0.0", "@opentelemetry/core": "^2.0.0", "@opentelemetry/resources": "^2.0.0", "@opentelemetry/sdk-trace-base": "^2.0.0" } }, "sha512-O7tpsMYLcZA7eE+y5ZpLBYHZfruvnYhmh4RLI2xTelVMsmR2JJolQCi3gk6dlDo58QDh7UzmX48X8TeNG1oG2g=="],
 
     "@google-cloud/opentelemetry-resource-util": ["@google-cloud/opentelemetry-resource-util@3.1.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.22.0", "gcp-metadata": "^9.0.0" }, "peerDependencies": { "@opentelemetry/api": "^1.0.0", "@opentelemetry/core": "^2.0.0", "@opentelemetry/resources": "^2.0.0" } }, "sha512-dTvbFl+q9ac0Me8+GaDrFdwDBia/L8Qxxi/NY/jeHaUogDIpqOtLoqcXV9HdgiLxy5vjEGaJMqir1nVra1qG7w=="],
+
+    "@gracefullight/biome-plugin": ["@gracefullight/biome-plugin@0.2.7", "", {}, "sha512-Z2BaSdgf4FouUc4A0P+64bPBP/jlqiwL5mIfVzZZuoqqRPDODHZuE68jnqqds6tr5rUAVFIhnKdVOEjMYgGmFA=="],
 
     "@gracefullight/validate-branch": ["@gracefullight/validate-branch@1.1.6", "", { "bin": { "validate-branch": "dist/cli.js" } }, "sha512-oAr47tvrFdasJldu8PbQmpDuuxMZcputtk7WtBn206I9bZnPK4mtMJjENYqdZQuLkb+FTwZXcOLftddZAGmzhA=="],
 
