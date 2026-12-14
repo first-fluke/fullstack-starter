@@ -308,6 +308,7 @@ mise tasks --all
 | `mise //apps/worker:test` | 运行测试 |
 | `mise //apps/worker:lint` | 运行检查器 |
 | `mise //apps/worker:format` | 格式化代码 |
+| `mise //apps/worker:typecheck` | 类型检查 |
 
 </details>
 

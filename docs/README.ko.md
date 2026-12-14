@@ -308,6 +308,7 @@ mise tasks --all
 | `mise //apps/worker:test` | 테스트 실행 |
 | `mise //apps/worker:lint` | 린터 실행 |
 | `mise //apps/worker:format` | 코드 포맷팅 |
+| `mise //apps/worker:typecheck` | 타입 체크 |
 
 </details>
 

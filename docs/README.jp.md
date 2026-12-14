@@ -308,6 +308,7 @@ mise tasks --all
 | `mise //apps/worker:test` | テストを実行 |
 | `mise //apps/worker:lint` | リントを実行 |
 | `mise //apps/worker:format` | コードをフォーマット |
+| `mise //apps/worker:typecheck` | 型チェック |
 
 </details>
 
