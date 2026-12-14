@@ -93,3 +93,15 @@ testpaths = ["tests"]
 
 [tool.ty.environment]
 python-version = "3.14"
+
+# Optional extras (storage-azure, genai-openai, genai-google) are absent in
+# the default environment; scope import-not-found to those guarded files only.
+[[tool.ty.overrides]]
+include = [
+    "src/lib/ai/telemetry.py",
+    "src/lib/storage/azure.py",
+    "tests/test_storage_azure.py",
+]
+
+[tool.ty.overrides.rules]
+import-not-found = "ignore"

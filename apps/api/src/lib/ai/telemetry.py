@@ -387,10 +387,7 @@ def instrument_genai_sdks() -> None:
 
 def _instrument_openai() -> None:
     try:
-        # Optional genai-openai extra; absent in default environment.
-        from opentelemetry.instrumentation.openai_v2 import (
-            OpenAIInstrumentor,
-        )  # ty: ignore[import-not-found, unused-ignore-comment]
+        from opentelemetry.instrumentation.openai_v2 import OpenAIInstrumentor
     except ImportError:
         return
     try:
@@ -402,10 +399,9 @@ def _instrument_openai() -> None:
 
 def _instrument_google_genai() -> None:
     try:
-        # Optional genai-google extra; absent in default environment.
         from opentelemetry.instrumentation.google_genai import (
             GoogleGenAiSdkInstrumentor,
-        )  # ty: ignore[import-not-found, unused-ignore-comment]
+        )
     except ImportError:
         return
     try:
