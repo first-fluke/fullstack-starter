@@ -17,11 +17,11 @@
 graph TB
     subgraph Client["클라이언트"]
         Web[Next.js 16<br/>React 19]
-        Mobile[Flutter 3.44.8<br/>Riverpod]
+        Mobile[Flutter 3.50.3<br/>Riverpod]
     end
 
     subgraph GCP["GCP Cloud Run"]
-        API[Litestar<br/>Python 3.14]
+        API[Litestar<br/>Python 3.15]
         Worker[Worker<br/>CloudTasks]
     end
 
@@ -156,7 +156,7 @@ curl https://mise.run | sh
 # 프로젝트 설정 신뢰 (최초 클론 시 필요)
 mise trust
 
-# 모든 런타임 일괄 설치 (Node 26, Python 3.14, Flutter 3, bun, uv, Terraform)
+# 모든 런타임 일괄 설치 (Node 26, Python 3.15, Flutter 3, bun, uv, Terraform)
 mise install
 ```
 

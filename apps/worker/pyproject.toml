@@ -3,7 +3,7 @@ name = "worker"
 version = "0.1.0"
 description = "Litestar worker for async tasks"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "apscheduler>=3.11.3,<4",
     "litestar[standard]>=2.25.0",
@@ -45,4 +45,4 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"

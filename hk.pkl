@@ -1,4 +1,4 @@
-amends "package://github.com/jdx/hk/releases/download/v2.7.0/hk@2.7.0#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
 
 /// Git hooks. Pre-commit lints only the apps touched by staged files and does
 /// not rewrite them. Pre-push runs the app suites in order. A failed suite

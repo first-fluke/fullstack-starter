@@ -17,11 +17,11 @@ Template monorepo fullstack pronto para produção com Next.js 16, Litestar, Flu
 graph TB
     subgraph Client["Cliente"]
         Web[Next.js 16<br/>React 19]
-        Mobile[Flutter 3.44.8<br/>Riverpod]
+        Mobile[Flutter 3.50.3<br/>Riverpod]
     end
 
     subgraph GCP["GCP Cloud Run"]
-        API[Litestar<br/>Python 3.14]
+        API[Litestar<br/>Python 3.15]
         Worker[Worker<br/>CloudTasks]
     end
 
@@ -156,7 +156,7 @@ curl https://mise.run | sh
 # Confiar na configuração do projeto (necessário no primeiro clone)
 mise trust
 
-# Instalar todos os runtimes (Node 26, Python 3.14, Flutter 3, bun, uv, Terraform)
+# Instalar todos os runtimes (Node 26, Python 3.15, Flutter 3, bun, uv, Terraform)
 mise install
 ```
 

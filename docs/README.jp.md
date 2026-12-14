@@ -17,11 +17,11 @@ Next.js 16、Litestar、Flutter、GCP インフラを統合した、本番環境
 graph TB
     subgraph Client["クライアント"]
         Web[Next.js 16<br/>React 19]
-        Mobile[Flutter 3.44.8<br/>Riverpod]
+        Mobile[Flutter 3.50.3<br/>Riverpod]
     end
 
     subgraph GCP["GCP Cloud Run"]
-        API[Litestar<br/>Python 3.14]
+        API[Litestar<br/>Python 3.15]
         Worker[Worker<br/>CloudTasks]
     end
 
@@ -156,7 +156,7 @@ curl https://mise.run | sh
 # プロジェクト設定を信頼する（初回クローン時に必要）
 mise trust
 
-# すべてのランタイムをインストール（Node 26、Python 3.14、Flutter 3、bun、uv、Terraform）
+# すべてのランタイムをインストール（Node 26、Python 3.15、Flutter 3、bun、uv、Terraform）
 mise install
 ```
 
