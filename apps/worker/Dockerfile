@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM ghcr.io/dmno-dev/varlock:1.25.0 AS varlock
+FROM ghcr.io/dmno-dev/varlock:1.26.0 AS varlock
 
 FROM python:3.14-alpine AS base
 ENV PYTHONDONTWRITEBYTECODE=1

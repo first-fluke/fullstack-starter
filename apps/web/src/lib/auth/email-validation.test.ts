@@ -24,16 +24,10 @@ describe("assertSignupEmailSyntax", () => {
   });
 
   it("rejects malformed addresses", () => {
-    expect(() => assertSignupEmailSyntax("not-an-email")).toThrow(
-      "Invalid email address"
-    );
+    expect(() => assertSignupEmailSyntax("not-an-email")).toThrow("Invalid email address");
     expect(() => assertSignupEmailSyntax("user@")).toThrow("Invalid email address");
-    expect(() => assertSignupEmailSyntax("@gmail.com")).toThrow(
-      "Invalid email address"
-    );
-    expect(() => assertSignupEmailSyntax("a@b@c.com")).toThrow(
-      "Invalid email address"
-    );
+    expect(() => assertSignupEmailSyntax("@gmail.com")).toThrow("Invalid email address");
+    expect(() => assertSignupEmailSyntax("a@b@c.com")).toThrow("Invalid email address");
   });
 });
 
@@ -54,17 +48,17 @@ describe("signUpWithEmail error surfacing", () => {
     );
     vi.mocked(apiClient.post).mockRejectedValueOnce(apiError);
 
-    await expect(
-      signUpWithEmail("user@mailinator.com", "supersecret123", "User")
-    ).rejects.toThrow("Disposable email addresses are not allowed");
+    await expect(signUpWithEmail("user@mailinator.com", "supersecret123", "User")).rejects.toThrow(
+      "Disposable email addresses are not allowed"
+    );
   });
 
   it("rethrows non-400 errors unchanged", async () => {
     const networkError = new Error("Network Error");
     vi.mocked(apiClient.post).mockRejectedValueOnce(networkError);
 
-    await expect(
-      signUpWithEmail("user@gmail.com", "supersecret123", "User")
-    ).rejects.toBe(networkError);
+    await expect(signUpWithEmail("user@gmail.com", "supersecret123", "User")).rejects.toBe(
+      networkError
+    );
   });
 });

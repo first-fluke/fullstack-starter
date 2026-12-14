@@ -1,8 +1,8 @@
 "use client";
 
+import axios from "axios";
 import { useEffect, useState } from "react";
 import { ENV } from "varlock/env";
-import axios from "axios";
 
 import { apiClient } from "@/lib/api-client";
 import { assertSignupEmailSyntax } from "@/lib/auth/email-validation";

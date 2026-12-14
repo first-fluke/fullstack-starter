@@ -7,10 +7,10 @@
     "packages/*"
   ],
   "devDependencies": {
-    "@commitlint/cli": "20",
+    "@commitlint/cli": "^21.3.0",
     "@gracefullight/biome-plugin": "0.2.7",
-    "@gracefullight/validate-branch": "1.1.6",
-    "varlock": "1.25.0"
+    "@gracefullight/validate-branch": "1.2.0",
+    "varlock": "1.26.0"
   },
   "overrides": {
     "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
