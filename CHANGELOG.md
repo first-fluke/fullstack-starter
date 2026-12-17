@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.30.0](https://github.com/first-fluke/fullstack-starter/compare/v2.29.0...v2.30.0) (2026-12-14)
+
+
+### Features
+
+* **worker:** require internal key for task callers ([#92](https://github.com/first-fluke/fullstack-starter/issues/92)) ([4a48957](https://github.com/first-fluke/fullstack-starter/commit/4a48957eebba6ab34ec3e4fcdb1f073077f8b41c))
+
+
+### Bug Fixes
+
+* **api:** validate sign-up emails and stop trusting forwarded client IPs ([#90](https://github.com/first-fluke/fullstack-starter/issues/90)) ([7c0140b](https://github.com/first-fluke/fullstack-starter/commit/7c0140b4572db97048e85f5898ba12487418be28))
+
 ## [2.29.0](https://github.com/first-fluke/fullstack-starter/compare/v2.28.0...v2.29.0) (2026-12-09)
 
 
