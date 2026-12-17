@@ -41,7 +41,12 @@
       "nursery": {
         "noFloatingPromises": "error",
         "useExhaustiveSwitchCases": "warn",
-        "useValidTestTitle": "error"
+        "useValidTestTitle": "error",
+        "noReturnInTest": "error",
+        "useExpectToHaveLength": "error",
+        "useExpectToContain": "error",
+        "useExpectToHaveBeenCalled": "error",
+        "useExpectToHaveBeenCalledTimes": "error"
       },
       "performance": {
         "noAccumulatingSpread": "error",
@@ -52,15 +57,20 @@
       },
       "style": {
         "noNonNullAssertion": "off",
-        "useImportType": "error"
+        "useImportType": "error",
+        "useTestHooksOnTop": "error",
+        "useTestHooksInOrder": "error"
       },
       "suspicious": {
         "noExplicitAny": "error",
         "noLeakedRender": "error",
         "noTsIgnore": "error",
         "noSkippedTests": "error",
+        "noIdenticalTestTitle": "error",
         "noMisplacedAssertion": "error",
-        "noFocusedTests": "error"
+        "noFocusedTests": "error",
+        "noConditionalExpect": "error",
+        "useExpect": "error"
       }
     }
   },
@@ -84,14 +94,6 @@
     }
   },
   "plugins": [
-    {
-      "path": "node_modules/@gracefullight/biome-plugin/rules/conditional-only-expect.grit",
-      "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
-    },
-    {
-      "path": "node_modules/@gracefullight/biome-plugin/rules/no-assertion.grit",
-      "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
-    },
     {
       "path": "node_modules/@gracefullight/biome-plugin/rules/no-empty-test.grit",
       "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]

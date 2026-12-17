@@ -257,10 +257,9 @@ describe("Token invariants and generated artifacts", () => {
         expect(color.c, `${group}.${name}.c`).toBeGreaterThanOrEqual(0);
         expect(color.h, `${group}.${name}.h`).toBeGreaterThanOrEqual(0);
         expect(color.h, `${group}.${name}.h`).toBeLessThanOrEqual(360);
-        if (color.a !== undefined) {
-          expect(color.a, `${group}.${name}.a`).toBeGreaterThanOrEqual(0);
-          expect(color.a, `${group}.${name}.a`).toBeLessThanOrEqual(1);
-        }
+        if (color.a === undefined) continue;
+        expect(color.a, `${group}.${name}.a`).toBeGreaterThanOrEqual(0);
+        expect(color.a, `${group}.${name}.a`).toBeLessThanOrEqual(1);
       }
     }
   });
