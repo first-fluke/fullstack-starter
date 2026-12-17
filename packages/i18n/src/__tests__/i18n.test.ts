@@ -20,7 +20,7 @@ describe("i18n ARB source invariants", () => {
 
   it("should define the base en.arb locale with valid camelCase keys and descriptions", () => {
     if (!baseArb) {
-      assert.fail("packages/i18n/src/en.arb must exist");
+      throw new Error("packages/i18n/src/en.arb must exist");
     }
     assert.equal(baseArb["@@locale"], "en");
 
@@ -31,9 +31,10 @@ describe("i18n ARB source invariants", () => {
       assert.match(key, CAMEL_CASE_KEY, `ARB key "${key}" must be camelCase`);
       const value: string | object | undefined = baseArb[key];
       assert.equal(typeof value, "string", `ARB value for "${key}" must be a string`);
-      if (typeof value === "string") {
-        assert.ok(value.trim().length > 0, `ARB value for "${key}" must be non-empty`);
-      }
+      assert.ok(
+        typeof value !== "string" || value.trim().length > 0,
+        `ARB value for "${key}" must be non-empty`
+      );
 
       const metadata = baseArb[`@${key}`] as { description?: unknown } | undefined;
       assert.ok(
@@ -47,7 +48,7 @@ describe("i18n ARB source invariants", () => {
 
   it("should keep all locale ARB files in exact key parity with en.arb", () => {
     if (!baseArb) {
-      assert.fail("packages/i18n/src/en.arb must exist");
+      throw new Error("packages/i18n/src/en.arb must exist");
     }
     const baseKeys = Object.keys(baseArb)
       .filter((k) => !isArbMetadataKey(k))
