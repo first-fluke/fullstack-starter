@@ -34,7 +34,7 @@ class _Tracing:
 
 
 @pytest.fixture
-def tracing() -> Iterator[_Tracing]:
+def tracing() -> _Tracing:
     """Local in-memory tracer, isolated from the global provider."""
     provider = TracerProvider()
     span_exporter = InMemorySpanExporter()
