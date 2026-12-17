@@ -40,7 +40,8 @@
       },
       "nursery": {
         "noFloatingPromises": "error",
-        "useExhaustiveSwitchCases": "warn"
+        "useExhaustiveSwitchCases": "warn",
+        "useValidTestTitle": "error"
       },
       "performance": {
         "noAccumulatingSpread": "error",
@@ -56,7 +57,10 @@
       "suspicious": {
         "noExplicitAny": "error",
         "noLeakedRender": "error",
-        "noTsIgnore": "error"
+        "noTsIgnore": "error",
+        "noSkippedTests": "error",
+        "noMisplacedAssertion": "error",
+        "noFocusedTests": "error"
       }
     }
   },
@@ -81,15 +85,15 @@
   },
   "plugins": [
     {
-      "path": "node_modules/@gracefullight/biome-plugin/rules/no-focused-tests.grit",
-      "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
-    },
-    {
-      "path": "node_modules/@gracefullight/biome-plugin/rules/no-empty-test.grit",
+      "path": "node_modules/@gracefullight/biome-plugin/rules/conditional-only-expect.grit",
       "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
     },
     {
       "path": "node_modules/@gracefullight/biome-plugin/rules/no-assertion.grit",
+      "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
+    },
+    {
+      "path": "node_modules/@gracefullight/biome-plugin/rules/no-empty-test.grit",
       "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
     },
     {
@@ -98,10 +102,6 @@
     },
     {
       "path": "node_modules/@gracefullight/biome-plugin/rules/self-compare-expect.grit",
-      "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
-    },
-    {
-      "path": "node_modules/@gracefullight/biome-plugin/rules/conditional-only-expect.grit",
       "includes": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "tests/**", "e2e/**"]
     },
     {

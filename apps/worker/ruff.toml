@@ -1,12 +1,46 @@
 line-length = 88
 target-version = "py314"
 
+preview = true
+
 [lint]
-select = ["E", "W", "F", "I", "B", "UP", "ASYNC", "S", "SIM", "RUF", "PGH", "ANN001", "ANN201"]
-ignore = ["B008", "S101"]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # Pyflakes
+    "I",     # isort
+    "B",     # flake8-bugbear
+    "UP",    # pyupgrade
+    "ASYNC", # flake8-async
+    "S",     # bandit (security)
+    "SIM",   # flake8-simplify
+    "RUF",   # Ruff-specific
+    "PGH",   # pygrep-hooks
+    "ANN001", # require parameter type annotations
+    "ANN201", # require public function return type annotations
+    "PT",     # flake8-pytest-style (tests only)
+    "PLR0124", # comparison-with-itself (tests only)
+    "BLE001",  # blind-except (tests only)
+    "T20",     # flake8-print
+    "ERA001",  # commented-out code
+    "PLC0415", # import-outside-top-level
+    "PT029",   # pytest-warns-without-warning (preview)
+]
+ignore = [
+    "B008",  # Do not perform function call in argument defaults (Litestar Parameter/Dependency)
+    "S101",  # Use of assert detected (fine for tests)
+]
+explicit-preview-rules = true
+
+[lint.flake8-pytest-style]
+raises-require-match-for = ["BaseException", "Exception"]
 
 [lint.isort]
 known-first-party = ["src"]
+
+[lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]
+"src/**/*.py" = ["PT", "PLR0124", "BLE001"]
 
 [format]
 quote-style = "double"

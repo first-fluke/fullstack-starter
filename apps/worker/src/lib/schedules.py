@@ -7,6 +7,7 @@ exists. Managed stacks keep Cloud Scheduler / EventBridge and never set
 
 import argparse
 import json
+import sys
 import tomllib
 from datetime import datetime
 from pathlib import Path
@@ -96,7 +97,9 @@ def main() -> None:
                 else None,
             }
         )
-    print(json.dumps({"timezone": config.timezone, "jobs": rows}, indent=2))
+    sys.stdout.write(
+        json.dumps({"timezone": config.timezone, "jobs": rows}, indent=2) + "\n"
+    )
 
 
 if __name__ == "__main__":

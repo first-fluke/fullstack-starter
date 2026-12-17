@@ -18,7 +18,7 @@ def generate_openapi() -> None:
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(openapi_schema, f, indent=2, ensure_ascii=False)
 
-    print(f"OpenAPI schema generated: {output_path}")
+    sys.stdout.write(f"OpenAPI schema generated: {output_path}\n")
 
 
 if __name__ == "__main__":

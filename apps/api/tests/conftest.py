@@ -65,7 +65,7 @@ def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def reset_database() -> Iterator[None]:
+def reset_database() -> None:
     """Reset the SQLite test database for each test."""
 
     async def _reset() -> None:
@@ -74,7 +74,7 @@ def reset_database() -> Iterator[None]:
             await connection.run_sync(Base.metadata.create_all)
 
     asyncio.run(_reset())
-    yield
+    return
 
 
 @pytest.fixture

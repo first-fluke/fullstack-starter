@@ -1,5 +1,6 @@
 """OAuth PKCE and passkey endpoint integration tests."""
 
+import asyncio
 import base64
 import hashlib
 from urllib.parse import parse_qs, urlparse
@@ -8,9 +9,12 @@ import httpx
 import pytest
 from litestar.testing import TestClient
 
+import src.auth.oauth_service as oauth_module
 import src.lib.rate_limit as rate_limit_module
 from src.auth.ephemeral_store import ephemeral_auth_store
 from src.lib.config import settings
+from src.lib.database import async_session_factory
+from src.users.model import User
 
 
 class _FakeOAuthClient:
@@ -328,15 +332,8 @@ def test_existing_oauth_user_signs_in_without_revalidation(
     domain today, but such accounts exist). ``validate_signup_email`` must
     never run for the existing-user path: no DNS check, no 400.
     """
-    import asyncio
-
-    import src.auth.oauth_service as oauth_module
-    from src.lib.database import async_session_factory
-
     async def _seed() -> None:
         async with async_session_factory() as session:
-            from src.users.model import User
-
             session.add(
                 User(email="legacy@example.com", email_verified=True)
             )

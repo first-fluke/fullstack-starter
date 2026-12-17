@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "your-super-secret-jwt-key-change-in-production"  # noqa: S105
     JWE_SECRET_KEY: str = "your-super-secret-jwe-encryption-key-change-in-production"  # noqa: S105
 
-    # Redis (optional)
+    # Redis settings (optional)
     REDIS_URL: str | None = None
     REDIS_HOST: str | None = None
     REDIS_PORT: int = 6379
@@ -86,10 +86,10 @@ class Settings(BaseSettings):
         return self
 
     # Trusted reverse-proxy CIDRs whose X-Forwarded-For header is honoured.
-    # Example: ["10.0.0.0/8", "172.16.0.0/12"]
+    # Example: 10.0.0.0/8, 172.16.0.0/12
     TRUSTED_PROXY_IPS: list[str] = []
 
-    # OpenTelemetry (optional)
+    # OpenTelemetry settings (optional)
     OTEL_EXPORTER_OTLP_ENDPOINT: str | None = None
     OTEL_SERVICE_NAME: str | None = None
 
@@ -100,13 +100,13 @@ class Settings(BaseSettings):
         "off", "span_only", "event_only", "span_and_event"
     ] = "off"
 
-    # AI (optional)
+    # AI settings (optional)
     AI_PROVIDER: Literal["gemini", "openai"] = "gemini"
     GOOGLE_CLOUD_PROJECT: str | None = None
     GEMINI_API_KEY: str | None = None
     OPENAI_API_KEY: str | None = None
 
-    # Storage (optional)
+    # Storage settings (optional)
     STORAGE_BACKEND: Literal["gcs", "s3", "minio", "azure"] = "minio"
     GCS_BUCKET_NAME: str | None = None
     MINIO_ENDPOINT: str = "localhost:9000"

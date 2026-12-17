@@ -7,7 +7,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
-from src.lib.config import Settings
+from src.lib.config import Settings, get_settings
+from src.main import create_app
 
 # ---------------------------------------------------------------------------
 # C-2a: Settings validator raises when WORKER_VERIFY_OIDC=True and audience empty
@@ -16,16 +17,12 @@ from src.lib.config import Settings
 
 def test_settings_raises_when_verify_oidc_true_and_no_audience() -> None:
     """Settings must reject WORKER_VERIFY_OIDC=True without WORKER_OIDC_AUDIENCE."""
-    from src.lib.config import Settings
-
     with pytest.raises(ValidationError, match="WORKER_OIDC_AUDIENCE must be set"):
         Settings(WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE=None)
 
 
 def test_settings_ok_when_verify_oidc_true_with_audience() -> None:
     """Settings must accept WORKER_VERIFY_OIDC=True when audience is provided."""
-    from src.lib.config import Settings
-
     s = Settings(WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE="https://example.com/")
     assert s.WORKER_VERIFY_OIDC is True
     assert s.WORKER_OIDC_AUDIENCE == "https://example.com/"
@@ -33,8 +30,6 @@ def test_settings_ok_when_verify_oidc_true_with_audience() -> None:
 
 def test_settings_ok_when_verify_oidc_false_and_no_audience() -> None:
     """Settings must accept WORKER_VERIFY_OIDC=False regardless of audience."""
-    from src.lib.config import Settings
-
     s = Settings(WORKER_VERIFY_OIDC=False, WORKER_OIDC_AUDIENCE=None)
     assert s.WORKER_VERIFY_OIDC is False
 
@@ -55,8 +50,6 @@ def worker_settings() -> Settings:
 
 @pytest.fixture
 async def client(worker_settings: Settings) -> AsyncIterator[AsyncClient]:
-    from src.main import create_app
-
     worker_app = create_app(worker_settings)
     # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
@@ -101,9 +94,6 @@ async def test_oidc_dependency_returns_401_when_verify_on_and_no_token(
 
 @pytest.mark.asyncio
 async def test_oidc_settings_are_isolated_between_apps() -> None:
-    from src.lib.config import Settings
-    from src.main import create_app
-
     unprotected_app = create_app(Settings(WORKER_VERIFY_OIDC=False))
     protected_app = create_app(
         Settings(
@@ -138,9 +128,6 @@ async def test_oidc_settings_are_isolated_between_apps() -> None:
 async def test_valid_oidc_token_is_verified_once_before_background_work(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from src.lib.config import get_settings
-    from src.main import create_app
-
     config = get_settings()
     audience = "https://protected-worker.example"
     monkeypatch.setattr(config, "WORKER_VERIFY_OIDC", True)

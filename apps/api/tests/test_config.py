@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 from src.lib.config import Settings
 
 _KEY_RE = re.compile(r"^([A-Z][A-Z0-9_]*)=")
@@ -92,9 +94,7 @@ def test_android_certificate_fingerprint_adds_native_webauthn_origin() -> None:
 
 
 def test_invalid_android_certificate_fingerprint_is_rejected() -> None:
-    try:
+    with pytest.raises(
+        ValueError, match="Invalid Android SHA-256 certificate fingerprint"
+    ):
         Settings(WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS=["not-a-fingerprint"])
-    except ValueError as error:
-        assert "Invalid Android SHA-256 certificate fingerprint" in str(error)
-    else:
-        raise AssertionError("Expected invalid fingerprint to be rejected")
