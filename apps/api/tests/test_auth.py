@@ -8,6 +8,7 @@ from litestar.testing import TestClient
 
 import src.lib.rate_limit as rate_limit_module
 import src.lib.token_store as token_store_module
+from src.main import app
 
 
 def _reset_rate_limiter() -> None:
@@ -301,8 +302,6 @@ def test_concurrent_refresh_replay_exactly_one_succeeds(client: TestClient) -> N
     tokens = _register_and_get_tokens(client, "l2-concurrent@gmail.com")
     original_refresh = tokens["refresh_token"]
     _reset_rate_limiter()
-
-    from src.main import app
 
     async def _do_refresh() -> int:
         # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.

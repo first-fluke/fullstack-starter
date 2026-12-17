@@ -39,7 +39,7 @@ def tracing() -> Iterator[_Tracing]:
     provider = TracerProvider()
     span_exporter = InMemorySpanExporter()
     provider.add_span_processor(SimpleSpanProcessor(span_exporter))
-    yield _Tracing(provider.get_tracer("test"), span_exporter)
+    return _Tracing(provider.get_tracer("test"), span_exporter)
 
 
 @pytest.fixture

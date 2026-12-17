@@ -9,6 +9,8 @@ import pytest
 from litestar import Litestar
 from litestar.testing import TestClient
 
+import src.lib.email_validation as email_validation_module
+
 TEST_DB_PATH = (
     Path(tempfile.gettempdir()) / f"fullstack-starter-api-tests-{os.getpid()}.db"
 )
@@ -31,8 +33,6 @@ def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
     own fake. Tests that exercise deliverability outcomes give
     ``validate_email`` a fake resolver (see ``test_email_validation.py``).
     """
-    import src.lib.email_validation as email_validation_module
-
     real_validate = email_validation_module.validate_email
 
     class _AcceptOnlyValidate:
@@ -74,7 +74,7 @@ def reset_database() -> Iterator[None]:
             await connection.run_sync(Base.metadata.create_all)
 
     asyncio.run(_reset())
-    yield
+    return
 
 
 @pytest.fixture

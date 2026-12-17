@@ -1,3 +1,4 @@
+import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, Literal
@@ -173,8 +174,6 @@ class HealthResponse(msgspec.Struct):
 
 async def check_database() -> ServiceStatus:
     """Check database connectivity."""
-    import time
-
     start = time.perf_counter()
     try:
         async with async_session_factory() as session:
@@ -190,8 +189,6 @@ async def check_database() -> ServiceStatus:
 
 async def check_redis() -> ServiceStatus | None:
     """Check Redis connectivity if configured."""
-    import time
-
     if not settings.REDIS_URL:
         return None
 

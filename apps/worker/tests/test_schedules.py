@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 import msgspec
 import pytest
+from httpx import ASGITransport, AsyncClient
 from litestar.testing import TestClient
 
 from src.jobs import TASKS
@@ -242,8 +243,6 @@ def test_health_is_503_when_scheduler_is_not_running() -> None:
     app = create_app(Settings(WORKER_SCHEDULES_FILE=COMMITTED_SCHEDULES))
 
     async def _check() -> None:
-        from httpx import ASGITransport, AsyncClient
-
         # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
         async with AsyncClient(
             transport=ASGITransport(

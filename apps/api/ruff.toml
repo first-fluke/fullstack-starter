@@ -1,6 +1,8 @@
 line-length = 88
 target-version = "py314"
 
+preview = true
+
 [lint]
 select = [
     "E",     # pycodestyle errors
@@ -11,23 +13,45 @@ select = [
     "UP",    # pyupgrade
     "ASYNC", # flake8-async
     "S",     # bandit (security)
-    "SIM",    # flake8-simplify
-    "RUF",    # Ruff-specific
-    "PGH",    # pygrep-hooks (ban blanket # type: ignore / # noqa)
-    "ANN001", # require parameter type annotations (including tests)
+    "SIM",   # flake8-simplify
+    "RUF",   # Ruff-specific
+    "PGH",   # pygrep-hooks
+    "ANN001", # require parameter type annotations
     "ANN201", # require public function return type annotations
+    "PT",     # flake8-pytest-style (tests only)
+    "PLR0124", # comparison-with-itself (tests only)
+    "BLE001",  # blind-except (tests only)
+    "T20",     # flake8-print
+    "ERA001",  # commented-out code
+    "PLC0415", # import-outside-top-level
+    "PT029",   # pytest-warns-without-warning (preview)
 ]
 ignore = [
     "B008",  # Do not perform function call in argument defaults (Litestar Parameter/Dependency)
     "S101",  # Use of assert detected (fine for tests)
 ]
+explicit-preview-rules = true
+
+[lint.flake8-pytest-style]
+raises-require-match-for = ["BaseException", "Exception"]
 
 [lint.isort]
 known-first-party = ["src"]
 
 [lint.per-file-ignores]
 "tests/**/*.py" = ["S101"]
+"src/**/*.py" = ["PT", "PLR0124", "BLE001"]
 "alembic/**/*.py" = ["E501"]
+# Lazy imports kept by design (optional extras / circular guards / heavy startup):
+"src/lib/ai/telemetry.py" = ["PLC0415"]  # optional GenAI instrumentor packages
+"src/lib/auth.py" = ["PLC0415"]  # avoid circular import with token_store
+"src/lib/rate_limit.py" = ["PLC0415"]  # lazy redis client
+"src/lib/storage/azure.py" = ["PLC0415"]  # optional storage-azure extra
+"src/lib/storage/factory.py" = ["PLC0415"]  # optional backend adapter
+"src/lib/telemetry.py" = ["PLC0415"]  # defer heavy OTel imports until startup
+"src/lib/token_store.py" = ["PLC0415"]  # lazy redis client
+"src/main.py" = ["PLC0415"]  # lazy redis client for health check
+"tests/test_storage_factory.py" = ["PLC0415"]  # guarded by pytest.importorskip
 
 [format]
 quote-style = "double"

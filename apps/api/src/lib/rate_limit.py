@@ -135,7 +135,7 @@ class InMemoryRateLimiter:
 # KEYS[1] = rate_limit key
 # ARGV[1] = now (unix timestamp as float string)
 # ARGV[2] = window_start (unix timestamp as float string)
-# ARGV[3] = limit (int)
+# ARGV[3] is the limit (int)
 # ARGV[4] = window (int seconds)
 _SLIDING_WINDOW_LUA = """
 local key = KEYS[1]

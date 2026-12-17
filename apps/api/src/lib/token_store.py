@@ -1,5 +1,6 @@
 """Token revocation store backed by Litestar Stores (MemoryStore / Redis)."""
 
+import time
 from typing import TYPE_CHECKING
 
 from litestar.stores.memory import MemoryStore
@@ -24,8 +25,6 @@ class InMemoryTokenStore:
 
     async def revoke(self, jti: str, ttl: int) -> None:
         """Mark a token as revoked for the given TTL (seconds)."""
-        import time
-
         expires_at = time.time() + ttl
         self._store[jti] = expires_at
         if ttl > 0:
@@ -33,8 +32,6 @@ class InMemoryTokenStore:
 
     async def is_revoked(self, jti: str) -> bool:
         """Return True if the token has been revoked and has not expired."""
-        import time
-
         expires_at = self._store.get(jti)
         if expires_at is None:
             return False
@@ -46,8 +43,6 @@ class InMemoryTokenStore:
 
     async def revoke_if_not_revoked(self, jti: str, ttl: int) -> bool:
         """Atomically claim and revoke a token only if it has not been revoked yet."""
-        import time
-
         # --- begin critical section (no await between check and set) ---
         expires_at = self._store.get(jti)
         if expires_at is not None and time.time() <= expires_at:

@@ -4,6 +4,7 @@ import asyncio
 from typing import Any
 
 import msgspec
+import redis.asyncio as redis
 from litestar.stores.memory import MemoryStore
 
 from src.lib.config import settings
@@ -44,8 +45,6 @@ class EphemeralAuthStore:
 
     async def _get_redis(self) -> Any:
         if self._redis is None:
-            import redis.asyncio as redis
-
             self._redis = redis.from_url(settings.REDIS_URL or "")
         return self._redis
 

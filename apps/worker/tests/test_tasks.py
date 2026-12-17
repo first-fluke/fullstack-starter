@@ -9,6 +9,7 @@ from litestar.datastructures import State
 from tenacity import RetryError
 
 from src.lib.config import Settings
+from src.lib.retry import with_retry
 from src.main import app, create_app
 from src.routers.tasks import TasksController
 
@@ -128,8 +129,6 @@ async def test_process_returns_400_for_invalid_task_type(
 @pytest.mark.asyncio
 async def test_execute_task_retries_on_transient_exception() -> None:
     """with_retry() must retry a failing coroutine exactly max_attempts times."""
-    from src.lib.retry import with_retry
-
     attempt_counter = 0
 
     @with_retry(max_attempts=3, min_wait=0, max_wait=0)
@@ -147,8 +146,6 @@ async def test_execute_task_retries_on_transient_exception() -> None:
 @pytest.mark.asyncio
 async def test_execute_task_succeeds_after_transient_failure() -> None:
     """execute_task succeeds on the third attempt after two transient failures."""
-    from src.lib.retry import with_retry
-
     attempts: list[int] = []
 
     @with_retry(max_attempts=3, min_wait=0, max_wait=0)

@@ -15,6 +15,7 @@ from litestar.status_codes import (
     HTTP_401_UNAUTHORIZED,
     HTTP_409_CONFLICT,
 )
+from sqlalchemy import select
 
 from src.auth.oauth_service import (
     cancel_oauth_callback,
@@ -42,6 +43,8 @@ from src.lib.auth import (
     RefreshTokenRequest,
     RegisterRequest,
     TokenResponse,
+    create_access_token,
+    create_refresh_token,
     decode_token,
     hash_password,
     normalize_email,
@@ -57,7 +60,6 @@ from src.users.model import User, UserResponse
 
 async def _get_user_by_email(db: DBSession, email: str) -> User | None:
     """Load a user by normalized email."""
-    from sqlalchemy import select
 
     result = await db.execute(select(User).where(User.email == normalize_email(email)))
     return result.scalar_one_or_none()
@@ -87,7 +89,6 @@ async def _create_user(
 
 def _issue_tokens(user: User) -> TokenResponse:
     """Issue backend tokens for a user."""
-    from src.lib.auth import create_access_token, create_refresh_token
 
     access_token = create_access_token(str(user.id))
     refresh_token = create_refresh_token(str(user.id))
@@ -185,7 +186,6 @@ class AuthController(Controller):
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        from sqlalchemy import select
 
         result = await db.execute(select(User).where(User.id == UUID(payload.user_id)))
         user = result.scalar_one_or_none()
@@ -197,7 +197,6 @@ class AuthController(Controller):
             )
 
         # Issue brand-new access + refresh tokens (rotation)
-        from src.lib.auth import create_access_token, create_refresh_token
 
         new_access_token = create_access_token(str(user.id))
         new_refresh_token = create_refresh_token(str(user.id))
@@ -252,7 +251,6 @@ class AuthController(Controller):
         db: DBSession,
     ) -> UserResponse:
         """Return the current authenticated user."""
-        from sqlalchemy import select
 
         result = await db.execute(select(User).where(User.id == UUID(current_user.id)))
         user = result.scalar_one_or_none()
@@ -350,7 +348,6 @@ class OAuthController(Controller):
     ) -> TokenResponse:
         """Exchange a single-use OAuth code for access and refresh tokens."""
         user_id = await consume_exchange_code(data.code, data.code_verifier)
-        from src.lib.auth import create_access_token, create_refresh_token
 
         return TokenResponse(
             access_token=create_access_token(user_id),
