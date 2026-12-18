@@ -22,12 +22,14 @@ export function inferVendorFromScriptPath(scriptPath: string): Vendor | null {
   if (scriptPath.includes(`${join(".gemini", "antigravity-cli", "hooks")}`))
     return "antigravity";
   if (scriptPath.includes(`${join(".cursor", "hooks")}`)) return "cursor";
+  if (scriptPath.includes(`${join(".qoder", "hooks")}`)) return "qoder";
   if (scriptPath.includes(`${join(".qwen", "hooks")}`)) return "qwen";
   if (scriptPath.includes(`${join(".claude", "hooks")}`)) return "claude";
   if (scriptPath.includes(`${join(".codex", "hooks")}`)) return "codex";
   if (scriptPath.includes(`${join(".grok", "hooks")}`)) return "grok";
   if (scriptPath.includes(`${join(".kiro", "hooks")}`)) return "kiro";
   if (scriptPath.includes(`${join(".kimi-code", "hooks")}`)) return "kimi";
+  if (scriptPath.includes(`${join(".minimax", "hooks")}`)) return "minimax";
   // pi auto-loads the bridge from `.pi/extensions/oma/`; core scripts are copied
   // alongside it and spawned as subprocesses from there.
   if (scriptPath.includes(`${join(".pi", "extensions")}`)) return "pi";
@@ -53,6 +55,12 @@ export function detectVendorFromInput(
   const event = input.hook_event_name as string | undefined;
   const hookEventName = input.hookEventName as string | undefined;
   const env = process.env;
+  if (
+    inferVendorFromScriptPath(scriptPath) === "qoder" ||
+    env.QODER_SESSION_ID ||
+    env.QODER_PROJECT_DIR
+  )
+    return "qoder";
   // Codex sends snake_case session_id; Claude sends camelCase sessionId.
   const codexSessionShape = "session_id" in input && !("sessionId" in input);
 
@@ -126,8 +134,23 @@ export function getProjectDir(
         process.env.GEMINI_PROJECT_DIR ||
         process.cwd();
       break;
+    case "qoder":
+      dir =
+        (input.cwd as string) ||
+        process.env.QODER_PROJECT_DIR ||
+        process.env.QODER_WORKING_DIR ||
+        process.cwd();
+      break;
     case "qwen":
       dir = process.env.QWEN_PROJECT_DIR || process.cwd();
+      break;
+    case "minimax":
+      // MiniMax Code exports MINIMAX_PROJECT_DIR (and CLAUDE_PROJECT_DIR) for
+      // every hook command it spawns.
+      dir =
+        process.env.MINIMAX_PROJECT_DIR ||
+        (input.cwd as string) ||
+        process.cwd();
       break;
     case "grok":
       dir =
@@ -166,12 +189,16 @@ export function getHookDir(vendor: Vendor): string {
       // agy has no project hook dir — its `.agents/hooks.json` runs handlers
       // straight from the SSOT core dir, where filter-test-output.sh lives.
       return ".agents/hooks/core";
+    case "qoder":
+      return ".qoder/hooks";
     case "qwen":
       return ".qwen/hooks";
     case "grok":
       return ".grok/hooks";
     case "kiro":
       return ".kiro/hooks";
+    case "minimax":
+      return ".minimax/hooks";
     case "kimi":
       // Kimi Code CLI is global-only (homeOnly variant): runtime hooks live in
       // ~/.kimi-code/hooks, so there is no project hook dir. Mirror antigravity

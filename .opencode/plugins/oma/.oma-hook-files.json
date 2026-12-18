@@ -7,14 +7,15 @@
     "code-intelligence-guard.ts": "06ece1fbba63e428da458d90f30d1fccc093ee4f3a17f1ef95501713eb23dae6",
     "code-intelligence-primer.ts": "9636a9cb29a1e686f48f3099a4c7cd55ea3cae7ee1a2245558116fd237880f65",
     "code-intelligence-scope.ts": "b1f7dcc56fb9569c33cd3ffc488090e3d2283947d85f623e88d718d5fdc43029",
-    "constants.ts": "1963620aac462121d4eb721de146087c392f564d546aa47f86a45d73e4a63454",
+    "constants.ts": "bc6db59e9c9f6c33b7c6d9dc97c6f97c6d4a8c68700f0eb5424bf1a3d0f20b23",
     "event-contract.ts": "5ad39312040f4fb99dca9add3701028db80034cf164ea2299f5d407c51163feb",
     "evolution-notice.ts": "ec0ed33a4bad542ceacc22ad3d24ad401cae1f92d84bdbb72b7d91e8ade2a626",
     "filter-test-output.sh": "b03fd019a4ab095f2eaf717d368be00825ce43be39942c5620a7cdf9192355e7",
     "fs-utils.ts": "7482ae97f2d93ade2719601c1996bfc6bd2cea036090c333904eef7ad7f535d1",
     "grok-context.ts": "d8a10213bcafa908a895ab709c9a219ccd6f8d7917d77c184b8d37e0f40ccc35",
-    "hook-output.ts": "2a2a4b281d50cae04e69f81991a5bd8ec36f5cbc3925de0f93eb2b26d1bbaa24",
-    "hud.ts": "73fae4f29869b41a4186e58267a0790327d99a939466c528dcc7e41e08475a7e",
+    "hook-output.ts": "30cda87aa5b4ac7e86bea2f8425c1604a8fe3d02f97890a53a288e9646fcc365",
+    "hud-minimax.ts": "e089e7bf7ed9576465eee37c22140f592e77e5d01d7a9da488f865bbdbfe4111",
+    "hud.ts": "f0ab7555550c8bd51a4542a65e8dc5c9ddeaed5ee49869b8f92f576c301f4152",
     "inject-log.ts": "1a2d8d128156409cb0ee1fe1da9b118e8d43048b027850e60594c2e5458d8ea7",
     "keyword-detector.ts": "fca33fafe14b2b3f5c74c219ddfdda3c2bed1296f36f65e0c7c922a2603bd8ce",
     "memory-adapter.ts": "cd4fdcae6a162bd85c780499dfafc9a510698b2857f0406a8cad5990d6514290",
@@ -38,7 +39,7 @@
     "test-filter.ts": "e74f81e1f287a477c851784d1df6bb2907766dedabe34ec6597cc525c2555328",
     "triggers.json": "a4c5cd8ecd8602381fa5de8aa24f6545038b59c6b7d1314bd8e08508eac4d5f6",
     "types.ts": "a2d94b087e9b1b28a387618c81f7246d71e22623e2a3a72d092604cb793a0606",
-    "vendor-detect.ts": "b105b9cfd2456712ceff911adae6c1310781816e1976f3a98700362293e3a83e",
-    "vendor-renderer.ts": "d18837b8e58944569d57b382d115a254f10c3c9dddd2770231150aa38824ef54"
+    "vendor-detect.ts": "fd84d41fc0e66317ec598b0706a34954732bdb53adae46442c4d483ce4e7219b",
+    "vendor-renderer.ts": "c30d201333d72b021a8f7c81949ea3f631f310bc8638d14924545e6f945d4c3a"
   }
 }

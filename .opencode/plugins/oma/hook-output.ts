@@ -24,7 +24,8 @@ export function makePromptOutput(
         injectSteps: [{ ephemeralMessage: additionalContext }],
       });
     case "claude":
-    case "commandcode": {
+    case "commandcode":
+    case "minimax": {
       // Official Claude Code docs (code.claude.com/docs/en/hooks) specify
       // `hookSpecificOutput.additionalContext` — the top-level field is kept
       // for back-compat with older builds that read it.
@@ -46,6 +47,7 @@ export function makePromptOutput(
       }
       return JSON.stringify({ additionalContext, hookSpecificOutput });
     }
+    case "qoder":
     case "codex":
       return JSON.stringify({
         hookSpecificOutput: {
@@ -98,6 +100,8 @@ export function makeBlockOutput(vendor: Vendor, reason: string): string {
     case "codex":
     case "commandcode":
     case "kiro":
+    case "minimax":
+    case "qoder":
     case "qwen":
       return JSON.stringify({ decision: "block", reason });
     case "cursor":
@@ -163,6 +167,7 @@ export function makePostToolBlockOutput(
     case "claude":
     case "codex":
     case "commandcode":
+    case "minimax":
     case "qwen":
       return JSON.stringify({
         decision: "block",
@@ -172,6 +177,8 @@ export function makePostToolBlockOutput(
           additionalContext: reason,
         },
       });
+    case "qoder":
+      return makePromptOutput(vendor, reason, "PostToolUse");
     case "cursor":
       // Cursor's postToolUse feedback channel is `additional_context` only
       // (no block). Include the snake_case field its dialect documents.
@@ -205,8 +212,11 @@ export function makePreToolDenyOutput(vendor: Vendor, reason: string): string {
     case "claude":
     case "codex":
     case "commandcode":
+    case "minimax":
+    case "qoder":
     case "qwen":
-      // Claude-documented PreToolUse deny shape (Codex/Qwen follow the dialect).
+      // Claude-documented PreToolUse deny shape (Codex/Qwen follow the dialect;
+      // MiniMax Code reads the same Claude-compatible wire shape).
       return JSON.stringify({
         hookSpecificOutput: {
           hookEventName: "PreToolUse",
@@ -271,6 +281,8 @@ export function makePreToolContextOutput(
     case "claude":
     case "codex":
     case "commandcode":
+    case "minimax":
+    case "qoder":
     case "qwen":
       return JSON.stringify({
         systemMessage: additionalContext,
@@ -292,6 +304,14 @@ export function makePreToolOutput(
   additionalContext?: string,
 ): string {
   switch (vendor) {
+    case "qoder":
+      return JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          updatedInput,
+          ...(additionalContext ? { additionalContext } : {}),
+        },
+      });
     case "cursor":
       return JSON.stringify({
         updated_input: updatedInput,
@@ -305,6 +325,7 @@ export function makePreToolOutput(
     case "commandcode":
     case "kimi":
     case "kiro":
+    case "minimax":
     case "qwen":
       // Codex requires `permissionDecision: "allow"` alongside `updatedInput`
       // ("other updatedInput shapes are reported as errors" —
@@ -314,6 +335,7 @@ export function makePreToolOutput(
         (vendor === "claude" ||
           vendor === "codex" ||
           vendor === "commandcode" ||
+          vendor === "minimax" ||
           vendor === "qwen")
       ) {
         return JSON.stringify({
