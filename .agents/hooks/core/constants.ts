@@ -38,6 +38,8 @@ export const VENDORS = [
   "grok",
   "kimi",
   "kiro",
+  "minimax",
+  "qoder",
   "pi",
   "qwen",
 ] as const;
