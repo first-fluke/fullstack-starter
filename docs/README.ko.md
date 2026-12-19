@@ -4,6 +4,7 @@
 [![Last Commit](https://img.shields.io/github/last-commit/first-fluke/fullstack-starter/main?label=last%20updated&logo=github&logoColor=white)](https://github.com/first-fluke/fullstack-starter)
 [![Version](https://img.shields.io/github/v/release/first-fluke/fullstack-starter?label=version)](https://github.com/first-fluke/fullstack-starter/releases)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/first-fluke/fullstack-starter)
+[![License: MITNC-1.0](https://img.shields.io/badge/license-MITNC--1.0-blue)](../LICENSE)
 
 [English](../README.md) | 한국어 | [简体中文](./README.cn.md) | [日本語](./README.jp.md) | [Português](./README.pt.md)
 
@@ -484,7 +485,9 @@ bundle exec fastlane ios testflight_deploy  # TestFlight 배포
 
 ## 라이선스
 
-MIT
+MIT + NO CLAUDE License (MITNC-1.0). See [LICENSE](../LICENSE).
+
+Versions and contributions before 2026-12-20 were released under the MIT License; see [LICENSES/MIT.txt](../LICENSES/MIT.txt). This historical notice is not a license for the current code.
 
 ## 스폰서
 
