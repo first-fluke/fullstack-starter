@@ -484,7 +484,7 @@ Este template é projetado para trabalhar com agentes de codificação de IA (Ge
 
 MIT + NO CLAUDE License (MITNC-1.0). See [LICENSE](../LICENSE).
 
-Versions and contributions before 2026-12-20 were released under the MIT License; see [LICENSES/MIT.txt](../LICENSES/MIT.txt). This historical notice is not a license for the current code.
+Versions and contributions before 2026-12-20 were released under the MIT License. This historical notice is not a license for the current code.
 
 ## Patrocinadores
 
