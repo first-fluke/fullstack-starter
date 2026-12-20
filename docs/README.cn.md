@@ -483,7 +483,7 @@ bundle exec fastlane ios testflight_deploy  # 部署到 TestFlight
 
 MIT + NO CLAUDE License (MITNC-1.0). See [LICENSE](../LICENSE).
 
-Versions and contributions before 2026-12-20 were released under the MIT License; see [LICENSES/MIT.txt](../LICENSES/MIT.txt). This historical notice is not a license for the current code.
+Versions and contributions before 2026-12-20 were released under the MIT License. This historical notice is not a license for the current code.
 
 ## 赞助
 
