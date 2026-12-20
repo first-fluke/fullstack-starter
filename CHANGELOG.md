@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.30.1](https://github.com/first-fluke/fullstack-starter/compare/v2.30.0...v2.30.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* change the license to MITNC-1.0 ([3d2ade5](https://github.com/first-fluke/fullstack-starter/commit/3d2ade5ef4441f34fa6e67976fd591f3dce8a8da))
+
 ## [2.30.0](https://github.com/first-fluke/fullstack-starter/compare/v2.29.0...v2.30.0) (2026-12-14)
 
 
