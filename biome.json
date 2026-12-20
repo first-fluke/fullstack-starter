@@ -33,6 +33,12 @@
         "noStaticElementInteractions": "warn",
         "noNoninteractiveElementInteractions": "warn"
       },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 15 }
+        }
+      },
       "correctness": {
         "noUnusedImports": "error",
         "noUnusedVariables": "error",
