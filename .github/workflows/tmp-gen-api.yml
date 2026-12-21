@@ -51,9 +51,12 @@ jobs:
         run: flutter pub get
 
       - name: Run gen:api
+        id: gen
+        continue-on-error: true
         run: scripts/gen-api.sh
 
       - name: Collect patch
+        if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/gen-api"
           git add -A .
@@ -61,15 +64,22 @@ jobs:
           git diff --cached --binary > "$RUNNER_TEMP/gen-api/gen-api.patch"
 
       - name: Format check
+        if: always()
         run: dart format --output=none --set-exit-if-changed . || true
 
       - name: Analyze
+        if: always()
         run: |
           flutter analyze --fatal-infos --fatal-warnings || true
           dart analyze --format=json > "$RUNNER_TEMP/gen-api/analyze.json" || true
           jq -r '.diagnostics[] | .code' "$RUNNER_TEMP/gen-api/analyze.json" | sort | uniq -c | sort -rn
 
+      - name: Test
+        if: always()
+        run: flutter test || true
+
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: gen-api
           path: ${{ runner.temp }}/gen-api
