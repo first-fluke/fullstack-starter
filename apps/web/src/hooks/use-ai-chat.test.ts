@@ -1,10 +1,6 @@
 import type { StreamChunk } from "@tanstack/ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("varlock/env", () => ({
-  ENV: { NEXT_PUBLIC_API_URL: "http://api.test/" },
-}));
-
 vi.mock("@/lib/auth/token", () => ({
   getAccessToken: vi.fn(),
 }));
@@ -22,8 +18,9 @@ function createSseResponse(events: Array<Record<string, unknown>>): Response {
 }
 
 describe("getAiChatUrl", () => {
-  it("normalizes trailing slashes on NEXT_PUBLIC_API_URL", () => {
-    expect(getAiChatUrl()).toBe("http://api.test/api/ai/chat");
+  it("normalizes trailing slashes on the configured API URL", () => {
+    expect(getAiChatUrl()).toBe("http://localhost:8000/api/ai/chat");
+    expect(getAiChatUrl("http://api.test/")).toBe("http://api.test/api/ai/chat");
     expect(getAiChatUrl("https://api.example.com///")).toBe("https://api.example.com/api/ai/chat");
   });
 });
@@ -67,7 +64,7 @@ describe("createAiChatConnection", () => {
 
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("http://api.test/api/ai/chat");
+    expect(url).toBe(getAiChatUrl());
     expect(init?.method).toBe("POST");
     expect(init?.headers).toMatchObject({
       "Content-Type": "application/json",
