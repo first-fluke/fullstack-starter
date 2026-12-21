@@ -37,14 +37,15 @@ AuthInterceptor _buildInterceptor({
   );
 }
 
-/// Drains the handler's internal future so the error completion produced by
-/// `handler.next(err)` does not surface as an unhandled async error in the
-/// test zone.
-void _drain(ErrorInterceptorHandler handler) {
-  unawaited(
-    // Accessing the protected future is required to drain it in tests.
-    handler.future.then<void>((_) {}, onError: (_) {}),
-  );
+/// An [ErrorInterceptorHandler] that drains its own internal future so the
+/// error completion produced by `handler.next(err)` does not surface as an
+/// unhandled async error in the test zone.
+///
+/// The future is protected, so the drain lives in a subclass.
+class _DrainedErrorInterceptorHandler extends ErrorInterceptorHandler {
+  new() {
+    unawaited(future.then<void>((_) {}, onError: (_) {}));
+  }
 }
 
 RequestOptions _opts({String path = '/test'}) {
@@ -181,8 +182,7 @@ void main() {
 
       final opts = _opts();
       final err = _dioError(opts: opts, statusCode: 401);
-      final handler = ErrorInterceptorHandler();
-      _drain(handler);
+      final handler = _DrainedErrorInterceptorHandler();
 
       await interceptor.onError(err, handler);
 
@@ -204,8 +204,7 @@ void main() {
 
         final opts = _opts();
         final err = _dioError(opts: opts, statusCode: 401);
-        final handler = ErrorInterceptorHandler();
-        _drain(handler);
+        final handler = _DrainedErrorInterceptorHandler();
 
         await interceptor.onError(err, handler);
 
@@ -223,8 +222,7 @@ void main() {
 
       final opts = _opts();
       final err = _dioError(opts: opts, statusCode: 500);
-      final handler = ErrorInterceptorHandler();
-      _drain(handler);
+      final handler = _DrainedErrorInterceptorHandler();
 
       await interceptor.onError(err, handler);
 
