@@ -1,5 +1,7 @@
+# Run `mise //apps/mobile:gen:api` (scripts/gen-api.sh), not swagger_parser
+# directly: it first writes the schema below from ../api/openapi.json.
 swagger_parser:
-  schema_path: ../api/openapi.json
+  schema_path: .dart_tool/swagger_parser/openapi.json
   output_directory: lib/core/network/api
   generation:
     root_api_class_name: ApiClient
