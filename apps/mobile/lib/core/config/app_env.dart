@@ -52,6 +52,3 @@ String resolveBaseUrl(AppEnv env, String defineValue) {
             ),
   };
 }
-
-// Throw-away probe for the reviewdog proof on PR #110; reverted next.
-const _reviewdogProbe = "probe";
