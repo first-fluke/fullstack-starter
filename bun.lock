@@ -6,7 +6,7 @@
       "name": "fullstack-starter",
       "devDependencies": {
         "@commitlint/cli": "^21.3.0",
-        "@gracefullight/biome-plugin": "0.2.7",
+        "@gracefullight/biome-plugin": "0.2.11",
         "@gracefullight/validate-branch": "1.2.0",
         "varlock": "1.26.0",
       },
@@ -263,7 +263,7 @@
 
     "@formatjs/intl-localematcher": ["@formatjs/intl-localematcher@0.10.4", "", { "dependencies": { "@formatjs/fast-memoize": "3.1.8" } }, "sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A=="],
 
-    "@gracefullight/biome-plugin": ["@gracefullight/biome-plugin@0.2.7", "", {}, "sha512-Z2BaSdgf4FouUc4A0P+64bPBP/jlqiwL5mIfVzZZuoqqRPDODHZuE68jnqqds6tr5rUAVFIhnKdVOEjMYgGmFA=="],
+    "@gracefullight/biome-plugin": ["@gracefullight/biome-plugin@0.2.11", "", {}, "sha512-nel8qTC1UsTdzwucMZ18k9sjN9JVQ6PIdxO/P+PQpgodkxCvf5r3Fc3I5BawFyh7GsvCzdzh7FgplIWRUMir6w=="],
 
     "@gracefullight/validate-branch": ["@gracefullight/validate-branch@1.2.0", "", { "bin": { "validate-branch": "dist/cli.js" } }, "sha512-xUzaZ8KylAOQi0eL7b5TMFbPKPay5PhGv5IA+RbPx9mSt9RnjuN+nTsRqqkEmbYhwV3pYHaUkURwZDN142np0A=="],
 
