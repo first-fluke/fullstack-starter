@@ -18,8 +18,6 @@ import 'dart:io';
 ///   case throughout its file.
 /// * `no_leading_underscores_for_local_identifiers`: renames the local
 ///   variable to a free name without the underscore.
-/// * `specify_nonobvious_property_types`: writes a `Null` annotation as
-///   `Never?`, the same type.
 /// * `lines_longer_than_80_chars`: splits a long string literal in two.
 ///
 /// It stops once the analyzer reports nothing. It exits with status 1 when a
@@ -186,16 +184,6 @@ Future<List<_Finding>> _fixAll(List<_Finding> findings) async {
       } else {
         renames[token] = renamed;
       }
-    } else if (code == 'specify_nonobvious_property_types') {
-      // The lint does not take `Null` as an annotation. `Never?` is the
-      // same type.
-      final match = _nullTypedVariable.firstMatch(token);
-      if (match == null) {
-        failed.add(finding);
-      } else {
-        final offset = finding.offset + match.group(1)!.length;
-        edits.add((offset: offset, length: 4, text: 'Never?'));
-      }
     } else if (code == 'strict_raw_type') {
       final arguments = switch (token) {
         'Map' => '<Object?, Object?>',
@@ -263,10 +251,6 @@ _Edit _docEdit(
 }
 
 final _typeHeaderPrefix = RegExp(r'\b(?:class|enum|mixin)\s+(?:const\s+)?$');
-
-final _nullTypedVariable = RegExp(
-  r'^((?:(?:const|final|late|static|var)\s+)*)Null\s+[A-Za-z_$][\w$]*$',
-);
 
 bool _isTypeHeader(List<String> lines, _Finding finding) {
   final prefix = lines[finding.line - 1].substring(0, finding.column - 1);
@@ -357,7 +341,7 @@ int? _stringEnd(String source, int open) {
 /// underscores that no other identifier in [source] uses.
 String? _localName(String token, String source, Map<String, String> renames) {
   final stripped = token.replaceFirst(RegExp('^_+'), '');
-  if (!RegExp(r'^[a-z]').hasMatch(stripped)) return null;
+  if (!RegExp('^[a-z]').hasMatch(stripped)) return null;
   for (final name in [stripped, 'effective${_capitalize(stripped)}']) {
     final taken =
         _identifier(name).hasMatch(source) || renames.containsValue(name);
