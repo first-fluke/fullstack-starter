@@ -50,14 +50,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Remove swagger_parser 1.x output
-        run: rm -rf lib/core/network/api
-
-      - name: Run swagger_parser
-        run: dart run swagger_parser
-
-      - name: Run build_runner
-        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Run gen:api
+        run: scripts/gen-api.sh
 
       - name: Collect patch
         run: |
