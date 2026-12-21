@@ -8,7 +8,7 @@
   ],
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
-    "@gracefullight/biome-plugin": "0.2.7",
+    "@gracefullight/biome-plugin": "0.2.11",
     "@gracefullight/validate-branch": "1.2.0",
     "varlock": "1.26.0"
   },
