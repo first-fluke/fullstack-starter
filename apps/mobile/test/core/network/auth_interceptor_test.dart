@@ -43,7 +43,6 @@ AuthInterceptor _buildInterceptor({
 void _drain(ErrorInterceptorHandler handler) {
   unawaited(
     // Accessing the protected future is required to drain it in tests.
-    // ignore: invalid_use_of_protected_member
     handler.future.then<void>((_) {}, onError: (_) {}),
   );
 }
