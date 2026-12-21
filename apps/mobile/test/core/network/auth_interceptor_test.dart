@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/auth/token_storage.dart';
-import 'package:mobile/core/network/api/clients/authentication_service.dart';
-import 'package:mobile/core/network/api/models/refresh_token_request.dart';
-import 'package:mobile/core/network/api/models/token_response.dart';
+import 'package:mobile/core/network/api/authentication/authentication_client.dart';
+import 'package:mobile/core/network/api/authentication/models/refresh_token_request.dart';
+import 'package:mobile/core/network/api/authentication/models/token_response.dart';
 import 'package:mobile/core/network/auth_interceptor.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -15,7 +15,7 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockTokenStorage extends Mock implements TokenStorage;
 
-class _MockAuthenticationService extends Mock implements AuthenticationService;
+class _MockAuthenticationClient extends Mock implements AuthenticationClient;
 
 class _MockDio extends Mock implements Dio;
 
@@ -25,7 +25,7 @@ class _MockDio extends Mock implements Dio;
 
 AuthInterceptor _buildInterceptor({
   required _MockTokenStorage storage,
-  required _MockAuthenticationService authService,
+  required _MockAuthenticationClient authService,
   required List<int> logoutCalls,
   Dio? retryDio,
 }) {
@@ -75,12 +75,12 @@ void main() {
   });
 
   late _MockTokenStorage mockStorage;
-  late _MockAuthenticationService mockAuthService;
+  late _MockAuthenticationClient mockAuthService;
   late List<int> logoutCalls;
 
   setUp(() {
     mockStorage = _MockTokenStorage();
-    mockAuthService = _MockAuthenticationService();
+    mockAuthService = _MockAuthenticationClient();
     logoutCalls = [];
   });
 

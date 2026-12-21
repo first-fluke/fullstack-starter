@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:mobile/core/auth/token_storage.dart';
-import 'package:mobile/core/network/api/clients/authentication_service.dart';
-import 'package:mobile/core/network/api/models/refresh_token_request.dart';
+import 'package:mobile/core/network/api/authentication/authentication_client.dart';
+import 'package:mobile/core/network/api/authentication/models/refresh_token_request.dart';
 
 /// {@template auth_interceptor}
 /// A Dio interceptor that injects an Authorization Bearer token on every
@@ -24,7 +24,7 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
   final TokenStorage tokenStorage;
 
   /// The authentication service used to refresh tokens.
-  final AuthenticationService authService;
+  final AuthenticationClient authService;
 
   /// Called when a refresh attempt fails and the session must be ended.
   final void Function() onLogout;

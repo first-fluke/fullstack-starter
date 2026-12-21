@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/core/auth/providers.dart';
 import 'package:mobile/core/auth/token_storage.dart';
-import 'package:mobile/core/network/api/clients/authentication_service.dart';
-import 'package:mobile/core/network/api/models/refresh_token_request.dart';
+import 'package:mobile/core/network/api/authentication/authentication_client.dart';
+import 'package:mobile/core/network/api/authentication/models/refresh_token_request.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passkeys/authenticator.dart';
 import 'package:passkeys/types.dart';
@@ -16,7 +16,7 @@ import 'package:passkeys/types.dart';
 
 class _MockTokenStorage extends Mock implements TokenStorage;
 
-class _MockAuthenticationService extends Mock implements AuthenticationService;
+class _MockAuthenticationClient extends Mock implements AuthenticationClient;
 
 class _MockDio extends Mock implements Dio;
 
@@ -31,11 +31,11 @@ class _MockPasskeyAuthenticator extends Mock implements PasskeyAuthenticator;
 ({
   ProviderContainer container,
   _MockTokenStorage storage,
-  _MockAuthenticationService authService,
+  _MockAuthenticationClient authService,
 })
 _buildContainer() {
   final storage = _MockTokenStorage();
-  final authService = _MockAuthenticationService();
+  final authService = _MockAuthenticationClient();
 
   final container = ProviderContainer(
     overrides: [
