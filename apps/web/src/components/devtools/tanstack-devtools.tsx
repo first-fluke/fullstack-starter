@@ -1,5 +1,6 @@
 "use client";
 
+import { aiDevtoolsPlugin } from "@tanstack/react-ai-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { FormDevtoolsPanel } from "@tanstack/react-form-devtools";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
@@ -25,6 +26,7 @@ export function TanStackDevTools() {
           name: "TanStack Form",
           render: <FormDevtoolsPanel />,
         },
+        aiDevtoolsPlugin(),
       ]}
     />
   );

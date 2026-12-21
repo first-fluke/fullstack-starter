@@ -1,6 +1,23 @@
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
+
+import msgspec
+
+
+class ChatMessage(msgspec.Struct, frozen=True):
+    """Normalized conversation turn passed to an ``AIProvider``."""
+
+    role: str
+    content: str
+
+
+class AIProviderConfigurationError(RuntimeError):
+    """Raised when the configured AI provider cannot be initialized."""
+
+
+class AIProviderError(RuntimeError):
+    """Raised when an upstream AI provider request fails."""
 
 
 class AIProvider[T](ABC):
@@ -22,7 +39,7 @@ class AIProvider[T](ABC):
         pass
 
     @abstractmethod
-    async def generate_stream(self, prompt: str, **kwargs: Any) -> AsyncIterator[str]:
+    def generate_stream(self, prompt: str, **kwargs: Any) -> AsyncIterator[str]:
         """Generate text with streaming.
 
         Args:
@@ -33,6 +50,19 @@ class AIProvider[T](ABC):
             Text chunks as they are generated.
         """
         pass
+
+    async def chat_stream(
+        self, messages: Sequence[ChatMessage], **kwargs: Any
+    ) -> AsyncIterator[str]:
+        """Stream a chat completion from normalized conversation messages.
+
+        Subclasses override this to send native multi-turn payloads. The
+        default implementation flattens messages into a prompt and delegates
+        to ``generate_stream``.
+        """
+        prompt = "\n".join(f"{message.role}: {message.content}" for message in messages)
+        async for chunk in self.generate_stream(prompt, **kwargs):
+            yield chunk
 
     @abstractmethod
     async def generate_structured(
@@ -49,3 +79,7 @@ class AIProvider[T](ABC):
             Parsed response matching the schema.
         """
         pass
+
+    async def aclose(self) -> None:
+        """Release underlying resources. Default no-op; override if needed."""
+        return

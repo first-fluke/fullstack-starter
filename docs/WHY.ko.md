@@ -47,6 +47,13 @@
 - **타입 안전성**: 폼 값 변화와 검증 로직에 대한 완벽한 TypeScript 추론
 - **간결한 API**: React Hook Form이나 Formik 대비 직관적이고 깔끔한 인터페이스
 
+### TanStack AI
+
+- **프로바이더 독립 아키텍처**: 클라이언트의 `@tanstack/ai-react` 훅이 오픈 AG-UI SSE 프로토콜로 Litestar 백엔드(`apps/api/src/ai/`, `apps/api/src/lib/ai/`)와 통신하여 특정 벤더 종속을 피함
+- **통합 DevTools**: `@tanstack/react-ai-devtools`가 TanStack Query, TanStack Form과 함께 단일 TanStack Devtools 패널에 통합됨
+- **백엔드 중심 보안 및 관측성**: LLM API 키(`GEMINI_API_KEY`, `OPENAI_API_KEY`)와 OpenTelemetry GenAI 트레이싱을 Litestar API에서 일원화 관리
+- **타입 안전한 스트리밍**: `useAppChat` 훅이 `fetchServerSentEvents`에 JWE Bearer 인증을 기본 연결하여 즉시 사용 가능
+
 ## 백엔드
 
 ### Litestar

@@ -22,7 +22,9 @@ from litestar.types import ASGIApp, Message, Receive, Scope, Send
 from opentelemetry import trace
 from sqlalchemy import text
 
+from src.ai.router import router as ai_router
 from src.auth.router import router as auth_router
+from src.lib.ai import aclose_ai_provider
 from src.lib.auth import JWEAuthenticationMiddleware
 from src.lib.body_limit import BodySizeLimitMiddleware
 from src.lib.config import settings
@@ -57,6 +59,7 @@ async def lifespan(app: Litestar) -> AsyncGenerator[None]:
     yield
     # Shutdown
     logger.info("Shutting down application")
+    await aclose_ai_provider()
     await aclose_storage_provider()
 
 
@@ -296,6 +299,7 @@ app = Litestar(
     route_handlers=[
         HealthController,
         auth_router,
+        ai_router,
     ],
     dependencies={
         "db": Provide(get_db),

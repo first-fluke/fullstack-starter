@@ -47,6 +47,13 @@
 - **型安全**：フォーム値とバリデーションのフル TypeScript 推論
 - **シンプルなインターフェース**：React Hook Form や Formik と比較してクリーナーな API
 
+### TanStack AI
+
+- **プロバイダー非依存アーキテクチャ**：クライアント側の `@tanstack/ai-react` フックがオープンな AG-UI SSE プロトコルで Litestar バックエンド（`apps/api/src/ai/`、`apps/api/src/lib/ai/`）と通信し、ベンダーロックインを回避
+- **統合 DevTools**：`@tanstack/react-ai-devtools` を TanStack Query・TanStack Form と同じ TanStack Devtools パネルに統合
+- **バックエンド集約のシークレットと可観測性**：LLM 認証情報（`GEMINI_API_KEY`、`OPENAI_API_KEY`）と OpenTelemetry GenAI トレースを Litestar API 側で管理
+- **型安全なストリーミング**：事前設定済みの `useAppChat` フックが `fetchServerSentEvents` に JWE Bearer 認証を自動付与
+
 ## バックエンド
 
 ### Litestar

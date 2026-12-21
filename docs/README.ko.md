@@ -65,7 +65,7 @@ graph TB
 
 | 레이어 | 기술 |
 |--------|------|
-| **프론트엔드** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, Jotai |
+| **프론트엔드** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, TanStack Form, TanStack AI, Jotai |
 | **백엔드** | Litestar, SQLAlchemy (async), PostgreSQL 16, Redis 7 |
 | **모바일** | Flutter 3.44.8, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
 | **워커** | Litestar + CloudTasks/PubSub |

@@ -47,6 +47,13 @@ This document explains the reasoning behind each technology choice in this fulls
 - **Type-safe**: Full TypeScript inference for form values and validation
 - **Simple interface**: Cleaner API compared to React Hook Form or Formik
 
+### TanStack AI
+
+- **Provider-agnostic architecture**: Client-side `@tanstack/ai-react` hooks stream over the open AG-UI SSE protocol against the Litestar backend (`apps/api/src/ai/` and `apps/api/src/lib/ai/`) without vendor lock-in
+- **Unified DevTools**: `@tanstack/react-ai-devtools` integrates directly into TanStack Devtools alongside TanStack Query and TanStack Form
+- **Backend-owned secrets & observability**: LLM provider credentials (`GEMINI_API_KEY`, `OPENAI_API_KEY`) and OpenTelemetry GenAI spans stay on the Litestar API
+- **Type-safe client streaming**: Pre-configured `useAppChat` hook binds `fetchServerSentEvents` with first-party JWE bearer authentication
+
 ## Backend
 
 ### Litestar
