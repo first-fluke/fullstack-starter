@@ -47,6 +47,13 @@ Este documento explica o raciocínio por trás de cada escolha tecnológica nest
 - **Type-safe**: Inferência completa de TypeScript para valores de formulário e validação
 - **Interface simples**: API mais limpa comparada ao React Hook Form ou Formik
 
+### TanStack AI
+
+- **Arquitetura agnóstica de provedor**: Os hooks `@tanstack/ai-react` no cliente consomem o protocolo aberto AG-UI sobre SSE a partir do backend Litestar (`apps/api/src/ai/` e `apps/api/src/lib/ai/`) sem lock-in de fornecedor
+- **DevTools unificados**: `@tanstack/react-ai-devtools` integra-se diretamente ao TanStack Devtools junto com TanStack Query e TanStack Form
+- **Segredos e observabilidade no backend**: Credenciais de LLM (`GEMINI_API_KEY`, `OPENAI_API_KEY`) e spans OpenTelemetry GenAI permanecem na API Litestar
+- **Streaming tipado no cliente**: O hook `useAppChat` conecta `fetchServerSentEvents` com autenticação JWE Bearer pronta para uso
+
 ## Backend
 
 ### Litestar

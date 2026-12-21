@@ -47,6 +47,13 @@
 - **类型安全**：表单值和验证的完整 TypeScript 推导
 - **简洁接口**：相比 React Hook Form 或 Formik 更清晰的 API
 
+### TanStack AI
+
+- **无关供应商的架构**：前端 `@tanstack/ai-react` 通过开放的 AG-UI SSE 协议与 Litestar 后端（`apps/api/src/ai/`、`apps/api/src/lib/ai/`）流式通信，避免供应商锁定
+- **统一 DevTools**：`@tanstack/react-ai-devtools` 与 TanStack Query、TanStack Form 一同集成到 TanStack Devtools 面板中
+- **后端托管密钥与可观测性**：LLM API 密钥（`GEMINI_API_KEY`、`OPENAI_API_KEY`）和 OpenTelemetry GenAI 链路追踪保留在 Litestar API 中
+- **类型安全的客户端流式调用**：预配置的 `useAppChat` 钩子自动为 `fetchServerSentEvents` 注入 JWE Bearer 认证头
+
 ## 后端
 
 ### Litestar

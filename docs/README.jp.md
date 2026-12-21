@@ -65,7 +65,7 @@ graph TB
 
 | レイヤー | 技術 |
 |------|------|
-| **フロントエンド** | Next.js 16、React 19、TailwindCSS v4、shadcn/ui、TanStack Query、Jotai |
+| **フロントエンド** | Next.js 16、React 19、TailwindCSS v4、shadcn/ui、TanStack Query、TanStack Form、TanStack AI、Jotai |
 | **バックエンド** | Litestar、SQLAlchemy (async)、PostgreSQL 16、Redis 7 |
 | **モバイル** | Flutter 3.44.8、Riverpod 3、go_router 17、Firebase Crashlytics、Fastlane |
 | **ワーカー** | Litestar + CloudTasks/PubSub |

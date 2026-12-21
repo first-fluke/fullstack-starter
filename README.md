@@ -65,7 +65,7 @@ graph TB
 
 | Layer | Technology |
 |-------|------------|
-| **Frontend** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, Jotai |
+| **Frontend** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, TanStack Form, TanStack AI, Jotai |
 | **Backend** | Litestar, msgspec, SQLAlchemy (async), PostgreSQL 16, Redis 7 |
 | **Mobile** | Flutter 3.44.8, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
 | **Worker** | Litestar + CloudTasks/PubSub |

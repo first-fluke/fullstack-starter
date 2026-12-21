@@ -65,7 +65,7 @@ graph TB
 
 | 层级 | 技术 |
 |------|------|
-| **前端** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, Jotai |
+| **前端** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, TanStack Form, TanStack AI, Jotai |
 | **后端** | Litestar, SQLAlchemy (async), PostgreSQL 16, Redis 7 |
 | **移动端** | Flutter 3.44.8, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
 | **Worker** | Litestar + CloudTasks/PubSub |
