@@ -198,12 +198,39 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get
 
-      - uses: reviewdog/action-setup@v1
+      # The gate. Any analyzer finding (info, warning or error) fails the job,
+      # and the full analyzer output stays in the job log.
+      - name: Run Flutter analyze
+        id: analyze
+        working-directory: apps/mobile
+        run: flutter analyze --fatal-infos --fatal-warnings
 
-      - name: Run Flutter analyze with reviewdog
+      - uses: reviewdog/action-setup@v1
+        if: failure() && steps.analyze.outcome == 'failure'
+
+      # Advisory only: posts the same findings as review comments on changed
+      # lines. It runs after the gate has already failed and never decides
+      # pass or fail.
+      - name: Post findings with reviewdog
+        if: failure() && steps.analyze.outcome == 'failure'
+        continue-on-error: true
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         working-directory: apps/mobile
         run: |
-          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | \
-          reviewdog -efm="%f:%l:%c: %m" -name="flutter-analyze" -reporter=github-pr-review -fail-level=error
+          set -o pipefail
+          report="$RUNNER_TEMP/dart-analyze.json"
+          dart analyze --format=json > "$report" || true
+          jq -c '.diagnostics[] | {
+            message: (.problemMessage + (if .correctionMessage then " " + .correctionMessage else "" end)),
+            location: {
+              path: .location.file,
+              range: {
+                start: { line: .location.range.start.line, column: .location.range.start.column },
+                end: { line: .location.range.end.line, column: .location.range.end.column }
+              }
+            },
+            code: ({ value: .code } + (if .documentation then { url: .documentation } else {} end)),
+            severity: .severity
+          }' "$report" | \
+          reviewdog -f=rdjsonl -name="flutter-analyze" -reporter=github-pr-review -fail-level=none
