@@ -356,12 +356,18 @@ String _docText(String prefix, String token) {
   }
   if (token == 'toJson') return 'Encodes this value as JSON.';
   if (token == 'fromJson') return 'Decodes an instance from JSON.';
+  // `new` and `factory` are reported for unnamed constructors written in
+  // the declaring syntax, such as `factory(Dio dio)`.
+  final constructorKeyword = token == 'new' || token == 'factory';
   final namedLikeType =
       RegExp(r'^\s*(?:const\s+)?$').hasMatch(prefix) && _startsUpperCase(token);
-  if (token == 'new' || prefix.trimRight().endsWith('factory')) {
+  if (constructorKeyword || prefix.trimRight().endsWith('factory')) {
     return 'Creates a new instance.';
   }
   if (namedLikeType) return 'Creates a new instance.';
+  if (RegExp(r'Client\s+$').hasMatch(prefix)) {
+    return 'The `$token` API client.';
+  }
   return 'The `$token` value.';
 }
 
