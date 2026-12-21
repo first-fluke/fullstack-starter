@@ -10,11 +10,16 @@ import 'dart:io';
 /// build_runner. Each pass runs `dart fix --apply` and `dart format`, then
 /// `dart analyze --format=json`, and rewrites the code behind each finding:
 ///
-/// * `public_member_api_docs`: adds a doc comment above the declaration.
+/// * `public_member_api_docs`: adds a doc comment above the declaration, or
+///   a documented `this;` body for a primary constructor.
 /// * `strict_raw_type`: adds `Object?` type arguments.
 /// * `cast_nullable_to_non_nullable`: adds `!` to the cast operand.
 /// * `non_constant_identifier_names`: renames the identifier to lower camel
 ///   case throughout its file.
+/// * `no_leading_underscores_for_local_identifiers`: renames the local
+///   variable to a free name without the underscore.
+/// * `specify_nonobvious_property_types`: writes a `Null` annotation as
+///   `Never?`, the same type.
 /// * `lines_longer_than_80_chars`: splits a long string literal in two.
 ///
 /// It stops once the analyzer reports nothing. It exits with status 1 when a
@@ -160,8 +165,36 @@ Future<List<_Finding>> _fixAll(List<_Finding> findings) async {
     final code = finding.code;
     if (code == 'public_member_api_docs') {
       final edit = _docEdit(lines, lineStarts, finding, token);
-      if (docOffsets.add(edit.offset)) {
+      final typeHeader = _isTypeHeader(lines, finding);
+      final documented = _isDocumented(lines, finding);
+      if (!(typeHeader && documented) && docOffsets.add(edit.offset)) {
         edits.add(edit);
+      } else if (typeHeader) {
+        // The class is documented, so the finding is for its primary
+        // constructor, which takes its doc comment on a `this;` body.
+        final body = _primaryConstructorDocEdit(source, lines, finding);
+        if (body == null) {
+          failed.add(finding);
+        } else if (docOffsets.add(body.offset)) {
+          edits.add(body);
+        }
+      }
+    } else if (code == 'no_leading_underscores_for_local_identifiers') {
+      final renamed = renames[token] ?? _localName(token, source, renames);
+      if (renamed == null) {
+        failed.add(finding);
+      } else {
+        renames[token] = renamed;
+      }
+    } else if (code == 'specify_nonobvious_property_types') {
+      // The lint does not take `Null` as an annotation. `Never?` is the
+      // same type.
+      final match = _nullTypedVariable.firstMatch(token);
+      if (match == null) {
+        failed.add(finding);
+      } else {
+        final offset = finding.offset + match.group(1)!.length;
+        edits.add((offset: offset, length: 4, text: 'Never?'));
       }
     } else if (code == 'strict_raw_type') {
       final arguments = switch (token) {
@@ -184,6 +217,7 @@ Future<List<_Finding>> _fixAll(List<_Finding> findings) async {
         edits.add((offset: offset, length: 0, text: '!'));
       }
     } else if (code == 'non_constant_identifier_names') {
+      if (renames.containsKey(token)) continue;
       final renamed = _lowerCamelCase(token);
       if (renamed == null || _identifier(renamed).hasMatch(source)) {
         failed.add(finding);
@@ -228,8 +262,112 @@ _Edit _docEdit(
   return (offset: lineStarts[start], length: 0, text: '$indent/// $doc\n');
 }
 
+final _typeHeaderPrefix = RegExp(r'\b(?:class|enum|mixin)\s+(?:const\s+)?$');
+
+final _nullTypedVariable = RegExp(
+  r'^((?:(?:const|final|late|static|var)\s+)*)Null\s+[A-Za-z_$][\w$]*$',
+);
+
+bool _isTypeHeader(List<String> lines, _Finding finding) {
+  final prefix = lines[finding.line - 1].substring(0, finding.column - 1);
+  return _typeHeaderPrefix.hasMatch(prefix);
+}
+
+bool _isDocumented(List<String> lines, _Finding finding) {
+  final start = _declarationStart(lines, finding.line - 1);
+  return start > 0 && lines[start - 1].trimLeft().startsWith('///');
+}
+
+/// Adds `this;`, an empty primary constructor body with a doc comment, as
+/// the first member of the class whose header holds [finding].
+_Edit? _primaryConstructorDocEdit(
+  String source,
+  List<String> lines,
+  _Finding finding,
+) {
+  final nameEnd = finding.offset + finding.length;
+  final header = RegExp(r'^\s*(?:<[^{(]*>)?\s*\(')
+      .matchAsPrefix(source.substring(nameEnd));
+  if (header == null) return null;
+  final bodyOpen = _bodyOpen(source, nameEnd + header.end - 1);
+  if (bodyOpen == null) return null;
+  final indent = ' ' * (_indentOf(lines[finding.line - 1]) + 2);
+  return (
+    offset: bodyOpen + 1,
+    length: 0,
+    text: '\n$indent/// Creates a new instance.\n${indent}this;\n',
+  );
+}
+
+/// Returns the offset of the `{` that opens the class body after the
+/// primary constructor parameters that start at [paren], or null when the
+/// class has no body.
+int? _bodyOpen(String source, int paren) {
+  var depth = 0;
+  var closed = false;
+  for (var i = paren; i < source.length; i++) {
+    final char = source[i];
+    if (source.startsWith('//', i)) {
+      final end = source.indexOf('\n', i);
+      if (end < 0) return null;
+      i = end;
+    } else if (source.startsWith('/*', i)) {
+      final end = source.indexOf('*/', i);
+      if (end < 0) return null;
+      i = end + 1;
+    } else if (char == "'" || char == '"') {
+      final end = _stringEnd(source, i);
+      if (end == null) return null;
+      i = end;
+    } else if ('([{'.contains(char)) {
+      if (closed && depth == 0) return char == '{' ? i : null;
+      depth++;
+    } else if (')]}'.contains(char)) {
+      depth--;
+      if (depth == 0) closed = true;
+    } else if (closed && depth == 0 && char == ';') {
+      return null;
+    }
+  }
+  return null;
+}
+
+/// Returns the offset of the quote that closes the string literal opened at
+/// [open].
+int? _stringEnd(String source, int open) {
+  final quote = source[open];
+  final triple = quote * 3;
+  if (source.startsWith(triple, open)) {
+    final end = source.indexOf(triple, open + 3);
+    return end < 0 ? null : end + 2;
+  }
+  for (var i = open + 1; i < source.length; i++) {
+    if (source[i] == r'\') {
+      i++;
+    } else if (source[i] == quote) {
+      return i;
+    } else if (source[i] == '\n') {
+      return null;
+    }
+  }
+  return null;
+}
+
+/// Returns a name for the local variable [token] without its leading
+/// underscores that no other identifier in [source] uses.
+String? _localName(String token, String source, Map<String, String> renames) {
+  final stripped = token.replaceFirst(RegExp('^_+'), '');
+  if (!RegExp(r'^[a-z]').hasMatch(stripped)) return null;
+  for (final name in [stripped, 'effective${_capitalize(stripped)}']) {
+    final taken =
+        _identifier(name).hasMatch(source) || renames.containsValue(name);
+    if (!taken) return name;
+  }
+  return null;
+}
+
 String _docText(String prefix, String token) {
-  if (RegExp(r'\b(?:class|enum|mixin)\s+(?:const\s+)?$').hasMatch(prefix)) {
+  if (_typeHeaderPrefix.hasMatch(prefix)) {
     return 'Generated from the OpenAPI document.';
   }
   if (token == 'toJson') return 'Encodes this value as JSON.';
