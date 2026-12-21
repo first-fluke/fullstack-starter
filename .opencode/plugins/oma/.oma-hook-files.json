@@ -7,6 +7,7 @@
     "code-intelligence-guard.ts": "06ece1fbba63e428da458d90f30d1fccc093ee4f3a17f1ef95501713eb23dae6",
     "code-intelligence-primer.ts": "9636a9cb29a1e686f48f3099a4c7cd55ea3cae7ee1a2245558116fd237880f65",
     "code-intelligence-scope.ts": "b1f7dcc56fb9569c33cd3ffc488090e3d2283947d85f623e88d718d5fdc43029",
+    "code-intelligence-unavailable.ts": "dec6b3ac6ff86314752d655a543a39c003b8d91b388cb03c4e3069c120f85331",
     "constants.ts": "bc6db59e9c9f6c33b7c6d9dc97c6f97c6d4a8c68700f0eb5424bf1a3d0f20b23",
     "event-contract.ts": "5ad39312040f4fb99dca9add3701028db80034cf164ea2299f5d407c51163feb",
     "evolution-notice.ts": "ec0ed33a4bad542ceacc22ad3d24ad401cae1f92d84bdbb72b7d91e8ade2a626",
