@@ -61,6 +61,8 @@ apps/mobile/build/
 apps/mobile/.flutter-plugins
 apps/mobile/.flutter-plugins-dependencies
 apps/mobile/.packages
+# swagger_parser keeps an empty file lock in its output directory
+apps/mobile/lib/core/network/api/.swagger_parser.lock
 # Flutter machine-specific generated files (do not check into version control)
 apps/mobile/android/local.properties
 apps/mobile/ios/Flutter/Generated.xcconfig

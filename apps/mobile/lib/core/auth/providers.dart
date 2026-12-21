@@ -9,10 +9,10 @@ import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/core/auth/token_storage.dart';
 import 'package:mobile/core/config/app_env.dart';
 import 'package:mobile/core/network/api/api_client.dart' as generated;
-import 'package:mobile/core/network/api/clients/authentication_service.dart';
-import 'package:mobile/core/network/api/models/email_login_request.dart';
-import 'package:mobile/core/network/api/models/refresh_token_request.dart';
-import 'package:mobile/core/network/api/models/token_response.dart';
+import 'package:mobile/core/network/api/authentication/authentication_client.dart';
+import 'package:mobile/core/network/api/authentication/models/email_login_request.dart';
+import 'package:mobile/core/network/api/authentication/models/refresh_token_request.dart';
+import 'package:mobile/core/network/api/authentication/models/token_response.dart';
 import 'package:mobile/core/network/auth_interceptor.dart';
 import 'package:passkeys/authenticator.dart';
 import 'package:passkeys/types.dart';
@@ -90,7 +90,7 @@ final authenticatedDioProvider = Provider<Dio>((ref) {
       receiveTimeout: const Duration(seconds: 30),
     ),
   );
-  final plainAuthService = AuthenticationService(plainDio);
+  final plainAuthService = AuthenticationClient(plainDio);
 
   final dio = Dio(
     BaseOptions(
@@ -117,11 +117,11 @@ final authenticatedDioProvider = Provider<Dio>((ref) {
 /// Provider for the generated [generated.ApiClient] with auth support.
 final apiClientProvider = Provider<generated.ApiClient>((ref) {
   final dio = ref.watch(authenticatedDioProvider);
-  return generated.ApiClient(dio, baseUrl: AppEnv.current.baseUrl);
+  return generated.ApiClient(dio);
 }, name: 'apiClientProvider');
 
-/// Provider for [AuthenticationService] using the authenticated client.
-final authServiceProvider = Provider<AuthenticationService>((ref) {
+/// Provider for [AuthenticationClient] using the authenticated client.
+final authServiceProvider = Provider<AuthenticationClient>((ref) {
   final client = ref.watch(apiClientProvider);
   return client.authentication;
 }, name: 'authServiceProvider');
