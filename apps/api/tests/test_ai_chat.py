@@ -47,9 +47,7 @@ class _FakeAIProvider(AIProvider[Any]):
     async def generate_text(self, prompt: str, **kwargs: Any) -> str:
         return "".join(self._chunks)
 
-    async def generate_stream(
-        self, prompt: str, **kwargs: Any
-    ) -> AsyncIterator[str]:
+    async def generate_stream(self, prompt: str, **kwargs: Any) -> AsyncIterator[str]:
         for chunk in self._chunks:
             yield chunk
 
@@ -203,9 +201,7 @@ async def test_gemini_provider_streams_sse_deltas() -> None:
         "/models/gemini-2.5-flash:streamGenerateContent?alt=sse"
     )
     assert captured["body"]["systemInstruction"] == {"parts": [{"text": "Be brief."}]}
-    assert captured["body"]["contents"] == [
-        {"role": "user", "parts": [{"text": "Hi"}]}
-    ]
+    assert captured["body"]["contents"] == [{"role": "user", "parts": [{"text": "Hi"}]}]
 
 
 async def test_openai_provider_streams_sse_deltas() -> None:
@@ -252,9 +248,9 @@ async def test_provider_raises_on_upstream_http_error() -> None:
         with pytest.raises(AIProviderError, match="429"):
             _ = [
                 chunk
-                async for chunk in provider.chat_stream(
-                    [ChatMessage(role="user", content="Hi")]
-                )
+                async for chunk in provider.chat_stream([
+                    ChatMessage(role="user", content="Hi")
+                ])
             ]
 
 

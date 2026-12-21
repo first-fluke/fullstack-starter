@@ -60,9 +60,7 @@ class AIProvider[T](ABC):
         default implementation flattens messages into a prompt and delegates
         to ``generate_stream``.
         """
-        prompt = "\n".join(
-            f"{message.role}: {message.content}" for message in messages
-        )
+        prompt = "\n".join(f"{message.role}: {message.content}" for message in messages)
         async for chunk in self.generate_stream(prompt, **kwargs):
             yield chunk
 
@@ -83,4 +81,5 @@ class AIProvider[T](ABC):
         pass
 
     async def aclose(self) -> None:
-        """Release any underlying HTTP clients or resources."""
+        """Release underlying resources. Default no-op; override if needed."""
+        return

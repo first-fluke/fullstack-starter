@@ -29,7 +29,7 @@ class AIChatController(Controller):
     """Streaming chat endpoints compatible with ``@tanstack/ai-react``."""
 
     path = "/"
-    tags = ["AI"]
+    tags = ("AI",)
 
     @post(
         "/chat",

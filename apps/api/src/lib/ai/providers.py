@@ -90,16 +90,13 @@ def _build_gemini_body(messages: Sequence[ChatMessage]) -> dict[str, Any]:
     return body
 
 
-def _build_openai_body(
-    model: str, messages: Sequence[ChatMessage]
-) -> dict[str, Any]:
+def _build_openai_body(model: str, messages: Sequence[ChatMessage]) -> dict[str, Any]:
     """Convert normalized chat messages into an OpenAI Chat Completions body."""
     return {
         "model": model,
         "stream": True,
         "messages": [
-            {"role": message.role, "content": message.content}
-            for message in messages
+            {"role": message.role, "content": message.content} for message in messages
         ],
     }
 
@@ -132,9 +129,7 @@ class GeminiAIProvider(AIProvider[Any]):
         chunks = [chunk async for chunk in self.generate_stream(prompt, **kwargs)]
         return "".join(chunks)
 
-    async def generate_stream(
-        self, prompt: str, **kwargs: Any
-    ) -> AsyncIterator[str]:
+    async def generate_stream(self, prompt: str, **kwargs: Any) -> AsyncIterator[str]:
         async for chunk in self.chat_stream(
             [ChatMessage(role="user", content=prompt)], **kwargs
         ):
@@ -215,9 +210,7 @@ class OpenAIAIProvider(AIProvider[Any]):
         chunks = [chunk async for chunk in self.generate_stream(prompt, **kwargs)]
         return "".join(chunks)
 
-    async def generate_stream(
-        self, prompt: str, **kwargs: Any
-    ) -> AsyncIterator[str]:
+    async def generate_stream(self, prompt: str, **kwargs: Any) -> AsyncIterator[str]:
         async for chunk in self.chat_stream(
             [ChatMessage(role="user", content=prompt)], **kwargs
         ):

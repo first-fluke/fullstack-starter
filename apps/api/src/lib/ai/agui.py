@@ -110,14 +110,12 @@ async def stream_agui_events(
     message_id = f"msg-{uuid4().hex}"
     started_text = False
 
-    yield format_sse_event(
-        {
-            "type": "RUN_STARTED",
-            "threadId": thread_id,
-            "runId": effective_run_id,
-            "timestamp": _timestamp_ms(),
-        }
-    )
+    yield format_sse_event({
+        "type": "RUN_STARTED",
+        "threadId": thread_id,
+        "runId": effective_run_id,
+        "timestamp": _timestamp_ms(),
+    })
 
     try:
         kwargs: dict[str, Any] = {"thread_id": thread_id}
@@ -129,52 +127,42 @@ async def stream_agui_events(
                 continue
             if not started_text:
                 started_text = True
-                yield format_sse_event(
-                    {
-                        "type": "TEXT_MESSAGE_START",
-                        "messageId": message_id,
-                        "role": "assistant",
-                        "timestamp": _timestamp_ms(),
-                    }
-                )
-            yield format_sse_event(
-                {
-                    "type": "TEXT_MESSAGE_CONTENT",
+                yield format_sse_event({
+                    "type": "TEXT_MESSAGE_START",
                     "messageId": message_id,
-                    "delta": delta,
+                    "role": "assistant",
                     "timestamp": _timestamp_ms(),
-                }
-            )
+                })
+            yield format_sse_event({
+                "type": "TEXT_MESSAGE_CONTENT",
+                "messageId": message_id,
+                "delta": delta,
+                "timestamp": _timestamp_ms(),
+            })
 
         if started_text:
-            yield format_sse_event(
-                {
-                    "type": "TEXT_MESSAGE_END",
-                    "messageId": message_id,
-                    "timestamp": _timestamp_ms(),
-                }
-            )
+            yield format_sse_event({
+                "type": "TEXT_MESSAGE_END",
+                "messageId": message_id,
+                "timestamp": _timestamp_ms(),
+            })
 
-        yield format_sse_event(
-            {
-                "type": "RUN_FINISHED",
-                "threadId": thread_id,
-                "runId": effective_run_id,
-                "timestamp": _timestamp_ms(),
-                "metadata": {"tanstack": {"finishReason": "stop"}},
-            }
-        )
+        yield format_sse_event({
+            "type": "RUN_FINISHED",
+            "threadId": thread_id,
+            "runId": effective_run_id,
+            "timestamp": _timestamp_ms(),
+            "metadata": {"tanstack": {"finishReason": "stop"}},
+        })
     except Exception as exc:
-        yield format_sse_event(
-            {
-                "type": "RUN_ERROR",
-                "message": str(exc),
-                "timestamp": _timestamp_ms(),
-                "metadata": {
-                    "tanstack": {
-                        "threadId": thread_id,
-                        "runId": effective_run_id,
-                    }
-                },
-            }
-        )
+        yield format_sse_event({
+            "type": "RUN_ERROR",
+            "message": str(exc),
+            "timestamp": _timestamp_ms(),
+            "metadata": {
+                "tanstack": {
+                    "threadId": thread_id,
+                    "runId": effective_run_id,
+                }
+            },
+        })
