@@ -1,0 +1,81 @@
+# TEMPORARY: regenerates the mobile API client on the runner (code generation
+# is not run on the developer machine) and uploads the result as a patch.
+# Delete this file before merging.
+name: Temp gen api
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  design-tokens:
+    name: Temp design-tokens test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Biome
+        working-directory: packages/design-tokens
+        run: bun run biome check scripts src
+
+      - name: Vitest
+        working-directory: packages/design-tokens
+        run: bun run test
+
+  gen-api:
+    name: Temp gen api
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Remove swagger_parser 1.x output
+        run: rm -rf lib/core/network/api
+
+      - name: Run swagger_parser
+        run: dart run swagger_parser
+
+      - name: Run build_runner
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Collect patch
+        run: |
+          mkdir -p "$RUNNER_TEMP/gen-api"
+          git add -A .
+          git status --short
+          git diff --cached --binary > "$RUNNER_TEMP/gen-api/gen-api.patch"
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed . || true
+
+      - name: Analyze
+        run: |
+          flutter analyze --fatal-infos --fatal-warnings || true
+          dart analyze --format=json > "$RUNNER_TEMP/gen-api/analyze.json" || true
+          jq -r '.diagnostics[] | .code' "$RUNNER_TEMP/gen-api/analyze.json" | sort | uniq -c | sort -rn
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gen-api
+          path: ${{ runner.temp }}/gen-api
