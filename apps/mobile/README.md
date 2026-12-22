@@ -58,7 +58,18 @@ keyAlias=upload
 storeFile=/absolute/path/to/upload-keystore.jks
 ```
 
-Without this file the release APK or App Bundle is built unsigned: it cannot be installed on a device, run with `flutter run --release`, or uploaded to Firebase App Distribution or Google Play. In CI, write the file and keystore from secrets before the build step.
+Without this file the release APK or App Bundle is built unsigned: it cannot be installed on a device, run with `flutter run --release`, or uploaded to Firebase App Distribution or Google Play.
+
+The `Deploy to Firebase` job in `.github/workflows/deploy-mobile.yml` writes this file and the keystore from these GitHub secrets, and fails if any is missing. Set them on the repository or its `staging` environment:
+
+| Secret | Value |
+|--------|-------|
+| `ANDROID_KEYSTORE_BASE64` | The keystore file, Base64-encoded (`base64 < upload-keystore.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` |
+| `ANDROID_KEY_ALIAS` | `keyAlias` |
+| `ANDROID_KEY_PASSWORD` | `keyPassword` |
+
+The `Build Android` job needs none of them; its APK artifact is unsigned.
 
 ## Runtime configuration
 

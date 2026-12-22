@@ -410,6 +410,7 @@ cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 | `API_URL` | Variable | 构建 Web 镜像时使用的 API 地址 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Firebase 服务账号 JSON（用于移动端部署） |
 | `FIREBASE_ANDROID_APP_ID` | Secret | Firebase Android 应用 ID |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Secret | Firebase 分发用的 [Android 发布签名](../apps/mobile/README.md#android-release-signing) |
 
 ### Firebase（移动端）
 

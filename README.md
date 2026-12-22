@@ -413,6 +413,7 @@ To add a variable, declare it in the schema next to its consumer. Add a descript
 | `WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Variables | Google Cloud OIDC authentication. Use the Terraform outputs |
 | `API_URL` | Variable | Web image build input for `NEXT_PUBLIC_API_URL` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_ANDROID_APP_ID` | Secrets | Firebase App Distribution |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Secrets | [Android release signing](./apps/mobile/README.md#android-release-signing) for Firebase App Distribution |
 | `FIREBASE_TESTERS_GROUP` | Variable | Firebase distribution group, defaults to `testers` |
 
 ### Firebase (Mobile)

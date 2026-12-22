@@ -107,6 +107,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # An unsigned APK cannot be distributed, so stop before the slow setup.
+      - name: Write the Android release key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=()
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Set these secrets to sign the Android release: ${missing[*]}"
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          # A backslash starts an escape in a .properties file, so double each one.
+          printf '%s\n' \
+            "storeFile=$keystore" \
+            "storePassword=${ANDROID_KEYSTORE_PASSWORD//\\/\\\\}" \
+            "keyAlias=${ANDROID_KEY_ALIAS//\\/\\\\}" \
+            "keyPassword=${ANDROID_KEY_PASSWORD//\\/\\\\}" \
+            > android/key.properties
+
       - uses: ./.github/actions/setup-mobile
 
       - name: Authenticate to Google Cloud
@@ -121,3 +147,7 @@ jobs:
           FIREBASE_TESTERS_GROUP: ${{ vars.FIREBASE_TESTERS_GROUP || 'testers' }}
         run: |
           bun --no-env-file x --no-install varlock run --inject vars -- bundle exec fastlane android firebase
+
+      - name: Remove the Android release key
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
