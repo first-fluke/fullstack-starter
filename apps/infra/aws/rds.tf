@@ -52,8 +52,8 @@ resource "aws_rds_cluster" "main" {
 # standby AND an Aurora reader, but the apps only use the writer endpoint.
 # To offload reads at high traffic:
 #   1. raise the instance count (Aurora supports up to 15 readers)
-#   2. expose aws_rds_cluster.main.reader_endpoint as DATABASE_READ_HOST
-#      in ecs.tf local.backend_environment
+#   2. build a second URL from aws_rds_cluster.main.reader_endpoint next to
+#      local.database_url and pass it to the apps in secrets.tf
 #   3. route read-only queries to it in the application layer
 # For connection pooling at scale, put RDS Proxy in front of both endpoints.
 resource "aws_rds_cluster_instance" "main" {

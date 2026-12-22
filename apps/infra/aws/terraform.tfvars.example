@@ -75,4 +75,5 @@ alarm_email       = ""
 # GITHUB_CLIENT_SECRET = ""
 # FACEBOOK_CLIENT_ID     = ""
 # FACEBOOK_CLIENT_SECRET = ""
-# OPENAI_API_KEY       = ""
+# GOOGLE_AI_API_KEY    = "" # passed to the apps as GEMINI_API_KEY
+# OPENAI_API_KEY       = "" # used when GOOGLE_AI_API_KEY is empty

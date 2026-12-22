@@ -8,3 +8,5 @@ resource "b2_application_key" "main" {
   bucket_id    = b2_bucket.main.bucket_id
   capabilities = ["readFiles", "writeFiles", "listFiles", "deleteFiles"]
 }
+
+data "b2_account_info" "main" {}

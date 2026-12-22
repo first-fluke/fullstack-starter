@@ -34,39 +34,63 @@ resource "azurerm_container_app_environment" "main" {
 locals {
   # Shared backend environment (api + worker + jobs),
   # mirrors aws/ecs.tf local.backend_environment
-  backend_environment = [
-    { name = "ENVIRONMENT", value = var.environment, secret_name = null },
-    { name = "AZURE_LOCATION", value = var.location, secret_name = null },
-    { name = "DATABASE_HOST", value = azurerm_postgresql_flexible_server.main.fqdn, secret_name = null },
-    # Read scaling guide: add when a read replica is enabled (see postgres.tf)
-    # { name = "DATABASE_READ_HOST", value = azurerm_postgresql_flexible_server.replica.fqdn, secret_name = null },
-    { name = "DATABASE_NAME", value = var.db_name, secret_name = null },
-    { name = "DATABASE_USER", value = var.db_user, secret_name = null },
-    { name = "DATABASE_PASSWORD", value = null, secret_name = "database-password" },
-    { name = "REDIS_HOST", value = azurerm_redis_cache.main.hostname, secret_name = null },
-    { name = "REDIS_PORT", value = tostring(azurerm_redis_cache.main.ssl_port), secret_name = null },
-    { name = "REDIS_TLS", value = "true", secret_name = null },
-    { name = "REDIS_PASSWORD", value = null, secret_name = "redis-password" },
-    { name = "STORAGE_ACCOUNT", value = azurerm_storage_account.main.name, secret_name = null },
-    { name = "STORAGE_BUCKET", value = azurerm_storage_container.uploads.name, secret_name = null },
-    { name = "SERVICEBUS_NAMESPACE", value = azurerm_servicebus_namespace.main.name, secret_name = null },
-    { name = "SERVICEBUS_TOPIC", value = azurerm_servicebus_topic.tasks.name, secret_name = null },
-  ]
-
-  # Container Apps secrets shared by api + worker + jobs
-  backend_secrets = {
-    "database-password"     = var.DATABASE_PASSWORD
-    "redis-password"        = azurerm_redis_cache.main.primary_access_key
-    "servicebus-connection" = azurerm_servicebus_namespace_authorization_rule.worker.primary_connection_string
-    "worker-internal-key"   = var.WORKER_INTERNAL_KEY
+  backend_environment = {
+    PROJECT_ENV                = local.project_env
+    AZURE_LOCATION             = var.location
+    REDIS_HOST                 = azurerm_redis_cache.main.hostname
+    REDIS_PORT                 = tostring(azurerm_redis_cache.main.ssl_port)
+    REDIS_TLS                  = "true"
+    STORAGE_BACKEND            = "azure"
+    AZURE_STORAGE_ACCOUNT_NAME = azurerm_storage_account.main.name
+    AZURE_STORAGE_CONTAINER    = azurerm_storage_container.uploads.name
+    # Selects the user-assigned identity for DefaultAzureCredential
+    AZURE_CLIENT_ID      = azurerm_user_assigned_identity.apps.client_id
+    SERVICEBUS_NAMESPACE = azurerm_servicebus_namespace.main.name
+    SERVICEBUS_TOPIC     = azurerm_servicebus_topic.tasks.name
   }
 
-  worker_environment = concat(local.backend_environment, [
-    { name = "WORKER_INTERNAL_KEY", value = null, secret_name = "worker-internal-key" },
-    { name = "OPENAI_API_KEY", value = var.OPENAI_API_KEY, secret_name = null },
-    { name = "ANTHROPIC_API_KEY", value = var.ANTHROPIC_API_KEY, secret_name = null },
-    { name = "GOOGLE_AI_API_KEY", value = var.GOOGLE_AI_API_KEY, secret_name = null },
-  ])
+  api_environment = merge(local.backend_environment, {
+    API_PUBLIC_URL                            = local.api_url
+    CORS_ORIGINS                              = jsonencode([local.web_url])
+    OAUTH_ALLOWED_WEB_ORIGINS                 = jsonencode([local.web_url])
+    WEBAUTHN_RP_ID                            = var.domain != "" ? var.domain : "${local.name_prefix}-web.${azurerm_container_app_environment.main.default_domain}"
+    WEBAUTHN_ORIGINS                          = jsonencode([local.web_url])
+    WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
+    GOOGLE_CLIENT_ID                          = var.GOOGLE_CLIENT_ID
+    GITHUB_CLIENT_ID                          = var.GITHUB_CLIENT_ID
+    FACEBOOK_CLIENT_ID                        = var.FACEBOOK_CLIENT_ID
+    AI_PROVIDER                               = local.ai_provider
+  })
+
+  # Container Apps secrets, keyed by the environment variable that reads them.
+  # The secret itself is named after the variable: DATABASE_URL -> database-url.
+  backend_secrets = {
+    DATABASE_URL   = local.database_url
+    REDIS_PASSWORD = azurerm_redis_cache.main.primary_access_key
+  }
+
+  # Container Apps rejects empty secrets, so optional ones are left out when unset.
+  api_secrets = merge(local.backend_secrets, {
+    JWT_SECRET     = var.JWT_SECRET
+    JWE_SECRET_KEY = var.JWT_SECRET
+    }, {
+    for name, value in {
+      GOOGLE_CLIENT_SECRET   = var.GOOGLE_CLIENT_SECRET
+      GITHUB_CLIENT_SECRET   = var.GITHUB_CLIENT_SECRET
+      FACEBOOK_CLIENT_SECRET = var.FACEBOOK_CLIENT_SECRET
+      GEMINI_API_KEY         = var.GOOGLE_AI_API_KEY
+      OPENAI_API_KEY         = var.OPENAI_API_KEY
+    } : name => value if nonsensitive(value != "")
+  })
+  worker_secrets = merge(local.backend_secrets, {
+    WORKER_INTERNAL_KEY = var.WORKER_INTERNAL_KEY
+    }, {
+    for name, value in {
+      GEMINI_API_KEY    = var.GOOGLE_AI_API_KEY
+      OPENAI_API_KEY    = var.OPENAI_API_KEY
+      ANTHROPIC_API_KEY = var.ANTHROPIC_API_KEY
+    } : name => value if nonsensitive(value != "")
+  })
 }
 
 # API
@@ -88,14 +112,9 @@ resource "azurerm_container_app" "api" {
   }
 
   dynamic "secret" {
-    for_each = merge(local.backend_secrets, {
-      "jwt-secret"             = var.JWT_SECRET
-      "google-client-secret"   = var.GOOGLE_CLIENT_SECRET
-      "github-client-secret"   = var.GITHUB_CLIENT_SECRET
-      "facebook-client-secret" = var.FACEBOOK_CLIENT_SECRET
-    })
+    for_each = local.api_secrets
     content {
-      name  = secret.key
+      name  = lower(replace(secret.key, "_", "-"))
       value = secret.value
     }
   }
@@ -128,27 +147,18 @@ resource "azurerm_container_app" "api" {
       memory = var.api_memory
 
       dynamic "env" {
-        for_each = concat(local.backend_environment, [
-          { name = "JWT_SECRET", value = null, secret_name = "jwt-secret" },
-          { name = "JWE_SECRET_KEY", value = null, secret_name = "jwt-secret" },
-          { name = "API_URL", value = local.api_url, secret_name = null },
-          { name = "API_PUBLIC_URL", value = local.api_url, secret_name = null },
-          { name = "CORS_ORIGINS", value = jsonencode([local.web_url]), secret_name = null },
-          { name = "OAUTH_ALLOWED_WEB_ORIGINS", value = jsonencode([local.web_url]), secret_name = null },
-          { name = "WEBAUTHN_RP_ID", value = var.domain != "" ? var.domain : "${local.name_prefix}-web.${azurerm_container_app_environment.main.default_domain}", secret_name = null },
-          { name = "WEBAUTHN_ORIGINS", value = jsonencode([local.web_url]), secret_name = null },
-          { name = "WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS", value = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS), secret_name = null },
-          { name = "GOOGLE_CLIENT_ID", value = var.GOOGLE_CLIENT_ID, secret_name = null },
-          { name = "GOOGLE_CLIENT_SECRET", value = null, secret_name = "google-client-secret" },
-          { name = "GITHUB_CLIENT_ID", value = var.GITHUB_CLIENT_ID, secret_name = null },
-          { name = "GITHUB_CLIENT_SECRET", value = null, secret_name = "github-client-secret" },
-          { name = "FACEBOOK_CLIENT_ID", value = var.FACEBOOK_CLIENT_ID, secret_name = null },
-          { name = "FACEBOOK_CLIENT_SECRET", value = null, secret_name = "facebook-client-secret" },
-        ])
+        for_each = local.api_environment
         content {
-          name        = env.value.name
-          value       = env.value.value
-          secret_name = env.value.secret_name
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = keys(local.api_secrets)
+        content {
+          name        = env.value
+          secret_name = lower(replace(env.value, "_", "-"))
         }
       }
 
@@ -220,17 +230,15 @@ resource "azurerm_container_app" "web" {
       memory = var.web_memory
 
       dynamic "env" {
-        for_each = [
-          { name = "ENVIRONMENT", value = var.environment, secret_name = null },
-          { name = "NEXT_PUBLIC_API_URL", value = local.api_url, secret_name = null },
-          { name = "MOBILE_ANDROID_PACKAGE_NAME", value = var.MOBILE_ANDROID_PACKAGE_NAME, secret_name = null },
-          { name = "MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS", value = join(",", var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS), secret_name = null },
-          { name = "MOBILE_APPLE_APP_IDS", value = join(",", var.MOBILE_APPLE_APP_IDS), secret_name = null },
-        ]
+        for_each = {
+          NEXT_PUBLIC_API_URL                     = local.api_url
+          MOBILE_ANDROID_PACKAGE_NAME             = var.MOBILE_ANDROID_PACKAGE_NAME
+          MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS = join(",", var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
+          MOBILE_APPLE_APP_IDS                    = join(",", var.MOBILE_APPLE_APP_IDS)
+        }
         content {
-          name        = env.value.name
-          value       = env.value.value
-          secret_name = env.value.secret_name
+          name  = env.key
+          value = env.value
         }
       }
     }
@@ -262,11 +270,16 @@ resource "azurerm_container_app" "worker" {
   }
 
   dynamic "secret" {
-    for_each = local.backend_secrets
+    for_each = local.worker_secrets
     content {
-      name  = secret.key
+      name  = lower(replace(secret.key, "_", "-"))
       value = secret.value
     }
+  }
+
+  secret {
+    name  = "servicebus-connection"
+    value = azurerm_servicebus_namespace_authorization_rule.worker.primary_connection_string
   }
 
   template {
@@ -299,11 +312,18 @@ resource "azurerm_container_app" "worker" {
       memory = var.worker_memory
 
       dynamic "env" {
-        for_each = local.worker_environment
+        for_each = local.backend_environment
         content {
-          name        = env.value.name
-          value       = env.value.value
-          secret_name = env.value.secret_name
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = keys(local.worker_secrets)
+        content {
+          name        = env.value
+          secret_name = lower(replace(env.value, "_", "-"))
         }
       }
     }

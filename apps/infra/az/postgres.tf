@@ -63,8 +63,8 @@ resource "azurerm_postgresql_flexible_server_configuration" "shared_preload_libr
 #          source_server_id = azurerm_postgresql_flexible_server.main.id
 #          ...
 #        }
-#   2. expose azurerm_postgresql_flexible_server.replica.fqdn as
-#      DATABASE_READ_HOST in containerapps.tf local.backend_environment
+#   2. build a second URL from azurerm_postgresql_flexible_server.replica.fqdn
+#      next to local.database_url and add it to local.backend_secrets
 #   3. route read-only queries to it in the application layer
 # For connection pooling at scale, enable the built-in PgBouncer
 # (azurerm_postgresql_flexible_server_configuration "pgbouncer.enabled").

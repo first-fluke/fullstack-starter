@@ -1,9 +1,3 @@
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const _dirname = dirname(fileURLToPath(import.meta.url));
-void _dirname; // unused here but mirrors project convention
-
 const SUPABASE_API_BASE = "https://api.supabase.com/v1";
 const MAX_ATTEMPTS = 3;
 const BASE_DELAY_MS = 2000;
@@ -83,8 +77,11 @@ async function main(): Promise<void> {
   process.stdout.write(JSON.stringify(keys, null, 2) + "\n");
 }
 
-main().catch((err: unknown) => {
-  const message = err instanceof Error ? err.message : String(err);
-  console.error("Unexpected error:", message);
-  process.exit(1);
-});
+// env-sync.ts imports getSupabaseKeys, so the CLI only runs when started directly.
+if (import.meta.main) {
+  main().catch((err: unknown) => {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Unexpected error:", message);
+    process.exit(1);
+  });
+}

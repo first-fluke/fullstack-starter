@@ -2,4 +2,5 @@ project_prefix       = "freemium"
 github_repo          = "first-fluke/fullstack-starter"
 supabase_org_id      = ""
 supabase_db_password = ""
+jwe_secret_key       = "" # openssl rand -base64 32
 supabase_region      = "ap-northeast-2"

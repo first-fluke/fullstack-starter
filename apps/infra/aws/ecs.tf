@@ -36,19 +36,36 @@ resource "aws_cloudwatch_log_group" "worker" {
 locals {
   # Shared backend environment (api + worker), mirrors GCP compute.tf env wiring
   backend_environment = [
-    { name = "ENVIRONMENT", value = var.environment },
+    { name = "PROJECT_ENV", value = local.project_env },
     { name = "AWS_REGION", value = var.aws_region },
-    { name = "DATABASE_HOST", value = aws_rds_cluster.main.endpoint },
-    # Read scaling guide: add when read replicas are enabled (see rds.tf)
-    # { name = "DATABASE_READ_HOST", value = aws_rds_cluster.main.reader_endpoint },
-    { name = "DATABASE_NAME", value = var.db_name },
-    { name = "DATABASE_USER", value = var.db_user },
     { name = "REDIS_HOST", value = aws_elasticache_replication_group.main.primary_endpoint_address },
     { name = "REDIS_PORT", value = "6379" },
     { name = "REDIS_TLS", value = "true" },
     { name = "STORAGE_BUCKET", value = aws_s3_bucket.uploads.bucket },
     { name = "SNS_TOPIC_ARN", value = aws_sns_topic.tasks.arn },
-    { name = "DATABASE_PASSWORD", value = var.DATABASE_PASSWORD },
+  ]
+
+  api_environment = concat(local.backend_environment, [
+    { name = "API_PUBLIC_URL", value = local.api_url },
+    { name = "CORS_ORIGINS", value = jsonencode([local.web_url]) },
+    { name = "OAUTH_ALLOWED_WEB_ORIGINS", value = jsonencode([local.web_url]) },
+    { name = "WEBAUTHN_RP_ID", value = var.domain != "" ? var.domain : aws_lb.main.dns_name },
+    { name = "WEBAUTHN_ORIGINS", value = jsonencode([local.web_url]) },
+    { name = "WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS", value = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS) },
+    { name = "GOOGLE_CLIENT_ID", value = var.GOOGLE_CLIENT_ID },
+    { name = "GITHUB_CLIENT_ID", value = var.GITHUB_CLIENT_ID },
+    { name = "FACEBOOK_CLIENT_ID", value = var.FACEBOOK_CLIENT_ID },
+    { name = "AI_PROVIDER", value = local.ai_provider },
+  ])
+
+  # Read from Secrets Manager (secrets.tf) when a task starts
+  api_secrets = [
+    for name in ["DATABASE_URL", "JWT_SECRET", "JWE_SECRET_KEY", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_SECRET", "FACEBOOK_CLIENT_SECRET", "GEMINI_API_KEY", "OPENAI_API_KEY"] :
+    { name = name, valueFrom = "${aws_secretsmanager_secret_version.app.secret_arn}:${name}::" }
+  ]
+  worker_secrets = [
+    for name in ["DATABASE_URL", "WORKER_INTERNAL_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"] :
+    { name = name, valueFrom = "${aws_secretsmanager_secret_version.app.secret_arn}:${name}::" }
   ]
 }
 
@@ -71,23 +88,8 @@ resource "aws_ecs_task_definition" "api" {
       protocol      = "tcp"
     }]
 
-    environment = concat(local.backend_environment, [
-      { name = "JWT_SECRET", value = var.JWT_SECRET },
-      { name = "JWE_SECRET_KEY", value = var.JWT_SECRET },
-      { name = "API_URL", value = local.api_url },
-      { name = "API_PUBLIC_URL", value = local.api_url },
-      { name = "CORS_ORIGINS", value = jsonencode([local.web_url]) },
-      { name = "OAUTH_ALLOWED_WEB_ORIGINS", value = jsonencode([local.web_url]) },
-      { name = "WEBAUTHN_RP_ID", value = var.domain != "" ? var.domain : aws_lb.main.dns_name },
-      { name = "WEBAUTHN_ORIGINS", value = jsonencode([local.web_url]) },
-      { name = "WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS", value = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS) },
-      { name = "GOOGLE_CLIENT_ID", value = var.GOOGLE_CLIENT_ID },
-      { name = "GOOGLE_CLIENT_SECRET", value = var.GOOGLE_CLIENT_SECRET },
-      { name = "GITHUB_CLIENT_ID", value = var.GITHUB_CLIENT_ID },
-      { name = "GITHUB_CLIENT_SECRET", value = var.GITHUB_CLIENT_SECRET },
-      { name = "FACEBOOK_CLIENT_ID", value = var.FACEBOOK_CLIENT_ID },
-      { name = "FACEBOOK_CLIENT_SECRET", value = var.FACEBOOK_CLIENT_SECRET },
-    ])
+    environment = local.api_environment
+    secrets     = local.api_secrets
 
     logConfiguration = {
       logDriver = "awslogs"
@@ -130,7 +132,6 @@ resource "aws_ecs_task_definition" "web" {
     }]
 
     environment = [
-      { name = "ENVIRONMENT", value = var.environment },
       { name = "NEXT_PUBLIC_API_URL", value = local.api_url },
       { name = "MOBILE_ANDROID_PACKAGE_NAME", value = var.MOBILE_ANDROID_PACKAGE_NAME },
       { name = "MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS", value = join(",", var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS) },
@@ -165,10 +166,6 @@ resource "aws_ecs_task_definition" "worker" {
     stopTimeout = 120
 
     environment = concat(local.backend_environment, [
-      { name = "WORKER_INTERNAL_KEY", value = var.WORKER_INTERNAL_KEY },
-      { name = "OPENAI_API_KEY", value = var.OPENAI_API_KEY },
-      { name = "ANTHROPIC_API_KEY", value = var.ANTHROPIC_API_KEY },
-      { name = "GOOGLE_AI_API_KEY", value = var.GOOGLE_AI_API_KEY },
       {
         name = "SQS_QUEUE_URLS"
         value = jsonencode({
@@ -176,6 +173,7 @@ resource "aws_ecs_task_definition" "worker" {
         })
       },
     ])
+    secrets = local.worker_secrets
 
     logConfiguration = {
       logDriver = "awslogs"

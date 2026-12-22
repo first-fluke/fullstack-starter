@@ -54,7 +54,7 @@ mise //apps/infra:az:apply:prod
 
 ## Secrets
 
-All sensitive variables (`DATABASE_PASSWORD`, `JWT_SECRET`, `WORKER_INTERNAL_KEY`, OAuth keys, AI API keys) are injected as `TF_VAR_*` environment variables via `infisical run`, same as the GCP and AWS setups — Infisical is the single source of truth. The DB password is set as the Flexible Server admin password and wired into the apps as a Container Apps secret reference (never a plain env var).
+All sensitive variables (`DATABASE_PASSWORD`, `JWT_SECRET`, `WORKER_INTERNAL_KEY`, OAuth keys, AI API keys) are injected as `TF_VAR_*` environment variables via `infisical run`, same as the GCP and AWS setups — Infisical is the single source of truth. The DB password is set as the Flexible Server admin password. The apps read every secret, including `DATABASE_URL`, through a Container Apps secret reference (never a plain env var). Optional keys that are empty are left out, because Container Apps rejects empty secrets. `GOOGLE_AI_API_KEY` reaches the apps as `GEMINI_API_KEY`; the API uses OpenAI when only `OPENAI_API_KEY` is set.
 
 ## CI/CD (GitHub Actions OIDC)
 
@@ -64,6 +64,8 @@ Feed the `github_actions_client_id`, `tenant_id`, and `subscription_id` outputs 
 
 ## Notes
 
+- `environment` names the resources. The apps get `PROJECT_ENV=prod` for `prod` and `PROJECT_ENV=staging` for everything else, never `local`.
+- The API is configured for Blob Storage (`STORAGE_BACKEND=azure`) with the shared managed identity. The API image does not contain the Azure SDK: add `--extra storage-azure` to the `uv sync` line in `apps/api/Dockerfile` before you use the storage provider.
 - Scheduled jobs belong in the `schedules` variable (Container Apps Jobs with cron triggers running the worker image with `TASK_PAYLOAD`), not in in-worker cron loops — with N worker replicas an in-process cron fires N times, while a job runs exactly once per tick. Job names are capped at 32 characters.
 - Container apps ignore `template.container.image` drift so CI/CD deployments (`az containerapp update --image ...`) are not reverted by Terraform.
 - WAF: the rate-limit custom rule (~1000 req/min per client IP) works on `Standard_AzureFrontDoor`; managed rule sets (`Microsoft_DefaultRuleSet`, Bot Manager — the XSS/SQLi equivalents) require the Premium SKU. See `waf.tf` for the upgrade snippet.
