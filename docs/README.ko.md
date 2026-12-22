@@ -161,6 +161,8 @@ mise trust
 mise install
 ```
 
+`mise install`은 `hk.pkl`의 Git 훅도 설치합니다. 기존 클론에서는 다시 실행하면 훅이 복구됩니다. 2.54보다 낮은 Git은 `core.hooksPath`가 설정되어 있으면 이 훅을 건너뛰므로 설정을 해제하세요.
+
 ### 2. 의존성 설치
 
 ```bash

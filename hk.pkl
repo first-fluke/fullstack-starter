@@ -8,6 +8,9 @@ hooks {
   ["pre-commit"] {
     fix = false
     steps {
+      ["secrets"] {
+        check = "bun run env:scan"
+      }
       ["api"] {
         glob = "apps/api/**"
         check = "mise //apps/api:lint"
