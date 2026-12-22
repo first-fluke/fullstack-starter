@@ -121,7 +121,7 @@ resource "aws_lb_listener_rule" "api_http" {
 
   condition {
     path_pattern {
-      values = ["/api/v1/*", "/health", "/docs", "/openapi.json"]
+      values = local.api_paths
     }
   }
 }

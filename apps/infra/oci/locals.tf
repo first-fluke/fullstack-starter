@@ -26,6 +26,19 @@ locals {
 
   api_url = var.domain != "" ? "https://${var.api_subdomain}.${var.domain}" : "http://${local.lb_public_ip}"
   web_url = var.domain != "" ? "https://${var.domain}" : "http://${local.lb_public_ip}"
+
+  # The apps accept local, staging or prod. A deployed dev stack runs as staging
+  # so that it never falls back to the local defaults.
+  project_env = var.environment == "prod" ? "prod" : "staging"
+
+  # urlencode() writes a space as "+", which is not decoded in the userinfo part.
+  database_url = "postgresql+asyncpg://${var.db_user}:${replace(urlencode(var.DATABASE_PASSWORD), "+", "%20")}@${oci_psql_db_system.main.network_details[0].primary_db_endpoint_private_ip}:5432/${var.db_name}?ssl=require"
+
+  # Gemini is the app default. Use OpenAI when only its key is set.
+  ai_provider = nonsensitive(var.GOOGLE_AI_API_KEY == "" && var.OPENAI_API_KEY != "") ? "openai" : "gemini"
+
+  # Path prefixes served by the API when it shares one host with the web app.
+  api_path_prefixes = ["/api/", "/health", "/docs"]
 }
 
 data "oci_objectstorage_namespace" "main" {

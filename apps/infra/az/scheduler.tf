@@ -42,9 +42,9 @@ resource "azurerm_container_app_job" "scheduled" {
   }
 
   dynamic "secret" {
-    for_each = local.backend_secrets
+    for_each = local.worker_secrets
     content {
-      name  = secret.key
+      name  = lower(replace(secret.key, "_", "-"))
       value = secret.value
     }
   }
@@ -57,13 +57,18 @@ resource "azurerm_container_app_job" "scheduled" {
       memory = var.worker_memory
 
       dynamic "env" {
-        for_each = concat(local.worker_environment, [
-          { name = "TASK_PAYLOAD", value = each.value.payload, secret_name = null },
-        ])
+        for_each = merge(local.backend_environment, { TASK_PAYLOAD = each.value.payload })
         content {
-          name        = env.value.name
-          value       = env.value.value
-          secret_name = env.value.secret_name
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = keys(local.worker_secrets)
+        content {
+          name        = env.value
+          secret_name = lower(replace(env.value, "_", "-"))
         }
       }
     }

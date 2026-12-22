@@ -51,14 +51,14 @@ resource "oci_psql_db_system" "main" {
 # To offload reads at high traffic:
 #   1. raise db_instance_count (the service fans reads across replica nodes)
 #   2. keep network_details.is_reader_endpoint_enabled = true (done above)
-#      and expose the reader endpoint as DATABASE_READ_HOST in
-#      container_instances.tf local.backend_environment
+#      and build a second URL for the reader endpoint next to
+#      local.database_url, passed in local.backend_environment
 #   3. route read-only queries to it in the application layer
 # The service has a built-in connection pooler (pgBouncer-style) you can
 # enable per DB system from the console/API when connection counts grow.
 
 # The default database is named after the admin user; create the app database
-# explicitly so DATABASE_NAME matches the other stacks.
+# explicitly so DATABASE_URL matches the other stacks.
 # NOTE: oci_psql_db_system has no "database name" argument — run once after
 # provisioning (or let migrations handle it):
 #   CREATE DATABASE app OWNER app;

@@ -8,20 +8,19 @@
 locals {
   availability_domain = data.oci_identity_availability_domains.main.availability_domains[0].name
 
-  # Shared backend environment (api + worker), mirrors aws/ecs.tf
-  # backend_environment (OCI env vars are a map, not a name/value list)
+  # Shared backend environment (api + worker), mirrors aws/ecs.tf.
+  # Container Instances cannot read OCI Vault into the environment (Vault is only
+  # supported for image pull secrets), so secrets are plain variables here. Anyone
+  # who can read the container instance can read them (see README Secrets).
   backend_environment = {
-    ENVIRONMENT   = var.environment
-    OCI_REGION    = var.region
-    DATABASE_HOST = oci_psql_db_system.main.network_details[0].primary_db_endpoint_private_ip
-    # Read scaling guide: add when read replicas are enabled (see postgres.tf)
-    # DATABASE_READ_HOST = <reader endpoint>
-    DATABASE_NAME     = var.db_name
-    DATABASE_USER     = var.db_user
-    DATABASE_PASSWORD = var.DATABASE_PASSWORD
+    PROJECT_ENV       = local.project_env
+    OCI_REGION        = var.region
+    DATABASE_URL      = local.database_url
     REDIS_HOST        = oci_redis_redis_cluster.main.primary_fqdn
     REDIS_PORT        = "6379"
     REDIS_TLS         = "true"
+    GEMINI_API_KEY    = var.GOOGLE_AI_API_KEY
+    OPENAI_API_KEY    = var.OPENAI_API_KEY
     STORAGE_BUCKET    = oci_objectstorage_bucket.uploads.name
     STORAGE_NAMESPACE = local.namespace
     QUEUE_IDS = jsonencode({
@@ -29,6 +28,29 @@ locals {
     })
     QUEUE_MESSAGES_ENDPOINT = oci_queue_queue.main["default"].messages_endpoint
   }
+
+  api_environment = merge(local.backend_environment, {
+    JWT_SECRET                                = var.JWT_SECRET
+    JWE_SECRET_KEY                            = var.JWT_SECRET
+    API_PUBLIC_URL                            = local.api_url
+    CORS_ORIGINS                              = jsonencode([local.web_url])
+    OAUTH_ALLOWED_WEB_ORIGINS                 = jsonencode([local.web_url])
+    WEBAUTHN_RP_ID                            = var.domain != "" ? var.domain : local.lb_public_ip
+    WEBAUTHN_ORIGINS                          = jsonencode([local.web_url])
+    WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
+    GOOGLE_CLIENT_ID                          = var.GOOGLE_CLIENT_ID
+    GOOGLE_CLIENT_SECRET                      = var.GOOGLE_CLIENT_SECRET
+    GITHUB_CLIENT_ID                          = var.GITHUB_CLIENT_ID
+    GITHUB_CLIENT_SECRET                      = var.GITHUB_CLIENT_SECRET
+    FACEBOOK_CLIENT_ID                        = var.FACEBOOK_CLIENT_ID
+    FACEBOOK_CLIENT_SECRET                    = var.FACEBOOK_CLIENT_SECRET
+    AI_PROVIDER                               = local.ai_provider
+  })
+
+  worker_environment = merge(local.backend_environment, {
+    WORKER_INTERNAL_KEY = var.WORKER_INTERNAL_KEY
+    ANTHROPIC_API_KEY   = var.ANTHROPIC_API_KEY
+  })
 }
 
 # API
@@ -52,23 +74,7 @@ resource "oci_container_instances_container_instance" "api" {
     display_name = "api"
     image_url    = local.api_image
 
-    environment_variables = merge(local.backend_environment, {
-      JWT_SECRET                                = var.JWT_SECRET
-      JWE_SECRET_KEY                            = var.JWT_SECRET
-      API_URL                                   = local.api_url
-      API_PUBLIC_URL                            = local.api_url
-      CORS_ORIGINS                              = jsonencode([local.web_url])
-      OAUTH_ALLOWED_WEB_ORIGINS                 = jsonencode([local.web_url])
-      WEBAUTHN_RP_ID                            = var.domain != "" ? var.domain : local.lb_public_ip
-      WEBAUTHN_ORIGINS                          = jsonencode([local.web_url])
-      WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
-      GOOGLE_CLIENT_ID                          = var.GOOGLE_CLIENT_ID
-      GOOGLE_CLIENT_SECRET                      = var.GOOGLE_CLIENT_SECRET
-      GITHUB_CLIENT_ID                          = var.GITHUB_CLIENT_ID
-      GITHUB_CLIENT_SECRET                      = var.GITHUB_CLIENT_SECRET
-      FACEBOOK_CLIENT_ID                        = var.FACEBOOK_CLIENT_ID
-      FACEBOOK_CLIENT_SECRET                    = var.FACEBOOK_CLIENT_SECRET
-    })
+    environment_variables = local.api_environment
 
     health_checks {
       health_check_type        = "HTTP"
@@ -113,7 +119,6 @@ resource "oci_container_instances_container_instance" "web" {
     image_url    = local.web_image
 
     environment_variables = {
-      ENVIRONMENT                             = var.environment
       NEXT_PUBLIC_API_URL                     = local.api_url
       MOBILE_ANDROID_PACKAGE_NAME             = var.MOBILE_ANDROID_PACKAGE_NAME
       MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS = join(",", var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
@@ -162,12 +167,7 @@ resource "oci_container_instances_container_instance" "worker" {
     display_name = "worker"
     image_url    = local.worker_image
 
-    environment_variables = merge(local.backend_environment, {
-      WORKER_INTERNAL_KEY = var.WORKER_INTERNAL_KEY
-      OPENAI_API_KEY      = var.OPENAI_API_KEY
-      ANTHROPIC_API_KEY   = var.ANTHROPIC_API_KEY
-      GOOGLE_AI_API_KEY   = var.GOOGLE_AI_API_KEY
-    })
+    environment_variables = local.worker_environment
   }
 
   vnics {

@@ -98,7 +98,7 @@ resource "oci_load_balancer_load_balancer_routing_policy" "http" {
 
   rules {
     name      = "api_paths"
-    condition = "any(http.request.url.path sw '/api/v1', http.request.url.path eq '/health', http.request.url.path eq '/docs', http.request.url.path eq '/openapi.json')"
+    condition = "any(${join(", ", [for prefix in local.api_path_prefixes : "http.request.url.path sw '${prefix}'"])})"
 
     actions {
       name             = "FORWARD_TO_BACKENDSET"

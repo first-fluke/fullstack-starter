@@ -56,7 +56,9 @@ mise //apps/infra:oci:apply:prod
 
 ## Secrets
 
-All sensitive variables (`DATABASE_PASSWORD`, `JWT_SECRET`, `WORKER_INTERNAL_KEY`, OAuth keys, AI API keys) are injected as `TF_VAR_*` environment variables via `infisical run`, same as the GCP/AWS/Azure setups — Infisical is the single source of truth. The DB password is set as the PostgreSQL admin password and wired into the container instance environments.
+All sensitive variables (`DATABASE_PASSWORD`, `JWT_SECRET`, `WORKER_INTERNAL_KEY`, OAuth keys, AI API keys) are injected as `TF_VAR_*` environment variables via `infisical run`, same as the GCP/AWS/Azure setups — Infisical is the single source of truth. The DB password is set as the PostgreSQL admin password. `GOOGLE_AI_API_KEY` reaches the apps as `GEMINI_API_KEY`; the API uses OpenAI when only `OPENAI_API_KEY` is set.
+
+Container Instances have no way to read OCI Vault into an environment variable (Vault is only supported for image pull secrets), so the apps get their secrets as plain environment variables. Anyone allowed to read the container instances can see them: limit `read compute-container-instances` in the stack compartment accordingly.
 
 ## CI/CD (GitHub Actions OIDC)
 
@@ -72,10 +74,12 @@ If `identity_domain_ocid` is empty no CI identity is provisioned — fall back t
 
 <!-- oma-docs:ignore-start -->
 - With `domain` + `certificate_ocid`: HTTPS listener forwards to Web by default; a routing policy sends `api.<domain>` to API; the HTTP listener 301-redirects to HTTPS via a rule set.
-- Without a certificate: a single HTTP listener forwards to Web, with `/api/v1*`, `/health`, `/docs`, `/openapi.json` routed to API by a routing policy.
+- Without a certificate: a single HTTP listener forwards to Web, with paths that start with `/api/`, `/health` or `/docs` routed to API by a routing policy. The web app's own `/api/health` is only reachable for the backend health check, which goes to the container directly.
 <!-- oma-docs:ignore-end -->
 
 ## Notes
+
+`environment` names the resources. The apps get `PROJECT_ENV=prod` for `prod` and `PROJECT_ENV=staging` for everything else, never `local`.
 
 Honest gaps versus the other stacks, found while verifying against 2026 docs:
 
