@@ -18,7 +18,7 @@ The [root schema](../.env.schema) defines `PROJECT_ENV` (`local`, `staging`, or 
 
 Next.js and its container provide `NODE_ENV`, `NEXT_RUNTIME`, `PORT`, and `HOSTNAME`. Varlock replaces the old `SKIP_ENV_VALIDATION` bypass. Docker’s `PYTHONUNBUFFERED` and `PYTHONDONTWRITEBYTECODE` remain image settings. The i18n and design-token packages have no application environment variables.
 
-Some Terraform stacks also pass platform metadata and inputs to containers, including `STORAGE_BUCKET`, `SNS_TOPIC_ARN`, `SQS_QUEUE_URLS`, `QUEUE_IDS`, `SERVICEBUS_NAMESPACE`, `SERVICEBUS_TOPIC`, `TASK_PAYLOAD`, and the cloud region. The deployment definitions still own those inputs. The API reads `PROJECT_ENV` and `DATABASE_URL` for its application settings.
+Some Terraform stacks also pass platform metadata and inputs to containers, including `SNS_TOPIC_ARN`, `SQS_QUEUE_URLS`, `QUEUE_IDS`, `SERVICEBUS_NAMESPACE`, `SERVICEBUS_TOPIC`, `TASK_PAYLOAD`, and the cloud region. The deployment definitions still own those inputs. The API reads `PROJECT_ENV` and `DATABASE_URL` for its application settings.
 
 ## Entry points and checks
 
