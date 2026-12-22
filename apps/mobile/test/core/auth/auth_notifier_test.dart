@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_web_auth_2_platform_interface/flutter_web_auth_2_platform_interface.dart';
@@ -6,7 +5,11 @@ import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/core/auth/providers.dart';
 import 'package:mobile/core/auth/token_storage.dart';
 import 'package:mobile/core/network/api/authentication/authentication_client.dart';
+import 'package:mobile/core/network/api/authentication/models/passkey_authentication_options_request.dart';
+import 'package:mobile/core/network/api/authentication/models/passkey_authentication_verify_request.dart';
+import 'package:mobile/core/network/api/authentication/models/passkey_registration_verify_request.dart';
 import 'package:mobile/core/network/api/authentication/models/refresh_token_request.dart';
+import 'package:mobile/core/network/api/authentication/models/token_response.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:passkeys/authenticator.dart';
 import 'package:passkeys/types.dart';
@@ -18,8 +21,6 @@ import 'package:passkeys/types.dart';
 class _MockTokenStorage extends Mock implements TokenStorage;
 
 class _MockAuthenticationClient extends Mock implements AuthenticationClient;
-
-class _MockDio extends Mock implements Dio;
 
 class _MockPasskeyAuthenticator extends Mock implements PasskeyAuthenticator;
 
@@ -37,45 +38,33 @@ class _RefusingWebAuth extends FlutterWebAuth2Platform {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/// Builds a [ProviderContainer] with the token storage and auth service
-/// overridden by mocks, and returns both the container and the mocks.
+/// Builds a [ProviderContainer] with the token storage, auth service and
+/// passkey authenticator overridden by mocks.
 ({
   ProviderContainer container,
   _MockTokenStorage storage,
   _MockAuthenticationClient authService,
+  _MockPasskeyAuthenticator passkeys,
 })
 _buildContainer() {
   final storage = _MockTokenStorage();
   final authService = _MockAuthenticationClient();
+  final passkeys = _MockPasskeyAuthenticator();
 
   final container = ProviderContainer(
     overrides: [
       tokenStorageProvider.overrideWithValue(storage),
       authServiceProvider.overrideWithValue(authService),
-    ],
-  );
-
-  return (container: container, storage: storage, authService: authService);
-}
-
-({
-  ProviderContainer container,
-  _MockTokenStorage storage,
-  _MockDio dio,
-  _MockPasskeyAuthenticator passkeys,
-})
-_buildPasskeyContainer() {
-  final storage = _MockTokenStorage();
-  final dio = _MockDio();
-  final passkeys = _MockPasskeyAuthenticator();
-  final container = ProviderContainer(
-    overrides: [
-      tokenStorageProvider.overrideWithValue(storage),
-      authenticatedDioProvider.overrideWithValue(dio),
       passkeyAuthenticatorProvider.overrideWithValue(passkeys),
     ],
   );
-  return (container: container, storage: storage, dio: dio, passkeys: passkeys);
+
+  return (
+    container: container,
+    storage: storage,
+    authService: authService,
+    passkeys: passkeys,
+  );
 }
 
 Map<String, Object?> _registrationOptions() => {
@@ -119,6 +108,13 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const RefreshTokenRequest(refreshToken: 'fallback'));
     registerFallbackValue(
+      const PasskeyRegistrationVerifyRequest(ceremonyId: '', credential: {}),
+    );
+    registerFallbackValue(const PasskeyAuthenticationOptionsRequest(email: ''));
+    registerFallbackValue(
+      const PasskeyAuthenticationVerifyRequest(ceremonyId: '', credential: {}),
+    );
+    registerFallbackValue(
       RegisterRequestType.fromJson(
         _registrationOptions()['public_key']! as Map<String, dynamic>,
       ),
@@ -135,7 +131,8 @@ void main() {
       test(
         'restores Authenticated state when tokens exist in storage',
         () async {
-          final (:container, :storage, authService: _) = _buildContainer();
+          final (:container, :storage, authService: _, passkeys: _) =
+              _buildContainer();
           addTearDown(container.dispose);
 
           when(storage.getAccessToken).thenAnswer((_) async => 'at');
@@ -151,7 +148,8 @@ void main() {
       );
 
       test('resolves to Unauthenticated when no tokens are stored', () async {
-        final (:container, :storage, authService: _) = _buildContainer();
+        final (:container, :storage, authService: _, passkeys: _) =
+            _buildContainer();
         addTearDown(container.dispose);
 
         when(storage.getAccessToken).thenAnswer((_) async => null);
@@ -165,7 +163,8 @@ void main() {
 
     group('login', () {
       test('saves tokens and transitions to Authenticated', () async {
-        final (:container, :storage, authService: _) = _buildContainer();
+        final (:container, :storage, authService: _, passkeys: _) =
+            _buildContainer();
         addTearDown(container.dispose);
 
         // Initial state: unauthenticated.
@@ -193,7 +192,8 @@ void main() {
 
     group('logout', () {
       test('clears tokens and transitions to Unauthenticated', () async {
-        final (:container, :storage, :authService) = _buildContainer();
+        final (:container, :storage, :authService, passkeys: _) =
+            _buildContainer();
         addTearDown(container.dispose);
 
         // Initial state: authenticated.
@@ -214,7 +214,8 @@ void main() {
       });
 
       test('clears tokens even when server logout call throws', () async {
-        final (:container, :storage, :authService) = _buildContainer();
+        final (:container, :storage, :authService, passkeys: _) =
+            _buildContainer();
         addTearDown(container.dispose);
 
         when(storage.getAccessToken).thenAnswer((_) async => 'at');
@@ -235,7 +236,8 @@ void main() {
 
     group('OAuth', () {
       test('a refused sign-in ends in an error instead of loading', () async {
-        final (:container, :storage, authService: _) = _buildContainer();
+        final (:container, :storage, authService: _, passkeys: _) =
+            _buildContainer();
         addTearDown(container.dispose);
         FlutterWebAuth2Platform.instance = _RefusingWebAuth();
 
@@ -260,22 +262,14 @@ void main() {
       test(
         'registers a native passkey for the authenticated account',
         () async {
-          final (:container, :storage, :dio, :passkeys) =
-              _buildPasskeyContainer();
+          final (:container, :storage, :authService, :passkeys) =
+              _buildContainer();
           addTearDown(container.dispose);
 
           when(storage.getAccessToken).thenAnswer((_) async => 'at');
           when(storage.getRefreshToken).thenAnswer((_) async => 'rt');
-          when(
-            () => dio.post<Map<String, Object?>>(
-              '/api/auth/passkeys/register/options',
-            ),
-          ).thenAnswer(
-            (_) async => Response(
-              requestOptions: RequestOptions(),
-              data: _registrationOptions(),
-            ),
-          );
+          when(authService.passkeyRegistrationOptions)
+              .thenAnswer((_) async => _registrationOptions());
           when(() => passkeys.register(any())).thenAnswer(
             (_) async => const RegisterResponseType(
               id: 'credential-id',
@@ -286,31 +280,30 @@ void main() {
             ),
           );
           when(
-            () => dio.post<void>(
-              '/api/auth/passkeys/register/verify',
-              data: any(named: 'data'),
-            ),
-          ).thenAnswer(
-            (_) async => Response<void>(requestOptions: RequestOptions()),
-          );
+            () =>
+                authService.passkeyRegistrationVerify(body: any(named: 'body')),
+          ).thenAnswer((_) async {});
 
           await container.read(authStateProvider.future);
           await container.read(authStateProvider.notifier).registerPasskey();
 
           verify(() => passkeys.register(any())).called(1);
-          verify(
-            () => dio.post<void>(
-              '/api/auth/passkeys/register/verify',
-              data: any(named: 'data'),
-            ),
-          ).called(1);
+          final body =
+              verify(
+                    () => authService.passkeyRegistrationVerify(
+                      body: captureAny(named: 'body'),
+                    ),
+                  ).captured.single
+                  as PasskeyRegistrationVerifyRequest;
+          expect(body.ceremonyId, _registrationOptions()['ceremony_id']);
+          expect(body.credential['id'], 'credential-id');
           expect(container.read(authStateProvider).value, isA<Authenticated>());
         },
       );
 
       test('authenticates with a native passkey and stores tokens', () async {
-        final (:container, :storage, :dio, :passkeys) =
-            _buildPasskeyContainer();
+        final (:container, :storage, :authService, :passkeys) =
+            _buildContainer();
         addTearDown(container.dispose);
 
         when(storage.getAccessToken).thenAnswer((_) async => null);
@@ -318,16 +311,10 @@ void main() {
         when(() => storage.saveTokens('passkey-at', 'passkey-rt'))
             .thenAnswer((_) async {});
         when(
-          () => dio.post<Map<String, Object?>>(
-            '/api/auth/passkeys/authenticate/options',
-            data: {'email': 'user@example.com'},
+          () => authService.passkeyAuthenticationOptions(
+            body: any(named: 'body'),
           ),
-        ).thenAnswer(
-          (_) async => Response(
-            requestOptions: RequestOptions(),
-            data: _authenticationOptions(),
-          ),
-        );
+        ).thenAnswer((_) async => _authenticationOptions());
         when(() => passkeys.authenticate(any())).thenAnswer(
           (_) async => const AuthenticateResponseType(
             id: 'credential-id',
@@ -339,18 +326,12 @@ void main() {
           ),
         );
         when(
-          () => dio.post<Map<String, Object?>>(
-            '/api/auth/passkeys/authenticate/verify',
-            data: any(named: 'data'),
-          ),
+          () =>
+              authService.passkeyAuthenticationVerify(body: any(named: 'body')),
         ).thenAnswer(
-          (_) async => Response(
-            requestOptions: RequestOptions(),
-            data: {
-              'access_token': 'passkey-at',
-              'refresh_token': 'passkey-rt',
-              'token_type': 'bearer',
-            },
+          (_) async => const TokenResponse(
+            accessToken: 'passkey-at',
+            refreshToken: 'passkey-rt',
           ),
         );
 
@@ -359,6 +340,14 @@ void main() {
             .read(authStateProvider.notifier)
             .loginWithPasskey('user@example.com');
 
+        final options =
+            verify(
+                  () => authService.passkeyAuthenticationOptions(
+                    body: captureAny(named: 'body'),
+                  ),
+                ).captured.single
+                as PasskeyAuthenticationOptionsRequest;
+        expect(options.email, 'user@example.com');
         verify(() => passkeys.authenticate(any())).called(1);
         verify(() => storage.saveTokens('passkey-at', 'passkey-rt')).called(1);
         expect(container.read(authStateProvider).value, isA<Authenticated>());

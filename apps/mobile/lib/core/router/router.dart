@@ -12,9 +12,10 @@ part 'router.g.dart';
 /// The main router for the application.
 GoRouter router(Ref ref) {
   // Listen to auth state changes so the router refreshes on login/logout.
-  final authListenable = _AuthStateListenable(ref);
-
-  ref.onDispose(authListenable.dispose);
+  final authListenable = ValueNotifier(0);
+  ref
+    ..onDispose(authListenable.dispose)
+    ..listen(authStateProvider, (_, _) => authListenable.value++);
 
   return GoRouter(
     initialLocation: '/',
@@ -39,22 +40,22 @@ GoRouter router(Ref ref) {
   );
 }
 
-/// A [ChangeNotifier] that listens to the auth state provider and notifies
-/// go_router when the state changes, triggering the redirect callback.
-class _AuthStateListenable extends ChangeNotifier {
-  new(Ref ref) {
-    _subscription = ref.listen<AsyncValue<AuthState>>(
-      authStateProvider,
-      (prev, next) => notifyListeners(),
-    );
+/// Runs [action], then shows [success] or the generic error in a snack bar.
+Future<void> _withSnackBar(
+  BuildContext context,
+  Future<void> Function() action, {
+  String? success,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final error = AppLocalizations.of(context)!.error;
+  var message = success;
+  try {
+    await action();
+  } on Exception {
+    message = error;
   }
-
-  late final ProviderSubscription<AsyncValue<AuthState>> _subscription;
-
-  @override
-  void dispose() {
-    _subscription.close();
-    super.dispose();
+  if (message != null && messenger.mounted) {
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -69,22 +70,6 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final localizations = AppLocalizations.of(context)!;
     final authState = ref.watch(authStateProvider);
-
-    Future<void> registerPasskey() async {
-      try {
-        await ref.read(authStateProvider.notifier).registerPasskey();
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(localizations.passkeyRegistered)),
-          );
-        }
-      } on Exception {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(localizations.error)));
-        }
-      }
-    }
 
     return Scaffold(
       appBar: AppBar(
@@ -101,7 +86,13 @@ class HomePage extends ConsumerWidget {
       ),
       body: Center(
         child: FilledButton.icon(
-          onPressed: authState.isLoading ? null : registerPasskey,
+          onPressed: authState.isLoading
+              ? null
+              : () => _withSnackBar(
+                  context,
+                  ref.read(authStateProvider.notifier).registerPasskey,
+                  success: localizations.passkeyRegistered,
+                ),
           icon: const Icon(Icons.key),
           label: Text(localizations.registerPasskey),
         ),
@@ -138,16 +129,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final authState = ref.watch(authStateProvider);
     final isLoading = authState.isLoading;
 
-    Future<void> login(OAuthProvider provider) async {
-      try {
-        await ref.read(authStateProvider.notifier).loginWithOAuth(provider);
-      } on Exception {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(localizations.error)));
-        }
-      }
-    }
+    final notifier = ref.read(authStateProvider.notifier);
+    VoidCallback? loginWith(OAuthProvider provider) => isLoading
+        ? null
+        : () => _withSnackBar(context, () => notifier.loginWithOAuth(provider));
 
     Future<void> loginWithEmail() async {
       final email = _emailController.text.trim();
@@ -158,16 +143,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         );
         return;
       }
-      try {
-        await ref
-            .read(authStateProvider.notifier)
-            .loginWithEmail(email, password);
-      } on Exception {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(localizations.error)));
-        }
-      }
+      await _withSnackBar(
+        context,
+        () => notifier.loginWithEmail(email, password),
+      );
     }
 
     Future<void> loginWithPasskey() async {
@@ -177,14 +156,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             .showSnackBar(SnackBar(content: Text(localizations.emailRequired)));
         return;
       }
-      try {
-        await ref.read(authStateProvider.notifier).loginWithPasskey(email);
-      } on Exception {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(localizations.error)));
-        }
-      }
+      await _withSnackBar(context, () => notifier.loginWithPasskey(email));
     }
 
     return Scaffold(
@@ -236,23 +208,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       child: Divider(),
                     ),
                     FilledButton(
-                      onPressed: isLoading
-                          ? null
-                          : () => login(OAuthProvider.google),
+                      onPressed: loginWith(OAuthProvider.google),
                       child: const Text('Google'),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
-                      onPressed: isLoading
-                          ? null
-                          : () => login(OAuthProvider.github),
+                      onPressed: loginWith(OAuthProvider.github),
                       child: const Text('GitHub'),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
-                      onPressed: isLoading
-                          ? null
-                          : () => login(OAuthProvider.facebook),
+                      onPressed: loginWith(OAuthProvider.facebook),
                       child: const Text('Facebook'),
                     ),
                   ],
