@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.31.0](https://github.com/first-fluke/fullstack-starter/compare/v2.30.1...v2.31.0) (2026-12-22)
+
+
+### Features
+
+* **web,api:** adopt tanstack ai with litestar ag-ui streaming ([#112](https://github.com/first-fluke/fullstack-starter/issues/112)) ([29a30a8](https://github.com/first-fluke/fullstack-starter/commit/29a30a8db10452a8628fda48c029f591efbc9f52))
+
+
+### Bug Fixes
+
+* **api:** hide ai provider errors and limit the chat model ([#122](https://github.com/first-fluke/fullstack-starter/issues/122)) ([67a8e1f](https://github.com/first-fluke/fullstack-starter/commit/67a8e1f9d71cdabee570af58e967aa5dbb8f29df))
+* **api:** hide connection errors in health and name every failed request ([#140](https://github.com/first-fluke/fullstack-starter/issues/140)) ([6513f7a](https://github.com/first-fluke/fullstack-starter/commit/6513f7a40b8283d53a0e37f7278cbe34a7927268))
+* **api:** make the minio, s3 and gcs storage backends work ([#139](https://github.com/first-fluke/fullstack-starter/issues/139)) ([07676a8](https://github.com/first-fluke/fullstack-starter/commit/07676a82e6bd3bdbd70665023b63c503e078e6bd))
+* **api:** reject expired refresh tokens and repair first-run auth ([#120](https://github.com/first-fluke/fullstack-starter/issues/120)) ([c47d791](https://github.com/first-fluke/fullstack-starter/commit/c47d79128512ab0704c43048ef711c4084c9767b))
+* **infra:** let the first gcp apply run before any image is pushed ([#147](https://github.com/first-fluke/fullstack-starter/issues/147)) ([8d19cf4](https://github.com/first-fluke/fullstack-starter/commit/8d19cf4f54935fd4f212ce49ac76541bacedaed7))
+* **infra:** make the aws, azure, oci and freemium stacks run the apps ([#129](https://github.com/first-fluke/fullstack-starter/issues/129)) ([db11826](https://github.com/first-fluke/fullstack-starter/commit/db118260ca51cdde8bff5ff3a93a3b9be20a7f86))
+* **infra:** pass the settings the apps read in the gcp stack ([#119](https://github.com/first-fluke/fullstack-starter/issues/119)) ([64e8b71](https://github.com/first-fluke/fullstack-starter/commit/64e8b71759b95dc534bca9bea6a0c2a18ea77d2c))
+* **mobile:** lint-clean generated dart without ignore_for_file ([#111](https://github.com/first-fluke/fullstack-starter/issues/111)) ([a033c8b](https://github.com/first-fluke/fullstack-starter/commit/a033c8bbd2c7bfd5264182d179f743255bd6f2c4))
+* **mobile:** sign the firebase release with a key from secrets ([#146](https://github.com/first-fluke/fullstack-starter/issues/146)) ([17074c9](https://github.com/first-fluke/fullstack-starter/commit/17074c9f5a0156f9682367cd3440f3bcae2c35b4))
+* **mobile:** surface a refused oauth sign-in and stop debug-signing releases ([#130](https://github.com/first-fluke/fullstack-starter/issues/130)) ([79b61f6](https://github.com/first-fluke/fullstack-starter/commit/79b61f62ce64971d43d3c7baa29c2cd8e753ec7f))
+* **mobile:** upgrade android gradle plugin to 9.3.3 ([#118](https://github.com/first-fluke/fullstack-starter/issues/118)) ([2553489](https://github.com/first-fluke/fullstack-starter/commit/255348968338bb59f3971345d5b03240508027c7))
+* **root:** install the git hooks through hk so they run in every clone ([#137](https://github.com/first-fluke/fullstack-starter/issues/137)) ([d771297](https://github.com/first-fluke/fullstack-starter/commit/d771297e718bec7c41d7d110913a429b192875cd))
+* **web:** stop endless token refresh and the image build failure ([#125](https://github.com/first-fluke/fullstack-starter/issues/125)) ([329c896](https://github.com/first-fluke/fullstack-starter/commit/329c896d9ed3a618639fb75e450bf58cf5a364a9))
+* **worker:** accept oidc tokens only from allowed service accounts ([#138](https://github.com/first-fluke/fullstack-starter/issues/138)) ([ce4ff40](https://github.com/first-fluke/fullstack-starter/commit/ce4ff4002c409b35bfab881694c1ea97ce4aa0fa))
+
 ## [2.30.1](https://github.com/first-fluke/fullstack-starter/compare/v2.30.0...v2.30.1) (2026-12-20)
 
 
