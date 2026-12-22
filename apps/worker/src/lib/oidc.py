@@ -11,6 +11,7 @@ from litestar.handlers.base import BaseRouteHandler
 from litestar.status_codes import (
     HTTP_400_BAD_REQUEST,
     HTTP_401_UNAUTHORIZED,
+    HTTP_403_FORBIDDEN,
 )
 
 from src.lib.config import Settings, settings
@@ -55,12 +56,22 @@ async def _verify_connection_oidc(
     audience = config.WORKER_OIDC_AUDIENCE
 
     try:
-        verify_oauth2_token(token, GoogleRequest(), audience=audience)
+        claims = verify_oauth2_token(token, GoogleRequest(), audience=audience)
     except Exception as exc:
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired OIDC token",
         ) from exc
+
+    # Google signs a token for this audience for any account that asks.
+    if (
+        not claims.get("email_verified")
+        or claims.get("email") not in config.WORKER_OIDC_ALLOWED_ACCOUNTS
+    ):
+        raise HTTPException(
+            status_code=HTTP_403_FORBIDDEN,
+            detail="OIDC caller is not an allowed service account",
+        )
 
 
 async def verify_oidc_guard(

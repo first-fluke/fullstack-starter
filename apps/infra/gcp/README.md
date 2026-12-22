@@ -22,6 +22,8 @@ If you use third-party DNS services (Cloudflare, Route53, etc.), you must map yo
 
 Cloud Scheduler publishes each entry of the `schedules` variable to the Pub/Sub tasks topic. Pub/Sub pushes the payload to `POST /tasks/process` on the worker and sends the message attributes as request headers. The worker's internal key (`WORKER_INTERNAL_KEY`) travels as the `X-Internal-Key` attribute, so anyone who can read the Scheduler jobs or the messages on the tasks and dead-letter topics can read the key.
 
+The worker can also verify Google OIDC tokens. This is off by default and adds to the internal key. To turn it on, add `WORKER_VERIFY_OIDC = "true"` and `WORKER_OIDC_AUDIENCE` to the `worker` entry in `compute.tf`. The audience must match the one in the callers' tokens; Pub/Sub uses the push endpoint URL. The stack already passes the Cloud Tasks and Pub/Sub service accounts as `WORKER_OIDC_ALLOWED_ACCOUNTS`. The worker rejects every other account.
+
 ## Usage
 
 ```bash

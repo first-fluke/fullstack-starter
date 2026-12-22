@@ -36,6 +36,8 @@ locals {
     worker = {
       PROJECT_ENV         = local.project_env
       WORKER_INTERNAL_KEY = var.WORKER_INTERNAL_KEY
+      # Used only when WORKER_VERIFY_OIDC is turned on.
+      WORKER_OIDC_ALLOWED_ACCOUNTS = jsonencode([for name in ["tasks", "pubsub"] : google_service_account.main[name].email])
     }
   }
 }

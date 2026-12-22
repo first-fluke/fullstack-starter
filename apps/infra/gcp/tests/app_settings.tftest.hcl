@@ -23,6 +23,18 @@ override_resource {
   values          = { uri = "https://worker.example" }
 }
 
+override_resource {
+  target          = google_service_account.main["tasks"]
+  override_during = plan
+  values          = { email = "tasks@test-project.iam.gserviceaccount.com" }
+}
+
+override_resource {
+  target          = google_service_account.main["pubsub"]
+  override_during = plan
+  values          = { email = "pubsub@test-project.iam.gserviceaccount.com" }
+}
+
 variables {
   project_id          = "test-project"
   github_repository   = "owner/repo"
@@ -57,8 +69,12 @@ run "dev_with_openai_key" {
     condition = { for e in google_cloud_run_v2_service.main["worker"].template[0].containers[0].env : e.name => e.value } == {
       PROJECT_ENV         = "staging"
       WORKER_INTERNAL_KEY = "internal-key"
+      WORKER_OIDC_ALLOWED_ACCOUNTS = jsonencode([
+        "tasks@test-project.iam.gserviceaccount.com",
+        "pubsub@test-project.iam.gserviceaccount.com",
+      ])
     }
-    error_message = "The worker must get its environment and internal key."
+    error_message = "The worker must get its environment, internal key and allowed callers."
   }
 
   assert {

@@ -10,6 +10,8 @@ from pydantic import ValidationError
 from src.lib.config import Settings, get_settings
 from src.main import create_app
 
+CALLER = "tasks@example.com"
+
 # ---------------------------------------------------------------------------
 # C-2a: Settings validator raises when WORKER_VERIFY_OIDC=True and audience empty
 # ---------------------------------------------------------------------------
@@ -21,9 +23,19 @@ def test_settings_raises_when_verify_oidc_true_and_no_audience() -> None:
         Settings(WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE=None)
 
 
-def test_settings_ok_when_verify_oidc_true_with_audience() -> None:
-    """Settings must accept WORKER_VERIFY_OIDC=True when audience is provided."""
-    s = Settings(WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE="https://example.com/")
+def test_settings_raises_when_verify_oidc_true_and_no_allowed_account() -> None:
+    """Settings must reject WORKER_VERIFY_OIDC=True without an allowed account."""
+    with pytest.raises(ValidationError, match="WORKER_OIDC_ALLOWED_ACCOUNTS must be"):
+        Settings(WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE="https://example.com/")
+
+
+def test_settings_ok_when_verify_oidc_true_with_audience_and_account() -> None:
+    """Settings must accept WORKER_VERIFY_OIDC=True when both are provided."""
+    s = Settings(
+        WORKER_VERIFY_OIDC=True,
+        WORKER_OIDC_AUDIENCE="https://example.com/",
+        WORKER_OIDC_ALLOWED_ACCOUNTS=[CALLER],
+    )
     assert s.WORKER_VERIFY_OIDC is True
     assert s.WORKER_OIDC_AUDIENCE == "https://example.com/"
 
@@ -44,7 +56,9 @@ def test_settings_ok_when_verify_oidc_false_and_no_audience() -> None:
 @pytest.fixture
 def worker_settings() -> Settings:
     return Settings(
-        WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE="https://example.com/"
+        WORKER_VERIFY_OIDC=True,
+        WORKER_OIDC_AUDIENCE="https://example.com/",
+        WORKER_OIDC_ALLOWED_ACCOUNTS=[CALLER],
     )
 
 
@@ -93,12 +107,50 @@ async def test_oidc_dependency_returns_401_when_verify_on_and_no_token(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "claims",
+    [
+        {"email": "stranger@example.com", "email_verified": True},
+        {"email": CALLER, "email_verified": False},
+        {"email": CALLER},
+        {},
+    ],
+)
+async def test_valid_token_of_another_account_is_rejected(
+    client: AsyncClient, claims: dict[str, object]
+) -> None:
+    with patch("src.lib.oidc.verify_oauth2_token", return_value=claims):
+        response = await client.post(
+            "/tasks/process",
+            json=ANALYSIS_BODY,
+            headers={"Authorization": "Bearer other-token"},
+        )
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_no_account_is_accepted_when_the_list_is_emptied_at_runtime(
+    client: AsyncClient, worker_settings: Settings
+) -> None:
+    worker_settings.WORKER_OIDC_ALLOWED_ACCOUNTS = []
+    claims = {"email": CALLER, "email_verified": True}
+    with patch("src.lib.oidc.verify_oauth2_token", return_value=claims):
+        response = await client.post(
+            "/tasks/process",
+            json=ANALYSIS_BODY,
+            headers={"Authorization": "Bearer verified-token"},
+        )
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
 async def test_oidc_settings_are_isolated_between_apps() -> None:
     unprotected_app = create_app(Settings(WORKER_VERIFY_OIDC=False))
     protected_app = create_app(
         Settings(
             WORKER_VERIFY_OIDC=True,
             WORKER_OIDC_AUDIENCE="https://protected-worker.example",
+            WORKER_OIDC_ALLOWED_ACCOUNTS=[CALLER],
         )
     )
     # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
@@ -132,9 +184,13 @@ async def test_valid_oidc_token_is_verified_once_before_background_work(
     audience = "https://protected-worker.example"
     monkeypatch.setattr(config, "WORKER_VERIFY_OIDC", True)
     monkeypatch.setattr(config, "WORKER_OIDC_AUDIENCE", audience)
+    monkeypatch.setattr(config, "WORKER_OIDC_ALLOWED_ACCOUNTS", [CALLER])
     app = create_app(config)
     with (
-        patch("src.lib.oidc.verify_oauth2_token") as verify,
+        patch(
+            "src.lib.oidc.verify_oauth2_token",
+            return_value={"email": CALLER, "email_verified": True},
+        ) as verify,
         patch("src.routers.tasks.execute_task", new_callable=AsyncMock) as execute,
     ):
         # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.

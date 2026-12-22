@@ -14,6 +14,7 @@ from src.lib.internal_key import INTERNAL_KEY_HEADER
 from src.main import create_app
 
 SECRET = "test-internal-secret-value"  # noqa: S105
+CALLER = "tasks@example.com"
 ANALYSIS_BODY = {"task_type": "analysis", "text": "hello world"}
 
 
@@ -207,6 +208,7 @@ async def oidc_and_key_client() -> AsyncIterator[AsyncClient]:
         PROJECT_ENV="local",
         WORKER_VERIFY_OIDC=True,
         WORKER_OIDC_AUDIENCE="https://example.com",
+        WORKER_OIDC_ALLOWED_ACCOUNTS=[CALLER],
         WORKER_INTERNAL_KEY=SECRET,
     )
     async with _client_for(config) as ac:
@@ -217,7 +219,10 @@ async def oidc_and_key_client() -> AsyncIterator[AsyncClient]:
 async def test_oidc_and_key_both_valid_allows_task(
     oidc_and_key_client: AsyncClient,
 ) -> None:
-    with patch("src.lib.oidc.verify_oauth2_token"):
+    with patch(
+        "src.lib.oidc.verify_oauth2_token",
+        return_value={"email": CALLER, "email_verified": True},
+    ):
         response = await oidc_and_key_client.post(
             "/tasks/process",
             json=ANALYSIS_BODY,
@@ -233,7 +238,10 @@ async def test_oidc_and_key_both_valid_allows_task(
 async def test_oidc_and_key_rejects_valid_oidc_without_key(
     oidc_and_key_client: AsyncClient,
 ) -> None:
-    with patch("src.lib.oidc.verify_oauth2_token"):
+    with patch(
+        "src.lib.oidc.verify_oauth2_token",
+        return_value={"email": CALLER, "email_verified": True},
+    ):
         response = await oidc_and_key_client.post(
             "/tasks/process",
             json=ANALYSIS_BODY,
