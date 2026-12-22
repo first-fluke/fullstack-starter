@@ -34,28 +34,13 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       env {
-        name  = "ENVIRONMENT"
-        value = var.environment
+        name  = "PROJECT_ENV"
+        value = local.project_env
       }
 
       env {
-        name  = "DATABASE_HOST"
-        value = google_sql_database_instance.main.private_ip_address
-      }
-
-      env {
-        name  = "DATABASE_NAME"
-        value = var.db_name
-      }
-
-      env {
-        name  = "DATABASE_USER"
-        value = var.db_user
-      }
-
-      env {
-        name  = "DATABASE_PASSWORD"
-        value = var.DATABASE_PASSWORD
+        name  = "DATABASE_URL"
+        value = local.database_url
       }
 
       env {
@@ -138,9 +123,28 @@ resource "google_cloud_run_v2_service" "api" {
         value = var.FACEBOOK_CLIENT_SECRET
       }
 
+      env {
+        name  = "AI_PROVIDER"
+        value = local.ai_provider
+      }
 
       env {
-        name  = "STORAGE_BUCKET"
+        name  = "GEMINI_API_KEY"
+        value = var.GOOGLE_AI_API_KEY
+      }
+
+      env {
+        name  = "OPENAI_API_KEY"
+        value = var.OPENAI_API_KEY
+      }
+
+      env {
+        name  = "STORAGE_BACKEND"
+        value = "gcs"
+      }
+
+      env {
+        name  = "GCS_BUCKET_NAME"
         value = google_storage_bucket.uploads.name
       }
 
@@ -271,43 +275,8 @@ resource "google_cloud_run_v2_service" "worker" {
       }
 
       env {
-        name  = "ENVIRONMENT"
-        value = var.environment
-      }
-
-      env {
-        name  = "DATABASE_HOST"
-        value = google_sql_database_instance.main.private_ip_address
-      }
-
-      env {
-        name  = "DATABASE_NAME"
-        value = var.db_name
-      }
-
-      env {
-        name  = "DATABASE_USER"
-        value = var.db_user
-      }
-
-      env {
-        name  = "DATABASE_PASSWORD"
-        value = var.DATABASE_PASSWORD
-      }
-
-      env {
-        name  = "REDIS_HOST"
-        value = google_redis_instance.main.host
-      }
-
-      env {
-        name  = "REDIS_PORT"
-        value = tostring(google_redis_instance.main.port)
-      }
-
-      env {
-        name  = "STORAGE_BUCKET"
-        value = google_storage_bucket.uploads.name
+        name  = "PROJECT_ENV"
+        value = local.project_env
       }
 
       env {

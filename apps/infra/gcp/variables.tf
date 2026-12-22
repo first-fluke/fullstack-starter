@@ -192,7 +192,7 @@ variable "schedules" {
   description = "Cloud Scheduler jobs that publish to the Pub/Sub tasks topic. Use this instead of in-worker cron so each tick runs exactly once across worker instances"
   type = map(object({
     schedule_expression = string # unix-cron, e.g. "0 3 * * *"
-    payload             = string # Pub/Sub message body consumed by the worker
+    payload             = string # JSON body for POST /tasks/process on the worker
   }))
   default = {}
 }
