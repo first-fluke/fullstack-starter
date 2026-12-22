@@ -15,8 +15,9 @@ Copy these patterns into product monorepos. Goal: keep private-repo
 | `permissions.actions: write` | Required to write GHA docker cache |
 | `timeout-minutes` on light jobs | Bound runaway runners (e.g. release-please) |
 
-`deploy-api.yml`, `deploy-web.yml` and `deploy-worker.yml` hold only the triggers
-and Cloud Run flags. The steps they share are in `deploy-service.yml`.
+`deploy-api.yml`, `deploy-web.yml` and `deploy-worker.yml` hold only the
+triggers. The steps they share are in `deploy-service.yml`. Terraform owns the
+size, scaling, ingress and access of each Cloud Run service.
 
 ## Path fan-out rules
 
