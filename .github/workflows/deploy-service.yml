@@ -74,8 +74,9 @@ jobs:
           file: apps/${{ inputs.service }}/Dockerfile
           load: true
           tags: ${{ env.SERVICE_NAME }}
-          # Only the web Dockerfile declares this build argument.
-          build-args: ${{ inputs.service == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.API_URL) || '' }}
+          # Only the web Dockerfile declares this build argument. The placeholder is
+          # for repositories that cannot deploy; with GCP set up, API_URL is required.
+          build-args: ${{ inputs.service == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.API_URL || !vars.GCP_PROJECT_ID && 'http://localhost:8000' || '') || '' }}
           cache-from: type=gha,scope=fullstack-starter-${{ inputs.service }}
           cache-to: type=gha,mode=max,scope=fullstack-starter-${{ inputs.service }}
 
