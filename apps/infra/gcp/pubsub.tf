@@ -28,14 +28,14 @@ resource "google_pubsub_subscription" "worker" {
   message_retention_duration = "86400s"
 
   push_config {
-    push_endpoint = "${google_cloud_run_v2_service.worker.uri}/tasks/process"
+    push_endpoint = "${google_cloud_run_v2_service.main["worker"].uri}/tasks/process"
 
     no_wrapper {
       write_metadata = true
     }
 
     oidc_token {
-      service_account_email = google_service_account.pubsub.email
+      service_account_email = google_service_account.main["pubsub"].email
     }
   }
 

@@ -18,7 +18,7 @@ override_resource {
 }
 
 override_resource {
-  target          = google_cloud_run_v2_service.worker
+  target          = google_cloud_run_v2_service.main["worker"]
   override_during = plan
   values          = { uri = "https://worker.example" }
 }
@@ -45,7 +45,7 @@ run "dev_with_openai_key" {
   }
 
   assert {
-    condition = { for e in google_cloud_run_v2_service.api.template[0].containers[0].env : e.name => e.value if contains(["PROJECT_ENV", "DATABASE_URL", "GCS_BUCKET_NAME"], e.name) } == {
+    condition = { for e in google_cloud_run_v2_service.main["api"].template[0].containers[0].env : e.name => e.value if contains(["PROJECT_ENV", "DATABASE_URL", "GCS_BUCKET_NAME"], e.name) } == {
       PROJECT_ENV     = "staging"
       DATABASE_URL    = "postgresql+asyncpg://app:p%40ss%20word@10.1.0.3:5432/app"
       GCS_BUCKET_NAME = "test-project-fullstack-starter-dev-uploads"
@@ -54,7 +54,7 @@ run "dev_with_openai_key" {
   }
 
   assert {
-    condition = { for e in google_cloud_run_v2_service.worker.template[0].containers[0].env : e.name => e.value } == {
+    condition = { for e in google_cloud_run_v2_service.main["worker"].template[0].containers[0].env : e.name => e.value } == {
       PROJECT_ENV         = "staging"
       WORKER_INTERNAL_KEY = "internal-key"
     }
@@ -62,7 +62,7 @@ run "dev_with_openai_key" {
   }
 
   assert {
-    condition = { for e in google_cloud_run_v2_service.api.template[0].containers[0].env : e.name => e.value if contains(["AI_PROVIDER", "OPENAI_API_KEY"], e.name) } == {
+    condition = { for e in google_cloud_run_v2_service.main["api"].template[0].containers[0].env : e.name => e.value if contains(["AI_PROVIDER", "OPENAI_API_KEY"], e.name) } == {
       AI_PROVIDER    = "openai"
       OPENAI_API_KEY = "openai-key"
     }
@@ -70,8 +70,12 @@ run "dev_with_openai_key" {
   }
 
   assert {
-    condition     = google_cloud_run_v2_service.api.template[0].containers[0].ports[0].container_port == 8000
-    error_message = "Cloud Run must use the port that the API image listens on."
+    condition = { for name, service in google_cloud_run_v2_service.main : name => service.template[0].containers[0].ports[0].container_port } == {
+      api    = 8000
+      web    = 8080
+      worker = 8080
+    }
+    error_message = "Cloud Run must use the port that each image listens on."
   }
 
   assert {
@@ -105,7 +109,7 @@ run "prod_with_gemini_key" {
   }
 
   assert {
-    condition = { for e in google_cloud_run_v2_service.api.template[0].containers[0].env : e.name => e.value if contains(["PROJECT_ENV", "AI_PROVIDER", "GEMINI_API_KEY"], e.name) } == {
+    condition = { for e in google_cloud_run_v2_service.main["api"].template[0].containers[0].env : e.name => e.value if contains(["PROJECT_ENV", "AI_PROVIDER", "GEMINI_API_KEY"], e.name) } == {
       PROJECT_ENV    = "prod"
       AI_PROVIDER    = "gemini"
       GEMINI_API_KEY = "gemini-key"

@@ -18,7 +18,7 @@ resource "google_artifact_registry_repository" "main" {
     }
   }
 
-  # locals.tf pins the initial Cloud Run revision to `:latest`, so it is exempt
+  # compute.tf pins the initial Cloud Run revision to `:latest`, so it is exempt
   # the same way the ACR filters' hex-tag regex excludes it.
   cleanup_policies {
     id     = "keep-latest-tag"

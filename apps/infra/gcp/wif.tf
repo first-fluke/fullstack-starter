@@ -20,7 +20,7 @@ resource "google_iam_workload_identity_pool_provider" "github_provider" {
 }
 
 resource "google_service_account_iam_binding" "wif_impersonation" {
-  service_account_id = google_service_account.github.name
+  service_account_id = google_service_account.main["github"].name
   role               = "roles/iam.workloadIdentityUser"
 
   members = [

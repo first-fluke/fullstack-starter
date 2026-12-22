@@ -1,174 +1,117 @@
-# Cloud Run Service - API
-resource "google_cloud_run_v2_service" "api" {
-  name     = "${local.name_prefix}-api"
+# Cloud Run services. The environment of each one is in this table, its size is
+# in var.services.
+locals {
+  service_env = {
+    api = {
+      PROJECT_ENV                               = local.project_env
+      DATABASE_URL                              = local.database_url
+      REDIS_HOST                                = google_redis_instance.main.host
+      REDIS_PORT                                = tostring(google_redis_instance.main.port)
+      JWT_SECRET                                = var.JWT_SECRET
+      JWE_SECRET_KEY                            = var.JWT_SECRET
+      API_PUBLIC_URL                            = local.api_public_url
+      CORS_ORIGINS                              = jsonencode([local.web_public_url])
+      OAUTH_ALLOWED_WEB_ORIGINS                 = jsonencode([local.web_public_url])
+      WEBAUTHN_RP_ID                            = local.web_rp_id
+      WEBAUTHN_ORIGINS                          = jsonencode([local.web_public_url])
+      WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
+      GOOGLE_CLIENT_ID                          = var.GOOGLE_CLIENT_ID
+      GOOGLE_CLIENT_SECRET                      = var.GOOGLE_CLIENT_SECRET
+      GITHUB_CLIENT_ID                          = var.GITHUB_CLIENT_ID
+      GITHUB_CLIENT_SECRET                      = var.GITHUB_CLIENT_SECRET
+      FACEBOOK_CLIENT_ID                        = var.FACEBOOK_CLIENT_ID
+      FACEBOOK_CLIENT_SECRET                    = var.FACEBOOK_CLIENT_SECRET
+      AI_PROVIDER                               = local.ai_provider
+      GEMINI_API_KEY                            = var.GOOGLE_AI_API_KEY
+      OPENAI_API_KEY                            = var.OPENAI_API_KEY
+      STORAGE_BACKEND                           = "gcs"
+      GCS_BUCKET_NAME                           = google_storage_bucket.uploads.name
+    }
+    web = {
+      NEXT_PUBLIC_API_URL                     = local.api_public_url
+      MOBILE_ANDROID_PACKAGE_NAME             = var.MOBILE_ANDROID_PACKAGE_NAME
+      MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS = join(",", var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
+      MOBILE_APPLE_APP_IDS                    = join(",", var.MOBILE_APPLE_APP_IDS)
+    }
+    worker = {
+      PROJECT_ENV         = local.project_env
+      WORKER_INTERNAL_KEY = var.WORKER_INTERNAL_KEY
+    }
+  }
+}
+
+resource "google_cloud_run_v2_service" "main" {
+  for_each = local.service_env
+
+  name     = "${local.name_prefix}-${each.key}"
   location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  ingress  = each.key == "worker" ? "INGRESS_TRAFFIC_INTERNAL_ONLY" : "INGRESS_TRAFFIC_ALL"
 
   template {
     timeout         = "120s"
-    service_account = google_service_account.api.email
+    service_account = google_service_account.main[each.key].email
 
     scaling {
-      min_instance_count = var.api_min_instances
-      max_instance_count = var.api_max_instances
+      min_instance_count = var.services[each.key].min_instances
+      max_instance_count = var.services[each.key].max_instances
     }
 
-    vpc_access {
-      network_interfaces {
-        network    = google_compute_network.main.id
-        subnetwork = google_compute_subnetwork.main.id
+    # The web service only talks to the public API and needs no VPC access.
+    dynamic "vpc_access" {
+      for_each = each.key == "web" ? [] : [1]
+      content {
+        network_interfaces {
+          network    = google_compute_network.main.id
+          subnetwork = google_compute_subnetwork.main.id
+        }
+        egress = "PRIVATE_RANGES_ONLY"
       }
-      egress = "PRIVATE_RANGES_ONLY"
     }
 
     containers {
-      image = local.api_image
+      image = "${local.registry}/${each.key}:latest"
 
       # apps/api/Dockerfile listens on a fixed port. The other two images use the
-      # Cloud Run default, 8080.
+      # Cloud Run default.
       ports {
-        container_port = 8000
+        container_port = each.key == "api" ? 8000 : 8080
       }
 
       resources {
         limits = {
-          cpu    = var.api_cpu
-          memory = var.api_memory
+          cpu    = var.services[each.key].cpu
+          memory = var.services[each.key].memory
         }
         cpu_idle          = true
         startup_cpu_boost = true
       }
 
-      env {
-        name  = "PROJECT_ENV"
-        value = local.project_env
-      }
-
-      env {
-        name  = "DATABASE_URL"
-        value = local.database_url
-      }
-
-      env {
-        name  = "REDIS_HOST"
-        value = google_redis_instance.main.host
-      }
-
-      env {
-        name  = "REDIS_PORT"
-        value = tostring(google_redis_instance.main.port)
-      }
-
-      env {
-        name  = "JWT_SECRET"
-        value = var.JWT_SECRET
-      }
-
-      env {
-        name  = "JWE_SECRET_KEY"
-        value = var.JWT_SECRET
-      }
-
-      env {
-        name  = "API_PUBLIC_URL"
-        value = local.api_public_url
-      }
-
-      env {
-        name  = "CORS_ORIGINS"
-        value = jsonencode([local.web_public_url])
-      }
-
-      env {
-        name  = "OAUTH_ALLOWED_WEB_ORIGINS"
-        value = jsonencode([local.web_public_url])
-      }
-
-      env {
-        name  = "WEBAUTHN_RP_ID"
-        value = local.web_rp_id
-      }
-
-      env {
-        name  = "WEBAUTHN_ORIGINS"
-        value = jsonencode([local.web_public_url])
-      }
-
-      env {
-        name  = "WEBAUTHN_ANDROID_SHA256_CERT_FINGERPRINTS"
-        value = jsonencode(var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
-      }
-
-      env {
-        name  = "GOOGLE_CLIENT_ID"
-        value = var.GOOGLE_CLIENT_ID
-      }
-
-      env {
-        name  = "GOOGLE_CLIENT_SECRET"
-        value = var.GOOGLE_CLIENT_SECRET
-      }
-
-      env {
-        name  = "GITHUB_CLIENT_ID"
-        value = var.GITHUB_CLIENT_ID
-      }
-
-      env {
-        name  = "GITHUB_CLIENT_SECRET"
-        value = var.GITHUB_CLIENT_SECRET
-      }
-
-      env {
-        name  = "FACEBOOK_CLIENT_ID"
-        value = var.FACEBOOK_CLIENT_ID
-      }
-
-      env {
-        name  = "FACEBOOK_CLIENT_SECRET"
-        value = var.FACEBOOK_CLIENT_SECRET
-      }
-
-      env {
-        name  = "AI_PROVIDER"
-        value = local.ai_provider
-      }
-
-      env {
-        name  = "GEMINI_API_KEY"
-        value = var.GOOGLE_AI_API_KEY
-      }
-
-      env {
-        name  = "OPENAI_API_KEY"
-        value = var.OPENAI_API_KEY
-      }
-
-      env {
-        name  = "STORAGE_BACKEND"
-        value = "gcs"
-      }
-
-      env {
-        name  = "GCS_BUCKET_NAME"
-        value = google_storage_bucket.uploads.name
+      dynamic "env" {
+        for_each = each.value
+        content {
+          name  = env.key
+          value = env.value
+        }
       }
 
       startup_probe {
         http_get {
-          path = "/health"
+          path = each.key == "web" ? "/api/health" : "/health"
         }
         initial_delay_seconds = 5
         period_seconds        = 10
         failure_threshold     = 3
       }
 
-      liveness_probe {
-        http_get {
-          path = "/health"
+      dynamic "liveness_probe" {
+        for_each = each.key == "worker" ? [] : [1]
+        content {
+          http_get {
+            path = each.key == "web" ? "/api/health" : "/health"
+          }
+          period_seconds    = 30
+          failure_threshold = 3
         }
-        period_seconds    = 30
-        failure_threshold = 3
       }
     }
   }
@@ -176,162 +119,17 @@ resource "google_cloud_run_v2_service" "api" {
   labels = local.labels
 }
 
-# Cloud Run Service - Web
-resource "google_cloud_run_v2_service" "web" {
-  name     = "${local.name_prefix}-web"
+# The API and web are public. Only Cloud Tasks and Pub/Sub may call the worker.
+resource "google_cloud_run_v2_service_iam_member" "invoker" {
+  for_each = {
+    api_public    = ["api", "allUsers"]
+    web_public    = ["web", "allUsers"]
+    worker_tasks  = ["worker", "serviceAccount:${google_service_account.main["tasks"].email}"]
+    worker_pubsub = ["worker", "serviceAccount:${google_service_account.main["pubsub"].email}"]
+  }
+
   location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
-
-  template {
-    timeout         = "120s"
-    service_account = google_service_account.web.email
-
-    scaling {
-      min_instance_count = var.web_min_instances
-      max_instance_count = var.web_max_instances
-    }
-
-    containers {
-      image = local.web_image
-
-      resources {
-        limits = {
-          cpu    = var.web_cpu
-          memory = var.web_memory
-        }
-        cpu_idle          = true
-        startup_cpu_boost = true
-      }
-
-      env {
-        name  = "NEXT_PUBLIC_API_URL"
-        value = local.api_public_url
-      }
-
-      env {
-        name  = "MOBILE_ANDROID_PACKAGE_NAME"
-        value = var.MOBILE_ANDROID_PACKAGE_NAME
-      }
-
-      env {
-        name  = "MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS"
-        value = join(",", var.MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS)
-      }
-
-      env {
-        name  = "MOBILE_APPLE_APP_IDS"
-        value = join(",", var.MOBILE_APPLE_APP_IDS)
-      }
-
-      startup_probe {
-        http_get {
-          path = "/api/health"
-        }
-        initial_delay_seconds = 5
-        period_seconds        = 10
-        failure_threshold     = 3
-      }
-
-      liveness_probe {
-        http_get {
-          path = "/api/health"
-        }
-        period_seconds    = 30
-        failure_threshold = 3
-      }
-    }
-  }
-
-  labels = local.labels
-}
-
-# Cloud Run Service - Worker
-resource "google_cloud_run_v2_service" "worker" {
-  name     = "${local.name_prefix}-worker"
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_INTERNAL_ONLY"
-
-  template {
-    timeout         = "120s"
-    service_account = google_service_account.worker.email
-
-    scaling {
-      min_instance_count = var.worker_min_instances
-      max_instance_count = var.worker_max_instances
-    }
-
-    vpc_access {
-      network_interfaces {
-        network    = google_compute_network.main.id
-        subnetwork = google_compute_subnetwork.main.id
-      }
-      egress = "PRIVATE_RANGES_ONLY"
-    }
-
-    containers {
-      image = local.worker_image
-
-      resources {
-        limits = {
-          cpu    = var.worker_cpu
-          memory = var.worker_memory
-        }
-        cpu_idle          = true
-        startup_cpu_boost = true
-      }
-
-      env {
-        name  = "PROJECT_ENV"
-        value = local.project_env
-      }
-
-      env {
-        name  = "WORKER_INTERNAL_KEY"
-        value = var.WORKER_INTERNAL_KEY
-      }
-
-      startup_probe {
-        http_get {
-          path = "/health"
-        }
-        initial_delay_seconds = 5
-        period_seconds        = 10
-        failure_threshold     = 3
-      }
-    }
-  }
-
-  labels = local.labels
-}
-
-# Allow public access to API
-resource "google_cloud_run_v2_service_iam_member" "api_public" {
-  location = google_cloud_run_v2_service.api.location
-  name     = google_cloud_run_v2_service.api.name
+  name     = google_cloud_run_v2_service.main[each.value[0]].name
   role     = "roles/run.invoker"
-  member   = "allUsers"
-}
-
-# Allow public access to Web
-resource "google_cloud_run_v2_service_iam_member" "web_public" {
-  location = google_cloud_run_v2_service.web.location
-  name     = google_cloud_run_v2_service.web.name
-  role     = "roles/run.invoker"
-  member   = "allUsers"
-}
-
-# Allow Cloud Tasks to invoke Worker
-resource "google_cloud_run_v2_service_iam_member" "worker_tasks" {
-  location = google_cloud_run_v2_service.worker.location
-  name     = google_cloud_run_v2_service.worker.name
-  role     = "roles/run.invoker"
-  member   = "serviceAccount:${google_service_account.tasks.email}"
-}
-
-# Allow Pub/Sub to invoke Worker
-resource "google_cloud_run_v2_service_iam_member" "worker_pubsub" {
-  location = google_cloud_run_v2_service.worker.location
-  name     = google_cloud_run_v2_service.worker.name
-  role     = "roles/run.invoker"
-  member   = "serviceAccount:${google_service_account.pubsub.email}"
+  member   = each.value[1]
 }
