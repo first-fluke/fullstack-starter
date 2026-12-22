@@ -47,6 +47,19 @@ MOBILE_APPLE_APP_IDS=ABCDE12345.com.example.mobile
 
 The Web app serves AASA at `/.well-known/apple-app-site-association`.
 
+## Android release signing
+
+Release builds are signed with the key named in `android/key.properties`, which Git ignores. Create an upload keystore as in [Sign the app](https://docs.flutter.dev/deployment/android#sign-the-app), then add:
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=upload
+storeFile=/absolute/path/to/upload-keystore.jks
+```
+
+Without this file the release APK or App Bundle is built unsigned: it cannot be installed on a device, run with `flutter run --release`, or uploaded to Firebase App Distribution or Google Play. In CI, write the file and keystore from secrets before the build step.
+
 ## Runtime configuration
 
 Set `APP_ENV` and `APP_BASE_URL` in `.env.local` or in the process environment. Varlock validates them before running Flutter, and the wrapper passes them as Dart defines:

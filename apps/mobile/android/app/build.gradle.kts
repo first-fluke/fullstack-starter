@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing key, kept out of git: https://flutter.dev/to/reference-keystore
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 android {
@@ -26,10 +35,29 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Replace with the production keystore before publishing.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without key.properties the release stays unsigned; it never uses the debug key.
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (!keystorePropertiesFile.exists() && (name == "assembleRelease" || name == "bundleRelease")) {
+        doLast {
+            logger.quiet("android/key.properties not found: the release build is unsigned.")
         }
     }
 }
