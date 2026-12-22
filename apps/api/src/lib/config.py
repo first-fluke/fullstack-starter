@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     # AI settings (optional)
     AI_PROVIDER: Literal["gemini", "openai"] = "gemini"
     AI_MODEL: str | None = None
+    # Models a chat client may request besides the default one.
+    AI_ALLOWED_MODELS: list[str] = []
     GOOGLE_CLOUD_PROJECT: str | None = None
     GEMINI_API_KEY: str | None = None
     OPENAI_API_KEY: str | None = None

@@ -19,6 +19,9 @@ from uuid import uuid4
 import msgspec
 
 from src.lib.ai.base import AIProvider, ChatMessage
+from src.lib.logging import get_logger
+
+logger = get_logger(__name__)
 
 
 class AGUITool(msgspec.Struct):
@@ -155,9 +158,15 @@ async def stream_agui_events(
             "metadata": {"tanstack": {"finishReason": "stop"}},
         })
     except Exception as exc:
+        logger.exception(
+            "AI chat stream failed",
+            exc_info=exc,
+            thread_id=thread_id,
+            run_id=effective_run_id,
+        )
         yield format_sse_event({
             "type": "RUN_ERROR",
-            "message": str(exc),
+            "message": "The AI provider could not complete the request",
             "timestamp": _timestamp_ms(),
             "metadata": {
                 "tanstack": {

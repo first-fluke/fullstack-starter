@@ -18,6 +18,7 @@ from src.lib.ai import (
     stream_agui_events,
 )
 from src.lib.auth import require_auth_guard
+from src.lib.config import settings
 
 _SSE_HEADERS = {
     "Cache-Control": "no-cache",
@@ -65,8 +66,13 @@ class AIChatController(Controller):
         model = (
             model_override.strip()
             if isinstance(model_override, str) and model_override.strip()
-            else None
+            else provider.model
         )
+        if model != provider.model and model not in settings.AI_ALLOWED_MODELS:
+            raise HTTPException(
+                status_code=HTTP_400_BAD_REQUEST,
+                detail="Requested model is not allowed",
+            )
 
         return Stream(
             stream_agui_events(
