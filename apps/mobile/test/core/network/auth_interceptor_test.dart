@@ -33,7 +33,7 @@ AuthInterceptor _buildInterceptor({
     tokenStorage: storage,
     authService: authService,
     onLogout: () => logoutCalls.add(1),
-    retryDio: retryDio,
+    retryDio: retryDio ?? _MockDio(),
   );
 }
 

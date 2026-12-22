@@ -11,6 +11,10 @@ import 'package:mobile/core/config/app_env.dart';
 import 'package:mobile/core/network/api/api_client.dart' as generated;
 import 'package:mobile/core/network/api/authentication/authentication_client.dart';
 import 'package:mobile/core/network/api/authentication/models/email_login_request.dart';
+import 'package:mobile/core/network/api/authentication/models/o_auth_exchange_request.dart';
+import 'package:mobile/core/network/api/authentication/models/passkey_authentication_options_request.dart';
+import 'package:mobile/core/network/api/authentication/models/passkey_authentication_verify_request.dart';
+import 'package:mobile/core/network/api/authentication/models/passkey_registration_verify_request.dart';
 import 'package:mobile/core/network/api/authentication/models/refresh_token_request.dart';
 import 'package:mobile/core/network/api/authentication/models/token_response.dart';
 import 'package:mobile/core/network/auth_interceptor.dart';
@@ -41,18 +45,19 @@ final passkeyAuthenticatorProvider = Provider<PasskeyAuthenticator>(
 );
 
 ({String ceremonyId, Map<String, dynamic> publicKey}) _parsePasskeyOptions(
-  Map<String, Object?>? data,
+  Map<String, Object?> data,
 ) {
-  final ceremonyId = data?['ceremony_id'];
-  final publicKey = data?['public_key'];
-  if (ceremonyId is! String || publicKey is! Map) {
-    throw const FormatException('Passkey options response is malformed');
+  if (data case {
+    'ceremony_id': final String ceremonyId,
+    'public_key': final Map<String, dynamic> publicKey,
+  }) {
+    return (ceremonyId: ceremonyId, publicKey: publicKey);
   }
-  return (
-    ceremonyId: ceremonyId,
-    publicKey: Map<String, dynamic>.from(publicKey),
-  );
+  throw const FormatException('Passkey options response is malformed');
 }
+
+String _base64UrlNoPadding(List<int> bytes) =>
+    base64Url.encode(bytes).replaceAll('=', '');
 
 /// Builds the backend URL that starts an OAuth Authorization Code + PKCE flow.
 Uri buildOAuthAuthorizationUri(
@@ -71,60 +76,45 @@ Uri buildOAuthAuthorizationUri(
       );
 }
 
+Dio _createDio() => Dio(
+  BaseOptions(
+    baseUrl: AppEnv.current.baseUrl,
+    connectTimeout: const Duration(seconds: 30),
+    receiveTimeout: const Duration(seconds: 30),
+  ),
+);
+
 /// Provides the Dio instance shared by the generated [generated.ApiClient].
 ///
-/// Adds [AuthInterceptor] so every request automatically carries a Bearer
-/// token and handles transparent refresh on 401 responses.  When refresh
-/// fails the [AuthInterceptor] calls [TokenStorage.clearTokens] and invokes
-/// the `onLogout` callback — wired here to [authStateProvider]'s logout()
-/// so the notifier stays decoupled from go_router internals.
+/// Adds [AuthInterceptor] so every request carries a Bearer token and a 401 is
+/// refreshed transparently. When the refresh fails the interceptor clears the
+/// tokens and `onLogout` tells [authStateProvider], so the router redirects.
 final authenticatedDioProvider = Provider<Dio>((ref) {
-  final tokenStorage = ref.watch(tokenStorageProvider);
-
-  // A plain Dio (no AuthInterceptor) dedicated to the refresh call so that
-  // a 401 on /auth/refresh does not loop back into this interceptor.
-  final plainDio = Dio(
-    BaseOptions(
-      baseUrl: AppEnv.current.baseUrl,
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
-    ),
-  );
-  final plainAuthService = AuthenticationClient(plainDio);
-
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: AppEnv.current.baseUrl,
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
-    ),
-  );
-
-  final authInterceptor = AuthInterceptor(
-    tokenStorage: tokenStorage,
-    authService: plainAuthService,
-    onLogout: () {
-      // Notify the auth notifier so the router redirect fires.
-      ref.read(authStateProvider.notifier).forceUnauthenticated();
-    },
-    retryDio: plainDio,
-  );
-
-  dio.interceptors.add(authInterceptor);
-  return dio;
+  // Without the interceptor, so a 401 on the refresh call cannot loop.
+  final plainDio = _createDio();
+  return _createDio()
+    ..interceptors.add(
+      AuthInterceptor(
+        tokenStorage: ref.watch(tokenStorageProvider),
+        authService: AuthenticationClient(plainDio),
+        onLogout: () =>
+            ref.read(authStateProvider.notifier).forceUnauthenticated(),
+        retryDio: plainDio,
+      ),
+    );
 }, name: 'authenticatedDioProvider');
 
 /// Provider for the generated [generated.ApiClient] with auth support.
-final apiClientProvider = Provider<generated.ApiClient>((ref) {
-  final dio = ref.watch(authenticatedDioProvider);
-  return generated.ApiClient(dio);
-}, name: 'apiClientProvider');
+final apiClientProvider = Provider<generated.ApiClient>(
+  (ref) => generated.ApiClient(ref.watch(authenticatedDioProvider)),
+  name: 'apiClientProvider',
+);
 
 /// Provider for [AuthenticationClient] using the authenticated client.
-final authServiceProvider = Provider<AuthenticationClient>((ref) {
-  final client = ref.watch(apiClientProvider);
-  return client.authentication;
-}, name: 'authServiceProvider');
+final authServiceProvider = Provider<AuthenticationClient>(
+  (ref) => ref.watch(apiClientProvider).authentication,
+  name: 'authServiceProvider',
+);
 
 /// {@template auth_notifier}
 /// AsyncNotifier that manages the authentication lifecycle.
@@ -161,133 +151,98 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     );
   }
 
-  /// Opens the system authentication session and exchanges its one-time code.
-  Future<void> loginWithOAuth(OAuthProvider provider) async {
+  /// Shows loading while [action] runs and exposes its failure as the state.
+  Future<void> _run(
+    Future<void> Function(AuthenticationClient api) action,
+  ) async {
     state = const AsyncLoading();
     try {
-      final secureRandom = Random.secure();
-      final verifierBytes = List<int>.generate(
-        64,
-        (_) => secureRandom.nextInt(256),
-      );
-      final codeVerifier = base64Url.encode(verifierBytes).replaceAll('=', '');
-      final codeChallenge = base64Url
-          .encode(sha256.convert(utf8.encode(codeVerifier)).bytes)
-          .replaceAll('=', '');
-      final authorizationUri = buildOAuthAuthorizationUri(
-        AppEnv.current.baseUrl,
-        provider,
-        codeChallenge: codeChallenge,
-      );
-      final callback = await FlutterWebAuth2.authenticate(
-        url: authorizationUri.toString(),
-        callbackUrlScheme: 'fullstackstarter',
-      );
-      final code = Uri.parse(callback).queryParameters['code'];
-      if (code == null || code.isEmpty) {
-        throw const FormatException('OAuth callback has no exchange code');
-      }
-      final response = await ref
-          .read(authenticatedDioProvider)
-          .post<Map<String, Object?>>(
-            '/api/auth/oauth/exchange',
-            data: {'code': code, 'code_verifier': codeVerifier},
-          );
-      final data = response.data;
-      if (data == null) {
-        throw const FormatException('OAuth exchange returned no tokens');
-      }
-      final tokens = TokenResponse.fromJson(data);
-      await login(
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-      );
+      await action(ref.read(authServiceProvider));
     } on Exception catch (error, stackTrace) {
       state = AsyncError(error, stackTrace);
       rethrow;
     }
   }
+
+  Future<void> _loginWith(TokenResponse tokens) =>
+      login(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken);
+
+  /// Opens the system authentication session and exchanges its one-time code.
+  Future<void> loginWithOAuth(OAuthProvider provider) => _run((api) async {
+    final random = Random.secure();
+    final codeVerifier = _base64UrlNoPadding(
+      List<int>.generate(64, (_) => random.nextInt(256)),
+    );
+    final authorizationUri = buildOAuthAuthorizationUri(
+      AppEnv.current.baseUrl,
+      provider,
+      codeChallenge: _base64UrlNoPadding(
+        sha256.convert(utf8.encode(codeVerifier)).bytes,
+      ),
+    );
+    final callback = await FlutterWebAuth2.authenticate(
+      url: authorizationUri.toString(),
+      callbackUrlScheme: 'fullstackstarter',
+    );
+    final code = Uri.parse(callback).queryParameters['code'];
+    if (code == null || code.isEmpty) {
+      throw const FormatException('OAuth callback has no exchange code');
+    }
+    await _loginWith(
+      await api.oauthExchange(
+        body: OAuthExchangeRequest(code: code, codeVerifier: codeVerifier),
+      ),
+    );
+  });
 
   /// Verifies an email/password pair and stores the returned tokens.
-  Future<void> loginWithEmail(String email, String password) async {
-    state = const AsyncLoading();
-    try {
-      final tokens = await ref
-          .read(authServiceProvider)
-          .login(
-            body: EmailLoginRequest(email: email, password: password),
-          );
-      await login(
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-      );
-    } on Exception catch (error, stackTrace) {
-      state = AsyncError(error, stackTrace);
-      rethrow;
-    }
-  }
+  Future<void> loginWithEmail(String email, String password) => _run(
+    (api) async => await _loginWith(
+      await api.login(
+        body: EmailLoginRequest(email: email, password: password),
+      ),
+    ),
+  );
 
   /// Creates a passkey for the currently authenticated account.
-  Future<void> registerPasskey() async {
+  Future<void> registerPasskey() {
     final authenticatedState = state;
-    state = const AsyncLoading();
-    try {
-      final dio = ref.read(authenticatedDioProvider);
-      final optionsResponse = await dio.post<Map<String, Object?>>(
-        '/api/auth/passkeys/register/options',
+    return _run((api) async {
+      final options = _parsePasskeyOptions(
+        await api.passkeyRegistrationOptions(),
       );
-      final options = _parsePasskeyOptions(optionsResponse.data);
       final credential = await ref
           .read(passkeyAuthenticatorProvider)
           .register(RegisterRequestType.fromJson(options.publicKey));
-      await dio.post<void>(
-        '/api/auth/passkeys/register/verify',
-        data: {
-          'ceremony_id': options.ceremonyId,
-          'credential': credential.toJson(),
-        },
+      await api.passkeyRegistrationVerify(
+        body: PasskeyRegistrationVerifyRequest(
+          ceremonyId: options.ceremonyId,
+          credential: credential.toJson(),
+        ),
       );
       state = authenticatedState;
-    } on Exception catch (error, stackTrace) {
-      state = AsyncError(error, stackTrace);
-      rethrow;
-    }
+    });
   }
 
   /// Signs in using a native passkey associated with [email].
-  Future<void> loginWithPasskey(String email) async {
-    state = const AsyncLoading();
-    try {
-      final dio = ref.read(authenticatedDioProvider);
-      final optionsResponse = await dio.post<Map<String, Object?>>(
-        '/api/auth/passkeys/authenticate/options',
-        data: {'email': email},
-      );
-      final options = _parsePasskeyOptions(optionsResponse.data);
-      final credential = await ref
-          .read(passkeyAuthenticatorProvider)
-          .authenticate(AuthenticateRequestType.fromJson(options.publicKey));
-      final verifyResponse = await dio.post<Map<String, Object?>>(
-        '/api/auth/passkeys/authenticate/verify',
-        data: {
-          'ceremony_id': options.ceremonyId,
-          'credential': credential.toJson(),
-        },
-      );
-      final data = verifyResponse.data;
-      if (data == null) {
-        throw const FormatException('Passkey verification returned no tokens');
-      }
-      final tokens = TokenResponse.fromJson(data);
-      await login(
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-      );
-    } on Exception catch (error, stackTrace) {
-      state = AsyncError(error, stackTrace);
-      rethrow;
-    }
-  }
+  Future<void> loginWithPasskey(String email) => _run((api) async {
+    final options = _parsePasskeyOptions(
+      await api.passkeyAuthenticationOptions(
+        body: PasskeyAuthenticationOptionsRequest(email: email),
+      ),
+    );
+    final credential = await ref
+        .read(passkeyAuthenticatorProvider)
+        .authenticate(AuthenticateRequestType.fromJson(options.publicKey));
+    await _loginWith(
+      await api.passkeyAuthenticationVerify(
+        body: PasskeyAuthenticationVerifyRequest(
+          ceremonyId: options.ceremonyId,
+          credential: credential.toJson(),
+        ),
+      ),
+    );
+  });
 
   /// Clears tokens and transitions to [Unauthenticated].
   Future<void> logout() async {
@@ -295,16 +250,15 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     try {
       final refreshToken = await storage.getRefreshToken();
       if (refreshToken != null) {
-        final authService = ref.read(authServiceProvider);
-        await authService.logout(
-          body: RefreshTokenRequest(refreshToken: refreshToken),
-        );
+        await ref
+            .read(authServiceProvider)
+            .logout(body: RefreshTokenRequest(refreshToken: refreshToken));
       }
     } on Exception {
       // Best-effort server-side logout; always clear local tokens.
     }
     await storage.clearTokens();
-    state = const AsyncData(AuthState.unauthenticated());
+    forceUnauthenticated();
   }
 
   /// Immediately marks the session as unauthenticated without a server call.

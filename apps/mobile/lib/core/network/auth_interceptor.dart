@@ -17,7 +17,7 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
     required this.tokenStorage,
     required this.authService,
     required this.onLogout,
-    this.retryDio,
+    required this.retryDio,
   });
 
   /// The token storage used to read and persist tokens.
@@ -29,11 +29,9 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
   /// Called when a refresh attempt fails and the session must be ended.
   final void Function() onLogout;
 
-  /// An optional plain Dio instance used to retry the original request after a
-  /// successful token refresh.  When provided this instance must NOT carry an
-  /// [AuthInterceptor] to avoid infinite refresh loops.  Falls back to
-  /// constructing a minimal Dio from the failing request's options.
-  final Dio? retryDio;
+  /// Retries the original request after a refresh. It must not carry an
+  /// [AuthInterceptor], to avoid infinite refresh loops.
+  final Dio retryDio;
 
   @override
   Future<void> onRequest(
@@ -79,16 +77,7 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
       final retryOptions = err.requestOptions
         ..headers['Authorization'] = 'Bearer ${tokenResponse.accessToken}';
 
-      final dio =
-          retryDio ??
-          Dio(
-            BaseOptions(
-              baseUrl: err.requestOptions.baseUrl,
-              connectTimeout: err.requestOptions.connectTimeout,
-              receiveTimeout: err.requestOptions.receiveTimeout,
-            ),
-          );
-      final response = await dio.fetch<dynamic>(retryOptions);
+      final response = await retryDio.fetch<dynamic>(retryOptions);
       handler.resolve(response);
     } on DioException {
       await tokenStorage.clearTokens();
