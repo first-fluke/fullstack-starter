@@ -37,6 +37,7 @@ dev_dependencies:
   build_runner: ^2.16.2
   flutter_test:
     sdk: flutter
+  flutter_web_auth_2_platform_interface: ^6.0.0
   freezed: ^4.0.3
   injectable_generator: ^3.1.4
   json_serializable: ^6.15.2

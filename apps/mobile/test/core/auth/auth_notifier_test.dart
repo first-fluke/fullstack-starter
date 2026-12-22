@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_web_auth_2_platform_interface/flutter_web_auth_2_platform_interface.dart';
 import 'package:mobile/core/auth/auth_state.dart';
 import 'package:mobile/core/auth/providers.dart';
 import 'package:mobile/core/auth/token_storage.dart';
@@ -21,6 +22,16 @@ class _MockAuthenticationClient extends Mock implements AuthenticationClient;
 class _MockDio extends Mock implements Dio;
 
 class _MockPasskeyAuthenticator extends Mock implements PasskeyAuthenticator;
+
+/// Answers like a provider consent screen the user turned down.
+class _RefusingWebAuth extends FlutterWebAuth2Platform {
+  @override
+  Future<String> authenticate({
+    required String url,
+    required String callbackUrlScheme,
+    required Map<String, dynamic> options,
+  }) async => 'fullstackstarter://auth/callback?error=access_denied';
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -103,6 +114,8 @@ Map<String, Object?> _authenticationOptions() => {
 // ---------------------------------------------------------------------------
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUpAll(() {
     registerFallbackValue(const RefreshTokenRequest(refreshToken: 'fallback'));
     registerFallbackValue(
@@ -217,6 +230,29 @@ void main() {
         verify(storage.clearTokens).called(1);
         final state = container.read(authStateProvider).value;
         expect(state, isA<Unauthenticated>());
+      });
+    });
+
+    group('OAuth', () {
+      test('a refused sign-in ends in an error instead of loading', () async {
+        final (:container, :storage, authService: _) = _buildContainer();
+        addTearDown(container.dispose);
+        FlutterWebAuth2Platform.instance = _RefusingWebAuth();
+
+        when(storage.getAccessToken).thenAnswer((_) async => null);
+        when(storage.getRefreshToken).thenAnswer((_) async => null);
+        await container.read(authStateProvider.future);
+
+        await expectLater(
+          container
+              .read(authStateProvider.notifier)
+              .loginWithOAuth(OAuthProvider.google),
+          throwsA(isA<FormatException>()),
+        );
+
+        final state = container.read(authStateProvider);
+        expect(state.isLoading, isFalse);
+        expect(state.hasError, isTrue);
       });
     });
 
