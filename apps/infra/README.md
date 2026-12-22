@@ -42,36 +42,15 @@ Terraform configurations for provisioning the fullstack-starter stack. Each clou
 
 ## Usage
 
-All stacks expose the same mise tasks:
+Two mise tasks take the stack name (`gcp`, `aws`, `az`, `oci`, `vm` or `freemium`). `tf` runs any Terraform command in that stack, and `check` runs its static checks.
 
 ```bash
-# GCP
-mise //apps/infra:gcp:init
-mise //apps/infra:gcp:plan
-mise //apps/infra:gcp:apply
-mise //apps/infra:gcp:plan:prod
-mise //apps/infra:gcp:apply:prod
-
-# AWS
-mise //apps/infra:aws:init
-mise //apps/infra:aws:plan
-mise //apps/infra:aws:apply
-mise //apps/infra:aws:plan:prod
-mise //apps/infra:aws:apply:prod
-
-# Azure
-mise //apps/infra:az:init
-mise //apps/infra:az:plan
-mise //apps/infra:az:apply
-mise //apps/infra:az:plan:prod
-mise //apps/infra:az:apply:prod
-
-# Oracle Cloud
-mise //apps/infra:oci:init
-mise //apps/infra:oci:plan
-mise //apps/infra:oci:apply
-mise //apps/infra:oci:plan:prod
-mise //apps/infra:oci:apply:prod
+mise //apps/infra:tf aws init
+mise //apps/infra:tf aws plan
+mise //apps/infra:tf aws apply
+mise //apps/infra:tf aws plan --prod    # prod secrets + terraform.prod.tfvars
+mise //apps/infra:tf aws apply --prod
+mise //apps/infra:tf aws output -json   # more Terraform arguments go at the end
 
 # Freemium (Vercel + Supabase + Backblaze)
 mise //apps/infra:freemium:setup
@@ -79,20 +58,13 @@ mise //apps/infra:freemium:status
 mise //apps/infra:freemium:teardown
 
 # VM (Terraform for the host, Ansible for everything on it)
-mise //apps/infra:vm:init
-mise //apps/infra:vm:plan:prod
-mise //apps/infra:vm:apply:prod
+mise //apps/infra:tf vm apply --prod
 mise //apps/infra:vm:deploy            # configure host + deploy image digests
 mise //apps/infra:vm:deploy:schedules  # push worker cron file only
-mise //apps/infra:vm:check             # terraform fmt + validate, ansible syntax + lint (pre-commit runs this)
-
-# Formatting / validation (any stack)
-mise //apps/infra:gcp:fmt
-mise //apps/infra:aws:validate
 
 # Static checks: terraform fmt + validate (+ ansible syntax/lint for vm).
 # Terraform CI and the pre-commit hook run exactly this task per stack.
-mise //apps/infra:gcp:check
+mise //apps/infra:check gcp
 ```
 
 See each stack's README for prerequisites (API enablement, state bucket setup, certificates) and stack-specific notes.

@@ -318,11 +318,11 @@ mise tasks --all
 
 | コマンド | 説明 |
 |---------|-------------|
-| `mise //apps/infra:gcp:init` | Terraform を初期化 |
-| `mise //apps/infra:gcp:plan` | 変更をプレビュー |
-| `mise //apps/infra:gcp:apply` | 変更を適用 |
-| `mise //apps/infra:gcp:plan:prod` | プロダクションをプレビュー |
-| `mise //apps/infra:gcp:apply:prod` | プロダクションを適用 |
+| `mise //apps/infra:tf gcp init` | Terraform を初期化 |
+| `mise //apps/infra:tf gcp plan` | 変更をプレビュー |
+| `mise //apps/infra:tf gcp apply` | 変更を適用 |
+| `mise //apps/infra:tf gcp plan --prod` | プロダクションをプレビュー |
+| `mise //apps/infra:tf gcp apply --prod` | プロダクションを適用 |
 
 </details>
 

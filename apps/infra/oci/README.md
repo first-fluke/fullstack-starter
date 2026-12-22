@@ -45,13 +45,13 @@ terraform init \
 cp terraform.tfvars.example terraform.tfvars
 
 # Plan / apply (secrets injected via Infisical)
-mise //apps/infra:oci:plan
-mise //apps/infra:oci:apply
+mise //apps/infra:tf oci plan
+mise //apps/infra:tf oci apply
 
 # Production
 cp terraform.prod.tfvars.example terraform.prod.tfvars
-mise //apps/infra:oci:plan:prod
-mise //apps/infra:oci:apply:prod
+mise //apps/infra:tf oci plan --prod
+mise //apps/infra:tf oci apply --prod
 ```
 
 ## Secrets

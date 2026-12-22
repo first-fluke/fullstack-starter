@@ -1,6 +1,6 @@
 name: Terraform CI
 
-# Runs the same `mise //apps/infra:<stack>:check` task the pre-commit hook
+# Runs the same `mise //apps/infra:check <stack>` task the pre-commit hook
 # runs locally (hk.pkl), so the check definition lives only in
 # apps/infra/mise.toml: terraform fmt + validate for every stack, plus
 # ansible syntax + lint for vm/. The mocked `terraform test` (no credentials,
@@ -40,7 +40,7 @@ jobs:
           install_args: terraform uv bun
 
       - name: Run static checks
-        run: mise //apps/infra:${{ matrix.stack }}:check
+        run: mise //apps/infra:check ${{ matrix.stack }}
 
       - name: Run Terraform tests with mocked providers
         if: hashFiles(format('apps/infra/{0}/tests/*.tftest.hcl', matrix.stack)) != ''
@@ -57,4 +57,4 @@ jobs:
         run: |
           echo "| Stack | Task | Result |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|------|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| ${{ matrix.stack }} | mise //apps/infra:${{ matrix.stack }}:check | ${{ job.status }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| ${{ matrix.stack }} | mise //apps/infra:check ${{ matrix.stack }} | ${{ job.status }} |" >> $GITHUB_STEP_SUMMARY

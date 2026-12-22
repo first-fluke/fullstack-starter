@@ -20,7 +20,7 @@ Pick this stack when fixed monthly cost matters more than autoscaling: a side pr
 
 ## What Ansible configures
 
-- Docker, Compose v2, certbot, unattended-upgrades; the official nginx.org stable package pinned by version, with its signing key fingerprint and HTTP/3 build verified.
+- Docker, Compose v2, certbot, unattended-upgrades; the official nginx.org stable package pinned by version, with its signing key pinned by checksum.
 - The data disk: formatted only when empty, mounted at `/srv/<app_name>` via fstab, refused if it carries an unexpected filesystem.
 - `/opt/<app_name>/compose.yaml`, `/etc/<app_name>/app.env` (0600), the worker schedule file, a systemd unit that brings Compose up on boot.
 - Alembic migrations as a one-shot `migrate` service (Compose profile `tools`) before the API starts.
@@ -44,10 +44,10 @@ Everything is idempotent. Rerun the playbook to deploy new digests, rotate `app.
 cp apps/infra/vm/terraform.prod.tfvars.example apps/infra/vm/terraform.prod.tfvars
 # set project_id, operator_members (your user:... email), github_repository
 
-mise //apps/infra:vm:init -- -backend-config="bucket=your-tfstate-bucket" -backend-config="prefix=vm/prod"
-mise //apps/infra:vm:plan:prod
-mise //apps/infra:vm:apply:prod
-mise //apps/infra:vm:output
+mise //apps/infra:tf vm init -- -backend-config="bucket=your-tfstate-bucket" -backend-config="prefix=vm/prod"
+mise //apps/infra:tf vm plan --prod
+mise //apps/infra:tf vm apply --prod
+mise //apps/infra:tf vm output
 ```
 
 Create A records for `domain` and `api_domain` pointing at `public_ip`.
@@ -112,7 +112,7 @@ Add OAuth client ids and secrets, AI keys and anything else from [`apps/api/.env
 ## 4. Deploy
 
 ```bash
-mise //apps/infra:vm:check     # terraform fmt + validate, ansible syntax + lint; pre-commit runs the same
+mise //apps/infra:check vm     # terraform fmt + validate, ansible syntax + lint; pre-commit runs the same
 mise //apps/infra:vm:deploy
 ```
 

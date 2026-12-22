@@ -318,11 +318,11 @@ mise tasks --all
 
 | Comando | Descrição |
 |---------|-----------|
-| `mise //apps/infra:gcp:init` | Inicializar Terraform |
-| `mise //apps/infra:gcp:plan` | Visualizar alterações |
-| `mise //apps/infra:gcp:apply` | Aplicar alterações |
-| `mise //apps/infra:gcp:plan:prod` | Visualizar produção |
-| `mise //apps/infra:gcp:apply:prod` | Aplicar produção |
+| `mise //apps/infra:tf gcp init` | Inicializar Terraform |
+| `mise //apps/infra:tf gcp plan` | Visualizar alterações |
+| `mise //apps/infra:tf gcp apply` | Aplicar alterações |
+| `mise //apps/infra:tf gcp plan --prod` | Visualizar produção |
+| `mise //apps/infra:tf gcp apply --prod` | Aplicar produção |
 
 </details>
 

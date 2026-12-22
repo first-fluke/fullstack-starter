@@ -320,12 +320,12 @@ mise tasks --all
 
 | Command | Description |
 |---------|-------------|
-| `mise //apps/infra:gcp:init` | Initialize Terraform |
-| `mise //apps/infra:gcp:plan` | Preview changes |
-| `mise //apps/infra:gcp:apply` | Apply changes |
-| `mise //apps/infra:gcp:plan:prod` | Preview production |
-| `mise //apps/infra:gcp:apply:prod` | Apply production |
-| `mise //apps/infra:vm:apply:prod` | Provision a single Compute Engine VM (Terraform) |
+| `mise //apps/infra:tf gcp init` | Initialize Terraform |
+| `mise //apps/infra:tf gcp plan` | Preview changes |
+| `mise //apps/infra:tf gcp apply` | Apply changes |
+| `mise //apps/infra:tf gcp plan --prod` | Preview production |
+| `mise //apps/infra:tf gcp apply --prod` | Apply production |
+| `mise //apps/infra:tf vm apply --prod` | Provision a single Compute Engine VM (Terraform) |
 | `mise //apps/infra:vm:deploy` | Configure the VM and deploy images (Ansible) |
 
 See [`apps/infra/README.md`](./apps/infra/README.md) for all stacks (GCP, AWS, Azure, OCI, freemium, single VM).

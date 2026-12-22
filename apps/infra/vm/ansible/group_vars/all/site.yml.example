@@ -1,6 +1,6 @@
 ---
 # Copy to group_vars/all/site.yml (gitignored). Values marked (tf) come from
-# `mise //apps/infra:vm:output`. Anything in defaults.yml can be overridden here.
+# `mise //apps/infra:tf vm output`. Anything in defaults.yml can be overridden here.
 
 app_name: fullstack-starter
 domain: www.example.com
