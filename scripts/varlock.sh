@@ -11,7 +11,20 @@ case "${1:-}" in
       echo "Validating $schema"
       "$varlock" load --path "$schema"
     done
-    bun scripts/check-env-schemas.ts
+    # Every key needs a description comment and a @type= annotation above it.
+    awk '
+      FNR == 1 { text = type = 0 }
+      /^#[ \t]*---/ || !/^#/ && !/^[A-Z][A-Z0-9_]*=/ { text = type = 0; next }
+      /@type=/ { type = 1 }
+      /^#+[ \t]*[^@# \t]/ { text = 1 }
+      /^[A-Z]/ {
+        key = $0; sub(/=.*/, "", key)
+        if (!text) { print FILENAME ":" FNR ": missing description: " key; bad = 1 }
+        if (!type) { print FILENAME ":" FNR ": missing @type=: " key; bad = 1 }
+        text = type = 0
+      }
+      END { exit bad }
+    ' "${schemas[@]/%/.env.schema}"
     ;;
   scan)
     # Varlock 1.25 selects staged paths but reads their working-tree contents.
