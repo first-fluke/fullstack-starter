@@ -18,23 +18,12 @@ db_user = "app"
 # Redis
 redis_memory_size_gb = 1
 
-# Cloud Run - API
-api_cpu           = "1"
-api_memory        = "512Mi"
-api_min_instances = 1
-api_max_instances = 10
-
-# Cloud Run - Web
-web_cpu           = "1"
-web_memory        = "512Mi"
-web_min_instances = 0
-web_max_instances = 10
-
-# Cloud Run - Worker
-worker_cpu           = "1"
-worker_memory        = "512Mi"
-worker_min_instances = 0
-worker_max_instances = 5
+# Cloud Run (omitted fields keep the defaults in variables.tf)
+services = {
+  api    = { cpu = "1", memory = "512Mi", min_instances = 1, max_instances = 10 }
+  web    = { cpu = "1", memory = "512Mi", min_instances = 0, max_instances = 10 }
+  worker = { cpu = "1", memory = "512Mi", min_instances = 0, max_instances = 5 }
+}
 
 # Domain (optional - leave empty for Cloud Run default URLs)
 domain        = ""

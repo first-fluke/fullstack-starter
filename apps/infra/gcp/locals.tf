@@ -7,9 +7,7 @@ locals {
     managed_by  = "terraform"
   }
 
-  api_image    = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.main.repository_id}/api:latest"
-  web_image    = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.main.repository_id}/web:latest"
-  worker_image = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.main.repository_id}/worker:latest"
+  registry = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.main.repository_id}"
 
   api_public_url = var.domain != "" ? "https://${var.api_subdomain}.${var.domain}" : var.API_PUBLIC_URL
   web_public_url = var.domain != "" ? "https://${var.domain}" : var.WEB_PUBLIC_URL

@@ -1,16 +1,16 @@
 output "api_url" {
   description = "API Cloud Run URL"
-  value       = google_cloud_run_v2_service.api.uri
+  value       = google_cloud_run_v2_service.main["api"].uri
 }
 
 output "web_url" {
   description = "Web Cloud Run URL"
-  value       = google_cloud_run_v2_service.web.uri
+  value       = google_cloud_run_v2_service.main["web"].uri
 }
 
 output "worker_url" {
   description = "Worker Cloud Run URL (internal)"
-  value       = google_cloud_run_v2_service.worker.uri
+  value       = google_cloud_run_v2_service.main["worker"].uri
 }
 
 output "database_connection_name" {
@@ -45,7 +45,7 @@ output "static_bucket" {
 
 output "artifact_registry_url" {
   description = "Artifact Registry URL"
-  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.main.repository_id}"
+  value       = local.registry
 }
 
 output "pubsub_topic" {
@@ -70,5 +70,5 @@ output "workload_identity_provider" {
 
 output "github_service_account" {
   description = "GitHub Actions service account email"
-  value       = google_service_account.github.email
+  value       = google_service_account.main["github"].email
 }

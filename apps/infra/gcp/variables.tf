@@ -55,81 +55,34 @@ variable "redis_memory_size_gb" {
 }
 
 # Cloud Run
-variable "api_cpu" {
-  description = "API Cloud Run CPU"
-  type        = string
-  default     = "1"
-}
-
-variable "api_memory" {
-  description = "API Cloud Run memory"
-  type        = string
-  default     = "512Mi"
-}
-
-variable "api_min_instances" {
-  description = "API minimum instances (keep at least 1 to avoid cold starts)"
-  type        = number
-  default     = 1
+variable "services" {
+  description = "Cloud Run size of each service. Omitted fields keep their defaults"
+  type = object({
+    api = optional(object({
+      cpu           = optional(string, "1")
+      memory        = optional(string, "512Mi")
+      min_instances = optional(number, 1)
+      max_instances = optional(number, 10)
+    }), {})
+    web = optional(object({
+      cpu           = optional(string, "1")
+      memory        = optional(string, "512Mi")
+      min_instances = optional(number, 0)
+      max_instances = optional(number, 10)
+    }), {})
+    worker = optional(object({
+      cpu           = optional(string, "1")
+      memory        = optional(string, "512Mi")
+      min_instances = optional(number, 0)
+      max_instances = optional(number, 5)
+    }), {})
+  })
+  default = {}
 
   validation {
-    condition     = var.api_min_instances >= 1
-    error_message = "api_min_instances must be at least 1."
+    condition     = var.services.api.min_instances >= 1
+    error_message = "services.api.min_instances must be at least 1 to avoid cold starts."
   }
-}
-
-variable "api_max_instances" {
-  description = "API maximum instances"
-  type        = number
-  default     = 10
-}
-
-variable "web_cpu" {
-  description = "Web Cloud Run CPU"
-  type        = string
-  default     = "1"
-}
-
-variable "web_memory" {
-  description = "Web Cloud Run memory"
-  type        = string
-  default     = "512Mi"
-}
-
-variable "web_min_instances" {
-  description = "Web minimum instances"
-  type        = number
-  default     = 0
-}
-
-variable "web_max_instances" {
-  description = "Web maximum instances"
-  type        = number
-  default     = 10
-}
-
-variable "worker_cpu" {
-  description = "Worker Cloud Run CPU"
-  type        = string
-  default     = "1"
-}
-
-variable "worker_memory" {
-  description = "Worker Cloud Run memory"
-  type        = string
-  default     = "512Mi"
-}
-
-variable "worker_min_instances" {
-  description = "Worker minimum instances"
-  type        = number
-  default     = 0
-}
-
-variable "worker_max_instances" {
-  description = "Worker maximum instances"
-  type        = number
-  default     = 5
 }
 
 # Domain
@@ -197,25 +150,11 @@ variable "schedules" {
   default = {}
 }
 
-# CI/CD
-variable "git_sha" {
-  description = "Git commit SHA for release tracking (passed from CI/CD)"
-  type        = string
-  default     = "latest"
-}
-
 # Secrets (passed via Infisical)
 variable "DATABASE_PASSWORD" {
   description = "Database user password"
   type        = string
   sensitive   = true
-}
-
-variable "DATABASE_URL" {
-  description = "Full database connection URL"
-  type        = string
-  sensitive   = true
-  default     = ""
 }
 
 variable "JWT_SECRET" {
@@ -289,40 +228,5 @@ variable "GOOGLE_AI_API_KEY" {
   description = "Google AI (Gemini) API key"
   type        = string
   sensitive   = true
-  default     = ""
-}
-
-# Observability
-variable "LANGFUSE_PUBLIC_KEY" {
-  description = "Langfuse public key for LLM observability"
-  type        = string
-  default     = ""
-}
-
-variable "LANGFUSE_SECRET_KEY" {
-  description = "Langfuse secret key"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-# Push Notifications
-variable "VAPID_PUBLIC_KEY" {
-  description = "VAPID public key for web push"
-  type        = string
-  default     = ""
-}
-
-variable "VAPID_PRIVATE_KEY" {
-  description = "VAPID private key for web push"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-# Internal
-variable "API_URL" {
-  description = "Internal API URL for service-to-service communication"
-  type        = string
   default     = ""
 }

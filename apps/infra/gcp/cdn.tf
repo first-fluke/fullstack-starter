@@ -25,7 +25,7 @@ resource "google_compute_region_network_endpoint_group" "web" {
   region                = var.region
 
   cloud_run {
-    service = google_cloud_run_v2_service.web.name
+    service = google_cloud_run_v2_service.main["web"].name
   }
 }
 
@@ -77,7 +77,7 @@ resource "google_compute_region_network_endpoint_group" "api" {
   region                = var.region
 
   cloud_run {
-    service = google_cloud_run_v2_service.api.name
+    service = google_cloud_run_v2_service.main["api"].name
   }
 }
 
