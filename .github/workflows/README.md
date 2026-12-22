@@ -9,7 +9,7 @@ Copy these patterns into product monorepos. Goal: keep private-repo
 |---------|-----|
 | `paths:` on `push` | Unrelated monorepo edits must not rebuild docker |
 | Never `packages/**` | Prefer explicit `packages/<name>/**` per consumer |
-| No `pull_request` on deploy | PR CI lives in `review.yml`; deploy = main only |
+| No `pull_request` on deploy | PR CI lives in `review.yml` and `tests.yml`; deploy = main only |
 | `concurrency` + `cancel-in-progress: true` | Rapid main pushes: only latest SHA finishes |
 | `docker/build-push-action` + `cache-from/to: type=gha,scope=<img>` | Warm builds cut 40–60% of docker time |
 | `permissions.actions: write` | Required to write GHA docker cache |
@@ -93,7 +93,7 @@ private Linux minutes count 1×.
 
 ## What not to do
 
-- Auto-deploy on every PR (test in `review.yml`, deploy on main/tag only)
+- Auto-deploy on every PR (test in `tests.yml`, deploy on main/tag only)
 - macOS/Windows matrix on every PR (10× / 2× billable)
 - `cancel-in-progress: false` on deploy when agents push many main commits
 - Bare `docker build && docker push` without GHA cache in monorepos that ship often
