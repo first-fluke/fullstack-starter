@@ -34,7 +34,7 @@ O Facebook pode não retornar um e-mail. Nesse caso, a API cria um placeholder e
 
 ## E-mail, senha e passkeys
 
-- `POST /api/auth/register`: cria um usuário local.
+- `POST /api/auth/register`: cria um usuário local. A senha precisa de pelo menos 8 caracteres e de no máximo 72 bytes em UTF-8, o limite do bcrypt.
 - `POST /api/auth/login`: verifica o e-mail normalizado e o password hash bcrypt.
 - `POST /api/auth/refresh`: rotaciona o refresh token.
 - `POST /api/auth/passkeys/register/options` e `/verify`: registra uma passkey para um usuário autenticado.

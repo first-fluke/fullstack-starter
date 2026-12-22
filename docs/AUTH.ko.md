@@ -36,7 +36,7 @@ Facebook은 이메일을 반환하지 않을 수 있습니다. 이때 API는 전
 
 ## 이메일과 비밀번호
 
-- `POST /api/auth/register`: local user를 만들고 token을 반환합니다.
+- `POST /api/auth/register`: local user를 만들고 token을 반환합니다. 비밀번호는 8자 이상, bcrypt 한도인 UTF-8 기준 72바이트 이하여야 합니다. 한글은 한 글자가 3바이트입니다.
 - `POST /api/auth/login`: 정규화된 email과 bcrypt password hash를 검증합니다.
 - `POST /api/auth/refresh`: refresh token을 원자적으로 교체합니다. 만료된 refresh token에는 401로 응답합니다.
 - `POST /api/auth/logout`: 현재 access/refresh token을 폐기합니다.

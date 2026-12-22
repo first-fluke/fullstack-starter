@@ -34,7 +34,7 @@ Facebook がメールアドレスを返さない場合、API は配信不能な 
 
 ## メール、パスワード、パスキー
 
-- `POST /api/auth/register`: ローカルユーザーを作成します。
+- `POST /api/auth/register`: ローカルユーザーを作成します。パスワードは 8 文字以上、UTF-8 で 72 バイト以下（bcrypt の上限）です。
 - `POST /api/auth/login`: 正規化されたメールアドレスと bcrypt password hash を検証します。
 - `POST /api/auth/refresh`: refresh token をローテーションします。
 - `POST /api/auth/passkeys/register/options` と `/verify`: 認証済みユーザーにパスキーを登録します。

@@ -111,6 +111,37 @@ def test_duplicate_email_registration_is_rejected(client: TestClient) -> None:
     assert second_response.json()["detail"] == "Email already registered"
 
 
+@pytest.mark.parametrize("password", ["a" * 73, "가" * 25])
+def test_register_rejects_a_password_over_72_bytes(
+    client: TestClient, password: str
+) -> None:
+    """The bcrypt limit counts UTF-8 bytes: 25 Hangul characters are 75 bytes."""
+    _reset_all()
+    response = client.post(
+        "/api/auth/register", json={"email": "long@gmail.com", "password": password}
+    )
+    assert response.status_code == 400
+    assert (
+        response.json()["detail"] == "Password must be at most 72 bytes long in UTF-8"
+    )
+
+
+def test_password_of_72_bytes_works_and_a_longer_one_is_just_wrong(
+    client: TestClient,
+) -> None:
+    """Sign-in answers an over-long password like any wrong password."""
+    _reset_all()
+    account = {"email": "limit@gmail.com", "password": "가" * 24}
+    assert client.post("/api/auth/register", json=account).status_code == 201
+    assert client.post("/api/auth/login", json=account).status_code == 200
+
+    too_long = client.post(
+        "/api/auth/login", json={**account, "password": "가" * 24 + "a"}
+    )
+    assert too_long.status_code == 401
+    assert too_long.json()["detail"] == "Invalid email or password"
+
+
 # ---------------------------------------------------------------------------
 # Rate-limit tests
 # ---------------------------------------------------------------------------

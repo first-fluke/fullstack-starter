@@ -95,6 +95,12 @@ def validate_password_strength(password: str) -> None:
             status_code=HTTP_400_BAD_REQUEST,
             detail="Password must be at least 8 characters long",
         )
+    # bcrypt refuses longer input. The limit is in bytes, not characters.
+    if len(password.encode()) > 72:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST,
+            detail="Password must be at most 72 bytes long in UTF-8",
+        )
 
 
 def hash_password(password: str) -> str:

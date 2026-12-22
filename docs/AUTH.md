@@ -36,7 +36,7 @@ Facebook may omit email. In that case, the API creates a non-deliverable placeho
 
 ## Email and password
 
-- `POST /api/auth/register` creates a local user and returns tokens.
+- `POST /api/auth/register` creates a local user and returns tokens. The password needs at least 8 characters and at most 72 bytes in UTF-8, the bcrypt limit. Most Korean, Japanese and Chinese characters take 3 bytes.
 - `POST /api/auth/login` verifies the normalized email and bcrypt password hash.
 - `POST /api/auth/refresh` rotates refresh tokens atomically. An expired refresh token answers 401.
 - `POST /api/auth/logout` revokes the current access and refresh tokens.
