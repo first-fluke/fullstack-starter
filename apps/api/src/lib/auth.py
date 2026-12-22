@@ -1,34 +1,43 @@
+"""First-party JWE tokens, password hashing, and request authentication."""
+
 import hashlib
-import json
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from functools import wraps
 from typing import Any, Literal
 from uuid import uuid4
 
 import bcrypt
 import msgspec
 from jwcrypto import jwe, jwk
-from jwcrypto.common import JWException
 from litestar import Request
 from litestar.connection import ASGIConnection
 from litestar.di import NamedDependency
-from litestar.exceptions import HTTPException
+from litestar.exceptions import (
+    ClientException,
+    HTTPException,
+    NotAuthorizedException,
+)
 from litestar.handlers.base import BaseRouteHandler
 from litestar.middleware.authentication import (
     AbstractAuthenticationMiddleware,
     AuthenticationResult,
 )
-from litestar.status_codes import HTTP_400_BAD_REQUEST, HTTP_401_UNAUTHORIZED
 
 from src.lib.config import settings
+from src.lib.stores import is_revoked
+
+TokenType = Literal["access", "refresh"]
+
+_LIFETIMES: dict[TokenType, timedelta] = {
+    "access": timedelta(hours=1),
+    "refresh": timedelta(days=7),
+}
 
 
 class TokenPayload(msgspec.Struct):
-    """JWT/JWE token payload."""
+    """JWE token payload."""
 
     user_id: str
-    token_type: Literal["access", "refresh"]
+    token_type: TokenType
     exp: int
     iat: int
     jti: str
@@ -63,24 +72,13 @@ class RefreshTokenRequest(msgspec.Struct):
     refresh_token: str
 
 
-class OAuthUserInfo(msgspec.Struct):
-    """OAuth user information from provider."""
-
-    id: str
-    email: str | None = None
-    name: str | None = None
-    image: str | None = None
-    email_verified: bool = False
-
-
 class CurrentUserInfo(msgspec.Struct):
-    """Current authenticated user info."""
+    """Current authenticated user."""
 
     id: str
-    email: str | None = None
-    name: str | None = None
-    image: str | None = None
-    email_verified: bool = False
+
+
+CurrentUser = NamedDependency[CurrentUserInfo]
 
 
 def normalize_email(email: str) -> str:
@@ -88,35 +86,28 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
-def validate_password_strength(password: str) -> None:
-    """Validate password minimum requirements."""
-    if len(password) < 8:
-        raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST,
-            detail="Password must be at least 8 characters long",
-        )
-    # bcrypt refuses longer input. The limit is in bytes, not characters.
-    if len(password.encode()) > 72:
-        raise HTTPException(
-            status_code=HTTP_400_BAD_REQUEST,
-            detail="Password must be at most 72 bytes long in UTF-8",
-        )
-
-
 def hash_password(password: str) -> str:
     """Hash a password with bcrypt."""
-    validate_password_strength(password)
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    if len(password) < 8:
+        raise ClientException("Password must be at least 8 characters long")
+    encoded = password.encode()
+    # bcrypt refuses longer input. The limit is in bytes, not characters.
+    if len(encoded) > 72:
+        raise ClientException("Password must be at most 72 bytes long in UTF-8")
+    return bcrypt.hashpw(encoded, bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:
     """Verify a password against a stored bcrypt hash."""
-    if not password_hash:
-        return False
     try:
-        return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+        return bcrypt.checkpw(password.encode(), (password_hash or "").encode())
     except ValueError:
         return False
+
+
+def unauthorized(detail: str) -> NotAuthorizedException:
+    """Build a 401 that names the Bearer scheme."""
+    return NotAuthorizedException(detail=detail, headers={"WWW-Authenticate": "Bearer"})
 
 
 def _get_jwe_key() -> jwk.JWK:
@@ -125,184 +116,84 @@ def _get_jwe_key() -> jwk.JWK:
     return jwk.JWK(kty="oct", k=jwk.base64url_encode(digest))
 
 
-def create_access_token(user_id: str) -> str:
-    """Create JWE access token."""
+def create_token(user_id: str, token_type: TokenType) -> str:
+    """Create an encrypted access or refresh token."""
     now = datetime.now(UTC)
-    payload = {
-        "user_id": user_id,
-        "token_type": "access",
-        "exp": int((now + timedelta(hours=1)).timestamp()),
-        "iat": int(now.timestamp()),
-        "jti": str(uuid4()),
-    }
-
-    key = _get_jwe_key()
-    jwe_token = jwe.JWE(
-        json.dumps(payload).encode("utf-8"),
-        recipient=key,
+    payload = TokenPayload(
+        user_id=user_id,
+        token_type=token_type,
+        exp=int((now + _LIFETIMES[token_type]).timestamp()),
+        iat=int(now.timestamp()),
+        jti=str(uuid4()),
+    )
+    token = jwe.JWE(
+        msgspec.json.encode(payload),
+        recipient=_get_jwe_key(),
         protected={"alg": "A256KW", "enc": "A256GCM"},
     )
-    return str(jwe_token.serialize(compact=True))
+    return str(token.serialize(compact=True))
 
 
-def create_refresh_token(user_id: str) -> str:
-    """Create JWE refresh token."""
-    now = datetime.now(UTC)
-    payload = {
-        "user_id": user_id,
-        "token_type": "refresh",
-        "exp": int((now + timedelta(days=7)).timestamp()),
-        "iat": int(now.timestamp()),
-        "jti": str(uuid4()),
-    }
-
-    key = _get_jwe_key()
-    jwe_token = jwe.JWE(
-        json.dumps(payload).encode("utf-8"),
-        recipient=key,
-        protected={"alg": "A256KW", "enc": "A256GCM"},
+def issue_tokens(user_id: str) -> TokenResponse:
+    """Issue a new access and refresh token pair."""
+    return TokenResponse(
+        access_token=create_token(user_id, "access"),
+        refresh_token=create_token(user_id, "refresh"),
     )
-    return str(jwe_token.serialize(compact=True))
 
 
 def decode_token(token: str) -> TokenPayload:
-    """Decode and validate JWE token."""
+    """Decrypt a token and read its payload."""
     try:
-        key = _get_jwe_key()
-        jwe_token = jwe.JWE()
-        jwe_token.deserialize(token)
-        jwe_token.decrypt(key)
-        return msgspec.json.decode(jwe_token.payload, type=TokenPayload)
-    except JWException:
-        raise HTTPException(
-            status_code=HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from None
+        encrypted = jwe.JWE()
+        encrypted.deserialize(token)
+        encrypted.decrypt(_get_jwe_key())
+        return msgspec.json.decode(encrypted.payload, type=TokenPayload)
     except Exception:
-        raise HTTPException(
-            status_code=HTTP_401_UNAUTHORIZED,
-            detail="Invalid token",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from None
+        raise unauthorized("Invalid token") from None
 
 
-async def _authenticate_connection(
+async def _authenticate(
     connection: ASGIConnection[Any, Any, Any, Any],
 ) -> tuple[CurrentUserInfo, TokenPayload]:
     """Validate the Authorization Bearer token on an ASGIConnection."""
-    auth_header = connection.headers.get("Authorization")
-    if not auth_header or not auth_header.startswith("Bearer "):
-        raise HTTPException(
-            status_code=HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    token = auth_header.replace("Bearer ", "")
-    payload = decode_token(token)
-
+    auth_header = connection.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise unauthorized("Not authenticated")
+    payload = decode_token(auth_header.removeprefix("Bearer "))
     if payload.token_type != "access":  # noqa: S105
-        raise HTTPException(
-            status_code=HTTP_401_UNAUTHORIZED,
-            detail="Invalid token type",
-        )
-
+        raise unauthorized("Invalid token type")
     if datetime.now(UTC).timestamp() > payload.exp:
-        raise HTTPException(
-            status_code=HTTP_401_UNAUTHORIZED,
-            detail="Token expired",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    from src.lib.token_store import is_revoked
-
+        raise unauthorized("Token expired")
     if await is_revoked(payload.jti):
-        raise HTTPException(
-            status_code=HTTP_401_UNAUTHORIZED,
-            detail="Token has been revoked",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
+        raise unauthorized("Token has been revoked")
     return CurrentUserInfo(id=payload.user_id), payload
 
 
 class JWEAuthenticationMiddleware(AbstractAuthenticationMiddleware):
-    """Litestar middleware that populates ``request.user`` and ``request.auth``.
-
-    When a valid Bearer JWE access token is present, ``scope['user']`` is set to
-    ``CurrentUserInfo`` and ``scope['auth']`` is set to ``TokenPayload``.
-    Unauthenticated requests set both to ``None`` so public routes remain accessible
-    while protected routes enforce auth via ``require_auth_guard`` or ``CurrentUser``.
-    """
+    """Fill ``request.user`` and ``request.auth``, or set both to ``None``."""
 
     async def authenticate_request(
         self, connection: ASGIConnection[Any, Any, Any, Any]
     ) -> AuthenticationResult:
-        auth_header = connection.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            return AuthenticationResult(user=None, auth=None)
         try:
-            user, payload = await _authenticate_connection(connection)
-            return AuthenticationResult(user=user, auth=payload)
+            user, payload = await _authenticate(connection)
         except HTTPException:
             return AuthenticationResult(user=None, auth=None)
+        return AuthenticationResult(user=user, auth=payload)
 
 
 async def require_auth_guard(
-    connection: ASGIConnection[Any, Any, Any, Any],
-    _: BaseRouteHandler,
+    connection: ASGIConnection[Any, Any, Any, Any], _: BaseRouteHandler
 ) -> None:
     """Litestar Guard that enforces a valid Bearer access token on a route."""
-    user = connection.scope.get("user")
-    if isinstance(user, CurrentUserInfo):
-        return
-    user, payload = await _authenticate_connection(connection)
-    connection.scope["user"] = user
-    connection.scope["auth"] = payload
+    if connection.scope.get("user") is None:
+        user, payload = await _authenticate(connection)
+        connection.scope["user"] = user
+        connection.scope["auth"] = payload
 
 
 async def get_current_user(request: Request[Any, Any, Any]) -> CurrentUserInfo:
-    """Get current authenticated user from request scope or Authorization header."""
-    user = request.scope.get("user")
-    if isinstance(user, CurrentUserInfo):
-        return user
-    user, payload = await _authenticate_connection(request)
-    request.scope["user"] = user
-    request.scope["auth"] = payload
-    return user
-
-
-async def get_optional_user(
-    request: Request[Any, Any, Any],
-) -> CurrentUserInfo | None:
-    """Get current user if authenticated, otherwise None."""
-    user = request.scope.get("user")
-    if isinstance(user, CurrentUserInfo):
-        return user
-    try:
-        return await get_current_user(request)
-    except HTTPException:
-        return None
-
-
-CurrentUser = NamedDependency[CurrentUserInfo]
-OptionalUser = NamedDependency[CurrentUserInfo | None]
-
-
-def require_auth(
-    func: Callable[..., Any] | None = None,
-) -> Callable[..., Any]:
-    """Decorator to require authentication on a route."""
-
-    def decorator(f: Callable[..., Any]) -> Callable[..., Any]:
-        @wraps(f)
-        async def wrapper(*args: Any, **kwargs: Any) -> Any:
-            return await f(*args, **kwargs)
-
-        wrapper.__annotations__ = dict(f.__annotations__)
-        return wrapper
-
-    if func is not None:
-        return decorator(func)
-    return decorator
+    """Return the authenticated user or answer 401."""
+    await require_auth_guard(request, request.route_handler)
+    return request.user

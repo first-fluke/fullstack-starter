@@ -44,12 +44,10 @@ known-first-party = ["src"]
 "alembic/**/*.py" = ["E501"]
 # Lazy imports kept by design (optional extras / circular guards / heavy startup):
 "src/lib/ai/telemetry.py" = ["PLC0415"]  # optional GenAI instrumentor packages
-"src/lib/auth.py" = ["PLC0415"]  # avoid circular import with token_store
 "src/lib/rate_limit.py" = ["PLC0415"]  # lazy redis client
 "src/lib/storage/azure.py" = ["PLC0415"]  # optional storage-azure extra
 "src/lib/storage/factory.py" = ["PLC0415"]  # optional backend adapter
 "src/lib/telemetry.py" = ["PLC0415"]  # defer heavy OTel imports until startup
-"src/lib/token_store.py" = ["PLC0415"]  # lazy redis client
 "src/main.py" = ["PLC0415"]  # lazy redis client for health check
 "tests/test_storage_factory.py" = ["PLC0415"]  # guarded by pytest.importorskip
 "tests/conftest.py" = ["PLC0415"]  # lazy import after env vars are configured

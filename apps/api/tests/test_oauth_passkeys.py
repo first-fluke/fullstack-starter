@@ -13,9 +13,9 @@ from litestar.testing import TestClient
 import src.auth.oauth_service as oauth_module
 import src.lib.email_validation as email_validation_module
 import src.lib.rate_limit as rate_limit_module
-from src.auth.ephemeral_store import ephemeral_auth_store
 from src.lib.config import settings
 from src.lib.database import async_session_factory
+from src.lib.stores import get_state, put_once
 from src.users.model import User
 
 
@@ -96,21 +96,21 @@ class _FakeFacebookClient:
 def _configure_google(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "google-client-id")
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "google-client-secret")
-    ephemeral_auth_store.clear()
+    get_state.cache_clear()
     rate_limit_module._rate_limiter_registry.clear()
 
 
 def _configure_facebook(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "FACEBOOK_CLIENT_ID", "facebook-client-id")
     monkeypatch.setattr(settings, "FACEBOOK_CLIENT_SECRET", "facebook-client-secret")
-    ephemeral_auth_store.clear()
+    get_state.cache_clear()
     rate_limit_module._rate_limiter_registry.clear()
 
 
 def _configure_github(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "GITHUB_CLIENT_ID", "github-client-id")
     monkeypatch.setattr(settings, "GITHUB_CLIENT_SECRET", "github-client-secret")
-    ephemeral_auth_store.clear()
+    get_state.cache_clear()
     rate_limit_module._rate_limiter_registry.clear()
 
 
@@ -195,7 +195,8 @@ def test_mobile_oauth_requires_client_pkce(
 
     verifier = "mobile-verifier-abcdefghijklmnopqrstuvwxyz-0123456789"
     challenge = (
-        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+        base64
+        .urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
         .rstrip(b"=")
         .decode()
     )
@@ -213,15 +214,16 @@ def test_mobile_oauth_requires_client_pkce(
 
 @pytest.mark.anyio
 async def test_mobile_exchange_code_is_bound_to_verifier(client: TestClient) -> None:
-    ephemeral_auth_store.clear()
+    get_state.cache_clear()
     verifier = "mobile-verifier-abcdefghijklmnopqrstuvwxyz-0123456789"
     challenge = (
-        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+        base64
+        .urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
         .rstrip(b"=")
         .decode()
     )
     exchange_code = "mobile-exchange-code-abcdefghijklmnopqrstuvwxyz"
-    await ephemeral_auth_store.put(
+    await put_once(
         "oauth-code",
         exchange_code,
         {
@@ -340,11 +342,10 @@ def test_existing_oauth_user_signs_in_without_revalidation(
     domain today, but such accounts exist). ``validate_signup_email`` must
     never run for the existing-user path: no DNS check, no 400.
     """
+
     async def _seed() -> None:
         async with async_session_factory() as session:
-            session.add(
-                User(email="legacy@example.com", email_verified=True)
-            )
+            session.add(User(email="legacy@example.com", email_verified=True))
             await session.commit()
 
     asyncio.run(_seed())
@@ -388,7 +389,7 @@ def test_oauth_authorize_unconfigured_provider_returns_400(
     """An unknown caller for an unconfigured provider gets 400, not 5xx."""
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", None)
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", None)
-    ephemeral_auth_store.clear()
+    get_state.cache_clear()
     rate_limit_module._rate_limiter_registry.clear()
     response = client.get(
         "/api/auth/oauth/google/authorize",

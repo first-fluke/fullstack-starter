@@ -25,19 +25,12 @@ from sqlalchemy import text
 from src.ai.router import router as ai_router
 from src.auth.router import router as auth_router
 from src.lib.ai import aclose_ai_provider
-from src.lib.auth import JWEAuthenticationMiddleware
+from src.lib.auth import JWEAuthenticationMiddleware, get_current_user
 from src.lib.body_limit import BodySizeLimitMiddleware
 from src.lib.config import settings
-from src.lib.database import async_session_factory
-from src.lib.dependencies import (
-    get_current_user,
-    get_db,
-    get_optional_user,
-    get_storage_provider,
-)
+from src.lib.database import async_session_factory, get_db
 from src.lib.logging import configure_logging, get_logger, get_structlog_plugin
-from src.lib.storage import aclose_storage_provider
-from src.lib.stores import create_store_registry
+from src.lib.storage import aclose_storage_provider, get_storage_provider
 from src.lib.telemetry import (
     configure_telemetry,
     get_opentelemetry_plugin,
@@ -305,9 +298,7 @@ app = Litestar(
         "db": Provide(get_db),
         "storage": Provide(get_storage_provider, sync_to_thread=False),
         "current_user": Provide(get_current_user),
-        "optional_user": Provide(get_optional_user),
     },
-    stores=create_store_registry(),
     request_max_body_size=settings.MAX_BODY_SIZE,
     middleware=[
         DefineMiddleware(BodySizeLimitMiddleware, max_body_size=settings.MAX_BODY_SIZE),

@@ -23,7 +23,7 @@ from src.lib.ai import (
     extract_chat_messages,
     get_ai_provider,
 )
-from src.lib.auth import create_access_token
+from src.lib.auth import create_token
 from src.lib.config import settings
 
 
@@ -76,7 +76,7 @@ def _parse_sse_events(body: str) -> list[dict[str, Any]]:
 
 
 def _auth_headers() -> dict[str, str]:
-    access = create_access_token("user-test-1")
+    access = create_token("user-test-1", "access")
     return {"Authorization": f"Bearer {access}"}
 
 
