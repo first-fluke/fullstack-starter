@@ -2,9 +2,10 @@
 
 from litestar import Litestar, get
 from litestar.exceptions import NotAuthorizedException
+from litestar.middleware import DefineMiddleware
 from litestar.testing import TestClient
 
-from src.main import app
+from src.main import RequestIDMiddleware, app
 
 
 def test_validation_failure_uses_litestar_body(client: TestClient[Litestar]) -> None:
@@ -48,13 +49,19 @@ async def forbidden() -> None:
 def test_unhandled_exception_uses_error_response() -> None:
     errors_app = Litestar(
         route_handlers=[boom, forbidden],
+        middleware=[DefineMiddleware(RequestIDMiddleware)],
         exception_handlers=app.exception_handlers,
     )
     with TestClient(errors_app) as client:
         unhandled = client.get("/boom")
+        named = client.get("/boom", headers={"X-Request-ID": "from-client"})
         handled = client.get("/forbidden")
 
     assert unhandled.status_code == 500
     assert unhandled.json()["error"] == "internal_server_error"
+    # The id the server made up is the one it reports in the header.
+    assert unhandled.json()["request_id"]
+    assert unhandled.json()["request_id"] == unhandled.headers["X-Request-ID"]
+    assert named.json()["request_id"] == "from-client"
     assert handled.status_code == 401
     assert handled.json() == {"status_code": 401, "detail": "Nope"}
