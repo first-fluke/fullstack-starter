@@ -9,6 +9,7 @@ locals {
       REDIS_PORT                                = tostring(google_redis_instance.main.port)
       JWT_SECRET                                = var.JWT_SECRET
       JWE_SECRET_KEY                            = var.JWT_SECRET
+      FORWARDED_ALLOW_IPS                       = local.api_proxies
       API_PUBLIC_URL                            = local.api_public_url
       CORS_ORIGINS                              = jsonencode([local.web_public_url])
       OAUTH_ALLOWED_WEB_ORIGINS                 = jsonencode([local.web_public_url])

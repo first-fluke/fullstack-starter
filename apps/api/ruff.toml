@@ -4,7 +4,6 @@ extend = "../../ruff.toml"
 "alembic/**/*.py" = ["E501"]
 # Lazy imports kept by design (optional extras / circular guards / heavy startup):
 "src/lib/ai/telemetry.py" = ["PLC0415"]  # optional GenAI instrumentor packages
-"src/lib/rate_limit.py" = ["PLC0415"]  # lazy redis client
 "src/lib/storage/azure.py" = ["PLC0415"]  # optional storage-azure extra
 "src/lib/storage/factory.py" = ["PLC0415"]  # optional backend adapter
 "src/lib/telemetry.py" = ["PLC0415"]  # defer heavy OTel imports until startup

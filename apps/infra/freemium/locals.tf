@@ -15,9 +15,11 @@ locals {
   )
 
   api_env_vars = {
-    PROJECT_ENV               = "prod"
-    DATABASE_URL              = "${local.database_url}?ssl=require"
-    JWE_SECRET_KEY            = var.jwe_secret_key
+    PROJECT_ENV    = "prod"
+    DATABASE_URL   = "${local.database_url}?ssl=require"
+    JWE_SECRET_KEY = var.jwe_secret_key
+    # Vercel starts uvicorn behind a local proxy and overwrites X-Forwarded-For.
+    FORWARDED_ALLOW_IPS       = "127.0.0.1"
     API_PUBLIC_URL            = local.api_url
     CORS_ORIGINS              = local.web_origins
     OAUTH_ALLOWED_WEB_ORIGINS = local.web_origins

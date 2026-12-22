@@ -64,7 +64,8 @@ def get_state() -> _MemoryState | _RedisState:
     if settings.REDIS_URL:
         return _RedisState(settings.REDIS_URL)
     logger.warning(
-        "REDIS_URL is not set: revoked tokens are not shared across replicas"
+        "REDIS_URL is not set: revoked tokens and rate limits are not shared "
+        "across replicas"
     )
     return _MemoryState()
 

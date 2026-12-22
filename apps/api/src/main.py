@@ -18,6 +18,7 @@ from litestar.status_codes import (
     HTTP_500_INTERNAL_SERVER_ERROR,
     HTTP_503_SERVICE_UNAVAILABLE,
 )
+from litestar.stores.redis import RedisStore
 from litestar.types import ASGIApp, Message, Receive, Scope, Send
 from opentelemetry import trace
 from sqlalchemy import text
@@ -301,6 +302,9 @@ app = Litestar(
         "storage": Provide(get_storage_provider, sync_to_thread=False),
         "current_user": Provide(get_current_user),
     },
+    stores={"rate_limit": RedisStore.with_client(url=settings.REDIS_URL)}
+    if settings.REDIS_URL
+    else None,
     request_max_body_size=settings.MAX_BODY_SIZE,
     middleware=[
         DefineMiddleware(BodySizeLimitMiddleware, max_body_size=settings.MAX_BODY_SIZE),

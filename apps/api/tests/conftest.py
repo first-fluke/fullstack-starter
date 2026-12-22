@@ -65,6 +65,12 @@ def _stub_email_deliverability(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def reset_rate_limits() -> None:
+    """Give each test its own rate-limit counts."""
+    asyncio.run(app.stores.get("rate_limit").delete_all())
+
+
+@pytest.fixture(autouse=True)
 def reset_database() -> None:
     """Reset the SQLite test database for each test."""
 
