@@ -55,11 +55,11 @@
           {
             "name": "oma-hook-PostToolUse",
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUse' --matcher 'Edit|Write|NotebookEdit|Skill|Read|MultiEdit'",
-            "timeout": 24
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUse' --matcher 'Skill|Read|Edit|Write|MultiEdit'",
+            "timeout": 19
           }
         ],
-        "matcher": "Edit|Write|NotebookEdit|Skill|Read|MultiEdit"
+        "matcher": "Skill|Read|Edit|Write|MultiEdit"
       }
     ],
     "SubagentStart": [
@@ -89,7 +89,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "'bun' \"$CLAUDE_PROJECT_DIR/.claude/hooks/oma/hud.ts\""
+    "command": "'bun' \"$CLAUDE_PROJECT_DIR/.agents/hooks/core/hud.ts\""
   },
   "permissions": {
     "allow": [

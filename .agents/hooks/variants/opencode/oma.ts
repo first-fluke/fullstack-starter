@@ -2,27 +2,14 @@
  * oh-my-agent — opencode (Sst opencode) plugin bridge.
  *
  * SSOT source. At install time `installOpencodePlugin` copies this file to
- * `.opencode/plugins/oma/oma.ts` alongside the core hook scripts, and
- * `registerOpencodePlugin` adds it to `.opencode/opencode.jsonc` (the nested
- * subdir is invisible to opencode's flat auto-discovery).
+ * `.opencode/plugins/oma/oma.ts`, and `registerOpencodePlugin` adds it to
+ * `.opencode/opencode.jsonc` (the nested subdir is invisible to opencode's
+ * flat auto-discovery).
  *
- * Why a bridge instead of a per-vendor variants JSON entry: opencode does NOT
- * register settings-file hooks like the other vendors. It loads in-process
- * TypeScript plugins whose handlers are invoked with an `(input, output)` pair
- * and are expected to MUTATE `output` (return values are ignored). So rather
- * than the generic `installHooksFromVariant` path (events → settings file →
- * `bun <script>` subprocess), opencode gets this thin shim that maps opencode
- * lifecycle handlers onto oma's existing, vendor-agnostic core scripts via
- * subprocess. All matching logic stays in the core scripts.
- *
- * The core scripts installed under `.opencode/plugins/oma/` are not recognised
- * as an opencode vendor (there is no `.opencode` case in the shared
- * `inferVendorFromScriptPath`), so they resolve to the `claude` output dialect.
- * This bridge therefore reads the claude-shaped stdout: `additionalContext`
- * for prompt hooks, `hookSpecificOutput.updatedInput.command` for PreToolUse,
- * and `{ decision: "block", reason }` for the Stop equivalent. Extraction is
- * defensive (top-level OR `hookSpecificOutput`) so a dialect shift does not
- * silently break the bridge.
+ * opencode has no settings-file hooks: it loads in-process plugins whose
+ * handlers get an `(input, output)` pair and MUTATE `output` (return values
+ * are ignored). This bridge passes each event to `oma hook run --raw` and
+ * applies the result.
  *
  * Intentionally dependency-free (no @opencode-ai/plugin import) so this file
  * works in any user project without requiring opencode as a dev dependency.
@@ -30,22 +17,20 @@
  *
  * Event mapping:
  *   chat.message                        ← UserPromptSubmit
- *       Extracts user text from output.parts, runs keyword-detector +
- *       skill-injector, and stashes the resulting context per session (keyed
- *       by input.sessionID). The opencode session id is forwarded to the core
- *       scripts so keyword-detector's persistent-mode activation writes a
- *       session-scoped state file (an unresolved id would refuse to persist).
+ *       Extracts user text from output.parts and stashes the resulting
+ *       context per session (keyed by input.sessionID). The session id is
+ *       forwarded because keyword-detector refuses to persist a workflow
+ *       without one.
  *   experimental.chat.system.transform  ← context injection
  *       Peeks the stashed context for input.sessionID and pushes it onto
  *       output.system. Non-consuming: the stash is refreshed (or cleared)
  *       every chat.message, so re-injection across model calls in a turn is
  *       harmless and a chat.message→transform ordering assumption cannot
  *       permanently drop context.
- *   tool.execute.before                 ← PreToolUse (bash only)
- *       Runs scm-guard first (throws to block `git add` of likely-secret
- *       files — throwing is opencode's documented block mechanism, see
- *       opencode.ai/docs/plugins), then test-filter on output.args.command,
- *       writing the rewritten command back onto output.args.command.
+ *   tool.execute.before                 ← PreToolUse (shell tool only)
+ *       A block (scm-guard) throws, opencode's documented block mechanism
+ *       (opencode.ai/docs/plugins); a rewrite (test-filter) goes back onto
+ *       output.args.command.
  *       Known upstream caveat: plugin hooks do not intercept subagent tool
  *       calls (anomalyco/opencode#5894), so the guard covers the primary
  *       agent only.
@@ -65,141 +50,76 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-/**
- * persistent-mode may run a goal stop gate (25s cap in persistent-mode.ts).
- * Its budget matches the variant Stop handler timeout (30s) so this bridge
- * never kills the hook mid-gate — the other core scripts keep 5s.
- */
-const PERSISTENT_MODE_TIMEOUT_MS = 30_000;
+/** The shell tool: `bash` on opencode 1.x / Kilo, `shell` on opencode 2.x. */
+const SHELL_TOOLS = new Set(["bash", "shell"]);
 
 /**
- * Tools that can load a skill: the native `skill` tool, `read`, and the shell
- * (`bash` on opencode 1.x / Kilo, `shell` on opencode 2.x).
+ * Prefix of every persistent-mode reinforcement. The bridge posts it as a
+ * prompt, so it comes back through chat.message; it is not a user turn.
  */
-const SKILL_LOAD_TOOLS = new Set(["skill", "read", "bash", "shell"]);
+const REENTRY_SENTINEL = "[OMA PERSISTENT MODE:";
 
-/** Absolute path to a core script copied next to this bridge at install time. */
-function corePath(script: string): string {
-  return fileURLToPath(new URL(`./${script}`, import.meta.url));
+/**
+ * Tools that can load a skill: the native `skill` tool, `read`, and the shell.
+ */
+const SKILL_LOAD_TOOLS = new Set(["skill", "read", ...SHELL_TOOLS]);
+
+/** The result of an oma hook event; `type` says which fields are set. */
+interface HookResult {
+  type?: "context" | "mutate" | "block";
+  additionalContext?: string;
+  updatedInput?: { command?: string };
+  reason?: string;
 }
 
+/** Bound to the global OMA home by a global install. */
+const OMA_HOME = "" as string;
+
 /**
- * Directory of this bridge, exported to the handlers as OMA_HOOK_BRIDGE_DIR so
- * test-filter finds `filter-test-output.sh` when the bridge ships as the
- * `oh-my-agent-opencode` npm package (outside the project tree).
+ * test-filter finds `filter-test-output.sh` beside this file when it ships as
+ * the `oh-my-agent-opencode` npm package, outside the project tree.
  */
 function bridgeEnv(): NodeJS.ProcessEnv {
   try {
-    return {
-      ...process.env,
-      OMA_HOOK_BRIDGE_DIR: fileURLToPath(new URL(".", import.meta.url)),
-    };
+    const dir = fileURLToPath(new URL(".", import.meta.url));
+    return { OMA_HOOK_BRIDGE_DIR: dir, ...(OMA_HOME && { OMA_HOME }) };
   } catch {
-    return process.env;
+    return {};
   }
 }
 
 /**
- * Run an oma core hook script as a subprocess: feed it JSON on stdin, parse
- * its JSON stdout. Fail-open (returns null) on any error — a broken hook must
- * never block the agent. Spawns with `cwd` = opencode's working directory so
- * the core scripts resolve the project (git) root the same way they do for
- * every other vendor. Non-zero exit (persistent-mode blocks with exit 2) is
- * expected: stdout is still captured and parsed.
+ * Run one event through the installed CLI. Null when no handler has anything
+ * to say, and on any failure: a broken hook must never block the agent. The
+ * time limit covers the handlers' own (25s for a stop gate, 20s for a merge
+ * check), so oma stops a slow one and not this bridge.
  */
-function runCore(
-  script: string,
+function omaHook(
+  event: string,
   payload: Record<string, unknown>,
   cwd: string,
-  timeoutMs = 5000,
-): Record<string, unknown> | null {
+): HookResult | null {
   try {
-    const res = spawnSync("bun", [corePath(script)], {
-      input: JSON.stringify(payload),
-      cwd,
-      encoding: "utf-8",
-      timeout: timeoutMs,
-      env: bridgeEnv(),
-    });
-    const out = (res.stdout ?? "").trim();
-    if (!out) return null;
-    return JSON.parse(out) as Record<string, unknown>;
+    const bin = process.env.OMA_BIN || "oma";
+    const { stdout } = spawnSync(
+      bin,
+      ["hook", "run", "--vendor", "opencode", "--event", event, "--raw"],
+      {
+        input: JSON.stringify({ ...payload, cwd }),
+        cwd,
+        encoding: "utf-8",
+        timeout: ["PreToolUse", "Stop"].includes(event) ? 40_000 : 15_000,
+        maxBuffer: 4 * 1024 * 1024,
+        env: { ...process.env, ...bridgeEnv() },
+        // A bare name on Windows resolves to `oma.cmd` only through the shell;
+        // the arguments are fixed literals.
+        shell: process.platform === "win32" && !/[\\/]/.test(bin),
+      },
+    );
+    return stdout ? (JSON.parse(stdout) as HookResult) : null;
   } catch {
     return null;
   }
-}
-
-/**
- * Extract injected context from a prompt-hook (keyword-detector / skill-
- * injector) result. The core scripts emit the `claude` dialect, which carries
- * `additionalContext` both at the top level and under `hookSpecificOutput`;
- * read either so a dialect change does not silently drop context.
- */
-function extractAdditionalContext(
-  out: Record<string, unknown> | null,
-): string | null {
-  if (!out) return null;
-  if (typeof out.additionalContext === "string" && out.additionalContext) {
-    return out.additionalContext;
-  }
-  const hso = out.hookSpecificOutput;
-  if (hso && typeof hso === "object") {
-    const nested = (hso as Record<string, unknown>).additionalContext;
-    if (typeof nested === "string" && nested) return nested;
-  }
-  return null;
-}
-
-/**
- * Extract the rewritten command from a test-filter (PreToolUse) result. The
- * `claude` dialect nests it under `hookSpecificOutput.updatedInput.command`;
- * a top-level `updatedInput.command` is also accepted for dialect resilience.
- */
-function extractUpdatedCommand(
-  out: Record<string, unknown> | null,
-): string | null {
-  if (!out) return null;
-  const readCommand = (v: unknown): string | null => {
-    if (v && typeof v === "object") {
-      const cmd = (v as Record<string, unknown>).command;
-      if (typeof cmd === "string" && cmd) return cmd;
-    }
-    return null;
-  };
-  const direct = readCommand(out.updatedInput);
-  if (direct) return direct;
-  const hso = out.hookSpecificOutput;
-  if (hso && typeof hso === "object") {
-    return readCommand((hso as Record<string, unknown>).updatedInput);
-  }
-  return null;
-}
-
-/**
- * Extract a PreToolUse deny reason from an scm-guard result. The core script
- * emits the `claude` dialect (`hookSpecificOutput.permissionDecision: "deny"`
- * + `permissionDecisionReason`); a top-level `permission: "deny"` +
- * `user_message`/`reason` is also accepted for dialect resilience.
- */
-function extractDenyReason(out: Record<string, unknown> | null): string | null {
-  if (!out) return null;
-  const hso = out.hookSpecificOutput;
-  if (hso && typeof hso === "object") {
-    const h = hso as Record<string, unknown>;
-    if (h.permissionDecision === "deny") {
-      return typeof h.permissionDecisionReason === "string" &&
-        h.permissionDecisionReason
-        ? h.permissionDecisionReason
-        : "Blocked by oma scm-guard.";
-    }
-  }
-  if (out.permission === "deny" || out.decision === "deny") {
-    const reason = out.user_message ?? out.reason;
-    return typeof reason === "string" && reason
-      ? reason
-      : "Blocked by oma scm-guard.";
-  }
-  return null;
 }
 
 /** Join the text parts of a chat.message output into the user's prompt text. */
@@ -303,10 +223,8 @@ export default (async ({
     /**
      * chat.message ← UserPromptSubmit
      *
-     * Runs keyword-detector (workflow activation) and skill-injector (context
-     * injection), then stashes the concatenated context for this session so
-     * `experimental.chat.system.transform` can inject it. Forwards the opencode
-     * sessionID so persistent-workflow state is written session-scoped.
+     * Stashes the returned context for this session so
+     * `experimental.chat.system.transform` can inject it.
      */
     "chat.message": async (
       input: { sessionID?: string },
@@ -316,30 +234,21 @@ export default (async ({
       },
     ): Promise<void> => {
       const sessionID = input.sessionID ?? "";
+      const prompt = extractPromptText(output);
+      // The reinforcement names the phrase that ends the workflow, so running
+      // the prompt handlers on it would end the workflow it continues.
+      if (prompt.startsWith(REENTRY_SENTINEL)) return;
       // A genuine user turn resets the runaway idle backstop.
       if (sessionID) idleReentryCount.delete(sessionID);
 
-      const prompt = extractPromptText(output);
-      const payload = {
-        prompt,
+      const context = omaHook(
+        "UserPromptSubmit",
+        { prompt, sessionId: sessionID },
         cwd,
-        sessionId: sessionID,
-        hook_event_name: "UserPromptSubmit",
-      };
-
-      const parts: string[] = [];
-      const kd = extractAdditionalContext(
-        runCore("keyword-detector.ts", payload, cwd),
-      );
-      if (kd) parts.push(kd);
-      const si = extractAdditionalContext(
-        runCore("skill-injector.ts", payload, cwd),
-      );
-      if (si) parts.push(si);
-
+      )?.additionalContext;
       // Overwrite per session — even with "" — so the transform reflects this
       // turn's detection and never re-injects a previous turn's context.
-      if (sessionID) setBounded(pendingContext, sessionID, parts.join("\n\n"));
+      if (sessionID) setBounded(pendingContext, sessionID, context ?? "");
     },
 
     /**
@@ -364,53 +273,32 @@ export default (async ({
     },
 
     /**
-     * tool.execute.before ← PreToolUse (bash)
+     * tool.execute.before ← PreToolUse (shell tool)
      *
      * `input.tool` is a plain string and the command lives on
-     * `output.args.command`. First runs scm-guard — throwing is opencode's
-     * documented mechanism for blocking a tool call, so a deny becomes a
-     * `throw` (this is the ONE deliberate non-fail-open path in this bridge).
-     * Then runs the OMA test-filter for bash commands to rewrite test-runner
-     * invocations so only failures reach the model, and writes the rewritten
-     * command back. Non-bash tools pass through unchanged.
+     * `output.args.command`. Throwing is opencode's documented mechanism for
+     * blocking a tool call (the ONE deliberate non-fail-open path in this
+     * bridge). Otherwise a rewritten test command is written back, so only
+     * failures reach the model. Other tools pass through unchanged.
      */
     "tool.execute.before": async (
       input: { tool?: string },
       output: { args?: { command?: string } },
     ): Promise<void> => {
-      if (input.tool !== "bash") return;
+      if (!input.tool || !SHELL_TOOLS.has(input.tool)) return;
       const command = output.args?.command;
       if (typeof command !== "string" || !command) return;
 
-      const denyReason = extractDenyReason(
-        runCore(
-          "scm-guard.ts",
-          {
-            tool_name: "Bash",
-            tool_input: { command },
-            cwd,
-            hook_event_name: "PreToolUse",
-          },
-          cwd,
-        ),
+      const result = omaHook(
+        "PreToolUse",
+        { tool_name: "Bash", tool_input: { command } },
+        cwd,
       );
-      if (denyReason) throw new Error(denyReason);
-
-      const updated = extractUpdatedCommand(
-        runCore(
-          "test-filter.ts",
-          {
-            tool_name: "Bash",
-            tool_input: { command },
-            cwd,
-            hook_event_name: "PreToolUse",
-          },
-          cwd,
-        ),
-      );
-      if (updated && output.args) {
-        output.args.command = updated;
+      if (result?.type === "block") {
+        throw new Error(result.reason ?? "Blocked by oma scm-guard.");
       }
+      const updated = result?.updatedInput?.command;
+      if (updated && output.args) output.args.command = updated;
     },
 
     /**
@@ -444,14 +332,12 @@ export default (async ({
           return;
         }
       }
-      runCore(
-        "skill-route.ts",
+      omaHook(
+        "PostToolUse",
         {
           tool_name: tool,
           tool_input: args,
-          cwd,
           sessionId: input.sessionID ?? "",
-          hook_event_name: "PostToolUse",
         },
         cwd,
       );
@@ -484,23 +370,16 @@ export default (async ({
       const count = idleReentryCount.get(sessionID) ?? 0;
       if (count >= MAX_CONSECUTIVE_IDLE_REENTRIES) return;
 
-      const pm = runCore(
-        "persistent-mode.ts",
-        { cwd, sessionId: sessionID, hook_event_name: "Stop" },
-        cwd,
-        PERSISTENT_MODE_TIMEOUT_MS,
-      );
-
-      if (pm?.decision !== "block") {
+      const result = omaHook("Stop", { sessionId: sessionID }, cwd);
+      if (result?.type !== "block") {
         // Workflow complete / not active — clear the backstop counter.
         idleReentryCount.delete(sessionID);
         return;
       }
 
       const reason =
-        typeof pm.reason === "string" && pm.reason
-          ? pm.reason
-          : "The active OMA workflow is not complete. Continue executing it.";
+        result.reason ||
+        "The active OMA workflow is not complete. Continue executing it.";
       idleReentryCount.set(sessionID, count + 1);
 
       try {

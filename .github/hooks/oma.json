@@ -18,16 +18,16 @@
       {
         "type": "command",
         "bash": "'.github/hooks/oma-hook.sh' --vendor 'copilot' --event 'PreToolUse' --matcher 'Bash|Grep|Glob'",
-        "timeoutSec": 15,
+        "timeoutSec": 26,
         "matcher": "Bash|Grep|Glob"
       }
     ],
     "PostToolUse": [
       {
         "type": "command",
-        "bash": "'.github/hooks/oma-hook.sh' --vendor 'copilot' --event 'PostToolUse' --matcher 'Edit|Write|skill|Read|Bash'",
-        "timeoutSec": 13,
-        "matcher": "Edit|Write|skill|Read|Bash"
+        "bash": "'.github/hooks/oma-hook.sh' --vendor 'copilot' --event 'PostToolUse' --matcher 'skill|Read|Bash'",
+        "timeoutSec": 8,
+        "matcher": "skill|Read|Bash"
       }
     ],
     "Stop": [

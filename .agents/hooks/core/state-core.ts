@@ -28,8 +28,6 @@ import {
 
 export * from "./session-storage.ts";
 
-export const RETRY_ROOT = ".agents/state/retry";
-
 export const INDEX_SCHEMA_VERSION = 1;
 
 export const SEMANTIC_EVENT_KINDS = new Set([
@@ -40,12 +38,6 @@ export const SEMANTIC_EVENT_KINDS = new Set([
   "session.ended",
   "decision.made",
   "decision.missing",
-  "skill.evolution.started",
-  "skill.rollout.recorded",
-  "skill.pattern.consolidated",
-  "skill.proposal.created",
-  "skill.proposal.gated",
-  "skill.evolution.completed",
 ]);
 
 export type EventKind =
@@ -57,12 +49,6 @@ export type EventKind =
   | "blocker.raised"
   | "decision.made"
   | "decision.missing"
-  | "skill.evolution.started"
-  | "skill.rollout.recorded"
-  | "skill.pattern.consolidated"
-  | "skill.proposal.created"
-  | "skill.proposal.gated"
-  | "skill.evolution.completed"
   | "skill.routed"
   | "session.ended";
 
@@ -112,10 +98,6 @@ export function eventsPath(projectDir: string, sid: string): string {
 
 export function metaPath(projectDir: string, sid: string): string {
   return join(sessionDir(projectDir, sid), "meta.json");
-}
-
-export function retryObservePath(projectDir: string): string {
-  return join(join(projectDir, RETRY_ROOT), "observe.jsonl");
 }
 
 export function defaultIndex(): StateIndex {
