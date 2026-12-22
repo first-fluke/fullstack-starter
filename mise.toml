@@ -30,29 +30,15 @@ experimental = true
 lockfile = true
 
 [hooks]
+# Git hooks are defined in hk.pkl. `mise install` installs or repairs them.
 postinstall = '''
-  mkdir -p .git/hooks
-
-  # commit-msg
-  cat > .git/hooks/commit-msg <<'EOF'
-#!/bin/sh
-exec mise run git:commit-msg -- "$1"
-EOF
-  chmod +x .git/hooks/commit-msg
-
-  # pre-commit
-  cat > .git/hooks/pre-commit <<'EOF'
-#!/bin/sh
-exec mise run git:pre-commit
-EOF
-  chmod +x .git/hooks/pre-commit
-
-  # pre-push
-  cat > .git/hooks/pre-push <<'EOF'
-#!/bin/sh
-exec mise run git:pre-push
-EOF
-  chmod +x .git/hooks/pre-push
+  git rev-parse --git-dir >/dev/null 2>&1 && command -v hk >/dev/null || exit 0
+  # Older versions of this file wrote their own hooks. Git would run them next to hk's.
+  hooks=$(git rev-parse --git-common-dir)/hooks
+  for name in commit-msg pre-commit pre-push; do
+    grep -qs '^exec mise run git:' "$hooks/$name" && rm "$hooks/$name"
+  done
+  hk install --mise
 '''
 
 [tools]
@@ -81,15 +67,3 @@ lint = { depends = ["//apps/api:lint", "//apps/web:lint", "//apps/worker:lint", 
 test = { depends = ["//apps/api:test", "//apps/web:test", "//apps/worker:test", "//packages/design-tokens:test", "//packages/i18n:test"], description = "Test all apps and packages" }
 "tokens:build" = { depends = ["//packages/design-tokens:build"], description = "Build design tokens" }
 typecheck = { depends = ["//apps/api:typecheck", "//apps/worker:typecheck", "//apps/web:typecheck", "//packages/design-tokens:typecheck", "//packages/i18n:typecheck"], description = "Type check all apps and packages" }
-
-[tasks."git:commit-msg"]
-description = "Validate commit message using the lockfile commitlint"
-run = "hk run commit-msg"
-
-[tasks."git:pre-commit"]
-description = "Scan staged files for secrets and lint affected apps"
-run = ["bun run env:scan", "hk run pre-commit"]
-
-[tasks."git:pre-push"]
-description = "Validate the branch name and run cached app test suites"
-run = "bash scripts/pre-push.sh"

@@ -161,6 +161,8 @@ mise trust
 mise install
 ```
 
+`mise install` 也会安装 `hk.pkl` 中的 Git 钩子。在已有的克隆中再次运行即可修复钩子。低于 2.54 的 Git 在设置了 `core.hooksPath` 时会跳过这些钩子，请取消该设置。
+
 ### 2. 安装依赖
 
 ```bash

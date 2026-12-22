@@ -161,6 +161,8 @@ mise trust
 mise install
 ```
 
+O `mise install` também instala os hooks do Git definidos em `hk.pkl`. Execute-o novamente em um clone existente para repará-los. Versões do Git anteriores à 2.54 ignoram esses hooks enquanto `core.hooksPath` estiver definido, então remova essa configuração.
+
 ### 2. Instalar Dependências
 
 ```bash
