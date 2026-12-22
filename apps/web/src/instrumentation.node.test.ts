@@ -1,100 +1,53 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockEnv, mockOtlpTraceExporter } = vi.hoisted(() => ({
-  mockEnv: {
-    OTEL_EXPORTER_OTLP_ENDPOINT: "" as string | undefined,
-    OTEL_SERVICE_NAME: "web",
-    OTEL_SAMPLE_RATE: 0.1,
-  },
-  mockOtlpTraceExporter: vi.fn(),
-}));
+const { sdkOptions, start } = vi.hoisted(() => ({ sdkOptions: vi.fn(), start: vi.fn() }));
 
-vi.mock("varlock/env", () => ({
-  ENV: mockEnv,
-}));
-
-vi.mock("@opentelemetry/exporter-trace-otlp-http", () => ({
-  OTLPTraceExporter: class {
-    url?: string;
-    constructor(config?: { url?: string }) {
-      mockOtlpTraceExporter(config);
-      this.url = config?.url;
+vi.mock("@opentelemetry/sdk-node", () => ({
+  NodeSDK: class {
+    start = start;
+    constructor(options: unknown) {
+      sdkOptions(options);
     }
   },
 }));
 
-import { createNodeSdkConfig, resolveOtlpTracesUrl } from "@/instrumentation.config";
+vi.mock("@opentelemetry/instrumentation-http", () => ({
+  HttpInstrumentation: class {
+    instrumentationName = "http";
+  },
+}));
 
-describe("resolveOtlpTracesUrl", () => {
-  it("appends /v1/traces to base collector URLs", () => {
-    expect(resolveOtlpTracesUrl("https://collector.example.com")).toBe(
-      "https://collector.example.com/v1/traces"
-    );
-    expect(resolveOtlpTracesUrl("https://collector.example.com/")).toBe(
-      "https://collector.example.com/v1/traces"
-    );
-  });
-
-  it("preserves URLs that already end with /v1/traces", () => {
-    expect(resolveOtlpTracesUrl("https://collector.example.com/v1/traces")).toBe(
-      "https://collector.example.com/v1/traces"
-    );
-    expect(resolveOtlpTracesUrl("https://collector.example.com/v1/traces/")).toBe(
-      "https://collector.example.com/v1/traces"
-    );
-  });
-});
-
-describe("createNodeSdkConfig", () => {
-  const originalTracesEndpoint = process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
-
+describe("instrumentation.node", () => {
   beforeEach(() => {
-    mockEnv.OTEL_EXPORTER_OTLP_ENDPOINT = "";
-    mockEnv.OTEL_SERVICE_NAME = "web";
-    mockEnv.OTEL_SAMPLE_RATE = 0.1;
-    delete process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
-    mockOtlpTraceExporter.mockClear();
+    vi.resetModules();
+    vi.clearAllMocks();
+    vi.stubEnv("OTEL_EXPORTER_OTLP_ENDPOINT", "");
+    vi.stubEnv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "");
   });
 
   afterEach(() => {
-    if (originalTracesEndpoint === undefined) {
-      delete process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
-    } else {
-      process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = originalTracesEndpoint;
+    vi.unstubAllEnvs();
+  });
+
+  it("does not start without a collector endpoint", async () => {
+    await import("@/instrumentation.node");
+
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it.each(["OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"])(
+    "exports only traces, with server-side instrumentation, when %s is set",
+    async (name) => {
+      vi.stubEnv(name, "https://collector.example.com");
+
+      await import("@/instrumentation.node");
+
+      expect(start).toHaveBeenCalledOnce();
+      expect(sdkOptions).toHaveBeenCalledExactlyOnceWith({
+        instrumentations: [expect.objectContaining({ instrumentationName: "http" })],
+        metricReaders: [],
+        logRecordProcessors: [],
+      });
     }
-  });
-
-  it("disables span processors when no OTLP endpoint is configured", () => {
-    const config = createNodeSdkConfig();
-
-    expect(mockOtlpTraceExporter).not.toHaveBeenCalled();
-    expect(config.traceExporter).toBeUndefined();
-    expect(config.spanProcessors).toEqual([]);
-    expect(config.metricReaders).toEqual([]);
-    expect(config.logRecordProcessors).toEqual([]);
-  });
-
-  it("configures OTLPTraceExporter from OTEL_EXPORTER_OTLP_ENDPOINT", () => {
-    mockEnv.OTEL_EXPORTER_OTLP_ENDPOINT = "https://telemetry.googleapis.com";
-
-    const config = createNodeSdkConfig();
-
-    expect(mockOtlpTraceExporter).toHaveBeenCalledWith({
-      url: "https://telemetry.googleapis.com/v1/traces",
-    });
-    expect(config.traceExporter).toBeDefined();
-    expect(config.spanProcessors).toBeUndefined();
-  });
-
-  it("prefers OTEL_EXPORTER_OTLP_TRACES_ENDPOINT when set", () => {
-    mockEnv.OTEL_EXPORTER_OTLP_ENDPOINT = "https://telemetry.googleapis.com";
-    process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = "https://custom.example.com/traces";
-
-    const config = createNodeSdkConfig();
-
-    expect(mockOtlpTraceExporter).toHaveBeenCalledWith({
-      url: "https://custom.example.com/traces",
-    });
-    expect(config.traceExporter).toBeDefined();
-  });
+  );
 });

@@ -1,19 +1,7 @@
-import type { NextRequest } from "next/server";
-
 import createMiddleware from "next-intl/middleware";
 import { routing } from "@/lib/i18n/routing";
 
-const intlMiddleware = createMiddleware(routing);
-
-export async function proxy(request: NextRequest) {
-  const { nextUrl } = request;
-
-  const response = intlMiddleware(request);
-
-  response.headers.set("x-pathname", nextUrl.pathname);
-
-  return response;
-}
+export default createMiddleware(routing);
 
 export const config = {
   matcher: [
