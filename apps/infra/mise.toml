@@ -99,6 +99,11 @@ run = ["mise //apps/infra:freemium:apply", "mise //apps/infra:freemium:weaviate:
 description = "Destroy everything"
 run = ["mise //apps/infra:freemium:weaviate:down", "mise //apps/infra:freemium:destroy"]
 
+[tasks."freemium:check"]
+description = "Static checks for the freemium stack (same as CI): terraform fmt + validate"
+dir = "freemium"
+run = ["terraform fmt -check -recursive", "terraform init -backend=false -input=false", "terraform validate"]
+
 # Static checks per stack. Terraform CI and the pre-commit hook both run exactly
 # these tasks; `<stack>:init:local` only caches providers, no state or cloud access.
 [tasks."gcp:check"]
