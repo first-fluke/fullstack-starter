@@ -228,10 +228,12 @@ async def complete_oauth_callback(
         if user is None:
             # Only a brand-new account is validated. An existing user's
             # sign-in must never re-run the DNS check or the reserved /
-            # disposable rules.
-            email = await validate_signup_email(raw_email)
+            # disposable rules. The Facebook placeholder is undeliverable
+            # by design, so it is not validated either.
+            if user_info.email:
+                raw_email = await validate_signup_email(user_info.email)
             user = await repository.create_user(
-                email=email,
+                email=raw_email,
                 name=user_info.name,
                 image=user_info.image,
                 email_verified=user_info.email_verified,
