@@ -116,7 +116,7 @@ def global_exception_handler(
     Other ``HTTPException``s, request validation included, keep Litestar's
     own body: ``{"status_code", "detail", "extra"?}``.
     """
-    request_id = request.headers.get("X-Request-ID")
+    request_id = structlog.contextvars.get_contextvars().get("request_id")
 
     # Get trace context
     span = trace.get_current_span()
@@ -176,10 +176,11 @@ async def check_database() -> ServiceStatus:
             await session.execute(text("SELECT 1"))
         latency = (time.perf_counter() - start) * 1000
         return ServiceStatus(status="healthy", latency_ms=round(latency, 2))
-    except Exception as e:
+    except Exception:
+        logger.warning("Database health check failed", exc_info=True)
         latency = (time.perf_counter() - start) * 1000
         return ServiceStatus(
-            status="unhealthy", latency_ms=round(latency, 2), error=str(e)
+            status="unhealthy", latency_ms=round(latency, 2), error="unavailable"
         )
 
 
@@ -199,10 +200,11 @@ async def check_redis() -> ServiceStatus | None:
         return ServiceStatus(status="healthy", latency_ms=round(latency, 2))
     except ImportError:
         return ServiceStatus(status="unhealthy", error="redis package not installed")
-    except Exception as e:
+    except Exception:
+        logger.warning("Redis health check failed", exc_info=True)
         latency = (time.perf_counter() - start) * 1000
         return ServiceStatus(
-            status="unhealthy", latency_ms=round(latency, 2), error=str(e)
+            status="unhealthy", latency_ms=round(latency, 2), error="unavailable"
         )
 
 
