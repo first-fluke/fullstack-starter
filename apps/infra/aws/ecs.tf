@@ -47,6 +47,8 @@ locals {
   ]
 
   api_environment = concat(local.backend_environment, [
+    # The ALB sits in the public subnets and appends the client to X-Forwarded-For.
+    { name = "FORWARDED_ALLOW_IPS", value = join(",", aws_subnet.public[*].cidr_block) },
     { name = "API_PUBLIC_URL", value = local.api_url },
     { name = "CORS_ORIGINS", value = jsonencode([local.web_url]) },
     { name = "OAUTH_ALLOWED_WEB_ORIGINS", value = jsonencode([local.web_url]) },

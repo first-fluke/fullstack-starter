@@ -12,7 +12,6 @@ from litestar.testing import TestClient
 
 import src.auth.oauth_service as oauth_module
 import src.lib.email_validation as email_validation_module
-import src.lib.rate_limit as rate_limit_module
 from src.lib.config import settings
 from src.lib.database import async_session_factory
 from src.lib.stores import get_state, put_once
@@ -97,21 +96,18 @@ def _configure_google(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "google-client-id")
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "google-client-secret")
     get_state.cache_clear()
-    rate_limit_module._rate_limiter_registry.clear()
 
 
 def _configure_facebook(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "FACEBOOK_CLIENT_ID", "facebook-client-id")
     monkeypatch.setattr(settings, "FACEBOOK_CLIENT_SECRET", "facebook-client-secret")
     get_state.cache_clear()
-    rate_limit_module._rate_limiter_registry.clear()
 
 
 def _configure_github(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "GITHUB_CLIENT_ID", "github-client-id")
     monkeypatch.setattr(settings, "GITHUB_CLIENT_SECRET", "github-client-secret")
     get_state.cache_clear()
-    rate_limit_module._rate_limiter_registry.clear()
 
 
 def test_oauth_pkce_callback_and_single_use_exchange(
@@ -390,7 +386,6 @@ def test_oauth_authorize_unconfigured_provider_returns_400(
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", None)
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", None)
     get_state.cache_clear()
-    rate_limit_module._rate_limiter_registry.clear()
     response = client.get(
         "/api/auth/oauth/google/authorize",
         params={"redirect_uri": "http://localhost:3000/ko/auth/callback"},
@@ -402,7 +397,6 @@ def test_oauth_authorize_unconfigured_provider_returns_400(
 def test_authenticated_user_can_start_passkey_registration(
     client: TestClient,
 ) -> None:
-    rate_limit_module._rate_limiter_registry.clear()
     register = client.post(
         "/api/auth/register",
         json={"email": "passkey@gmail.com", "password": "supersecret123"},

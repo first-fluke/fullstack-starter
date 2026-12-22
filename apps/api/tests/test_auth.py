@@ -10,19 +10,14 @@ from jwcrypto import jwe, jwk
 from litestar.testing import TestClient
 
 import src.lib.auth as auth_module
-import src.lib.rate_limit as rate_limit_module
 import src.lib.stores as stores_module
 from src.lib.config import settings
 from src.main import app
 
 
 def _reset_rate_limiter() -> None:
-    """Reset the process-global rate-limiter registry.
-
-    Call at the start of any test that exercises rate limiting so that counts
-    from previous tests do not bleed in.
-    """
-    rate_limit_module._rate_limiter_registry.clear()
+    """Forget the requests counted so far, to go on within the same test."""
+    asyncio.run(app.stores.get("rate_limit").delete_all())
 
 
 def _reset_token_store() -> None:

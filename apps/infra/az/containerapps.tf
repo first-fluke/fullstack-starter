@@ -50,6 +50,9 @@ locals {
   }
 
   api_environment = merge(local.backend_environment, {
+    # The ingress connects from this range, which Azure reserves in every workload
+    # profile environment, and appends the client to X-Forwarded-For.
+    FORWARDED_ALLOW_IPS                       = "100.100.0.0/16"
     API_PUBLIC_URL                            = local.api_url
     CORS_ORIGINS                              = jsonencode([local.web_url])
     OAUTH_ALLOWED_WEB_ORIGINS                 = jsonencode([local.web_url])

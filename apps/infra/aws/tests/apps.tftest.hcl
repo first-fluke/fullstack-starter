@@ -37,6 +37,11 @@ run "app_settings" {
   }
 
   assert {
+    condition     = one([for e in local.api_environment : e.value if e.name == "FORWARDED_ALLOW_IPS"]) == "10.0.0.0/24,10.0.1.0/24"
+    error_message = "The API must trust only the proxy that adds the client address."
+  }
+
+  assert {
     condition     = local.project_env == "staging"
     error_message = "A dev stack must not run the apps in local mode."
   }

@@ -13,6 +13,10 @@ locals {
   web_public_url = var.domain != "" ? "https://${var.domain}" : var.WEB_PUBLIC_URL
   web_rp_id      = var.domain != "" ? var.domain : var.WEBAUTHN_RP_ID
 
+  # Cloud Run connects to the container from a link-local address and appends the
+  # client to X-Forwarded-For. The load balancer adds its own address after that.
+  api_proxies = join(",", concat(["169.254.0.0/16"], google_compute_global_address.main[*].address))
+
   # The apps accept local, staging or prod. A deployed dev stack runs as staging
   # so that it never falls back to the local defaults.
   project_env = var.environment == "prod" ? "prod" : "staging"

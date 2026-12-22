@@ -16,13 +16,8 @@ from litestar.exceptions import HTTPException
 from litestar.testing import TestClient
 
 import src.lib.email_validation as email_validation_module
-import src.lib.rate_limit as rate_limit_module
 from src.lib.config import settings
 from src.lib.email_validation import validate_login_email, validate_signup_email
-
-
-def _reset_rate_limiter() -> None:
-    rate_limit_module._rate_limiter_registry.clear()
 
 
 class _FakeRdata:
@@ -255,8 +250,7 @@ async def test_catch_all_resolver_error_accepts(
 async def test_mx_and_a_fallback_accept(monkeypatch: pytest.MonkeyPatch) -> None:
     _use_fake_resolver(monkeypatch, _mx_ok)
     assert (
-        await validate_signup_email("user@mxok.example.org")
-        == "user@mxok.example.org"
+        await validate_signup_email("user@mxok.example.org") == "user@mxok.example.org"
     )
     _use_fake_resolver(monkeypatch, _a_fallback)
     assert (
@@ -278,6 +272,7 @@ async def test_login_email_applies_no_domain_rules(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Existing accounts with reserved/disposable addresses can sign in."""
+
     def _capture(
         _email: str, *, check_deliverability: bool = True, **_kwargs: object
     ) -> object:
@@ -286,9 +281,7 @@ async def test_login_email_applies_no_domain_rules(
 
     monkeypatch.setattr(email_validation_module, "validate_email", _capture)
     assert await validate_login_email("user@example.com") == "user@example.com"
-    assert (
-        await validate_login_email("user@mailinator.com") == "user@mailinator.com"
-    )
+    assert await validate_login_email("user@mailinator.com") == "user@mailinator.com"
     assert await validate_login_email("user@mail.example.test") == (
         "user@mail.example.test"
     )
@@ -308,7 +301,6 @@ async def test_local_env_skips_dns_and_reserved_rules(
 
 
 def test_register_rejects_reserved_email(client: TestClient) -> None:
-    _reset_rate_limiter()
     response = client.post(
         "/api/auth/register",
         json={"email": "victim@example.com", "password": "supersecret123"},
@@ -317,7 +309,6 @@ def test_register_rejects_reserved_email(client: TestClient) -> None:
 
 
 def test_register_rejects_disposable_email(client: TestClient) -> None:
-    _reset_rate_limiter()
     response = client.post(
         "/api/auth/register",
         json={"email": "victim@mailinator.com", "password": "supersecret123"},
@@ -326,7 +317,6 @@ def test_register_rejects_disposable_email(client: TestClient) -> None:
 
 
 def test_register_accepts_deliverable_email(client: TestClient) -> None:
-    _reset_rate_limiter()
     response = client.post(
         "/api/auth/register",
         json={"email": "victim@gmail.com", "password": "supersecret123"},
@@ -336,7 +326,6 @@ def test_register_accepts_deliverable_email(client: TestClient) -> None:
 
 def test_login_with_reserved_domain_returns_401(client: TestClient) -> None:
     """Unknown/reserved login answers 401, never a validation 400."""
-    _reset_rate_limiter()
     response = client.post(
         "/api/auth/login",
         json={"email": "ghost@example.com", "password": "supersecret123"},
@@ -348,7 +337,6 @@ def test_login_with_reserved_domain_returns_401(client: TestClient) -> None:
 def test_passkey_options_with_reserved_domain_returns_401(
     client: TestClient,
 ) -> None:
-    _reset_rate_limiter()
     response = client.post(
         "/api/auth/passkeys/authenticate/options",
         json={"email": "ghost@example.com"},

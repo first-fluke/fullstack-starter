@@ -51,7 +51,7 @@ from src.lib.auth import (
 )
 from src.lib.database import DBSession
 from src.lib.email_validation import validate_login_email, validate_signup_email
-from src.lib.rate_limit import rate_limit
+from src.lib.rate_limit import per_minute
 from src.lib.stores import revoke, revoke_if_not_revoked
 from src.users.model import UserResponse
 
@@ -72,11 +72,9 @@ class AuthController(Controller):
 
     path = "/"
 
-    @post("/register", status_code=HTTP_201_CREATED)
-    @rate_limit(requests=5, window=60)
+    @post("/register", status_code=HTTP_201_CREATED, middleware=[per_minute(5)])
     async def register(
         self,
-        request: Request[Any, Any, Any],
         data: JSONBody[RegisterRequest],
         db: DBSession,
     ) -> TokenResponse:
@@ -92,11 +90,9 @@ class AuthController(Controller):
         )
         return issue_tokens(str(user.id))
 
-    @post("/login", status_code=HTTP_200_OK)
-    @rate_limit(requests=5, window=60)
+    @post("/login", status_code=HTTP_200_OK, middleware=[per_minute(5)])
     async def login(
         self,
-        request: Request[Any, Any, Any],
         data: JSONBody[EmailLoginRequest],
         db: DBSession,
     ) -> TokenResponse:
@@ -107,11 +103,9 @@ class AuthController(Controller):
             raise unauthorized("Invalid email or password")
         return issue_tokens(str(user.id))
 
-    @post("/refresh", status_code=HTTP_200_OK)
-    @rate_limit(requests=5, window=60)
+    @post("/refresh", status_code=HTTP_200_OK, middleware=[per_minute(5)])
     async def refresh_token(
         self,
-        request: Request[Any, Any, Any],
         data: JSONBody[RefreshTokenRequest],
         db: DBSession,
     ) -> TokenResponse:
@@ -161,11 +155,13 @@ class OAuthController(Controller):
 
     path = "/oauth"
 
-    @get("/{provider:str}/authorize", status_code=HTTP_302_FOUND)
-    @rate_limit(requests=5, window=60)
+    @get(
+        "/{provider:str}/authorize",
+        status_code=HTTP_302_FOUND,
+        middleware=[per_minute(5)],
+    )
     async def oauth_authorize(
         self,
-        request: Request[Any, Any, Any],
         provider: FromPath[OAuthProvider],
         redirect_uri: FromQuery[str],
         return_to: FromQuery[str] = "/",
@@ -202,10 +198,9 @@ class OAuthController(Controller):
         )
         return _redirect_to(uri, code=exchange_code, return_to=return_to)
 
-    @post("/exchange", status_code=HTTP_200_OK)
-    @rate_limit(requests=10, window=60)
+    @post("/exchange", status_code=HTTP_200_OK, middleware=[per_minute(10)])
     async def oauth_exchange(
-        self, request: Request[Any, Any, Any], data: JSONBody[OAuthExchangeRequest]
+        self, data: JSONBody[OAuthExchangeRequest]
     ) -> TokenResponse:
         """Exchange a single-use OAuth code for access and refresh tokens."""
         return issue_tokens(await consume_exchange_code(data.code, data.code_verifier))
@@ -216,12 +211,15 @@ class PasskeyController(Controller):
 
     path = "/passkeys"
 
-    @post("/register/options", status_code=HTTP_200_OK, guards=[require_auth_guard])
-    @rate_limit(requests=10, window=60)
+    @post(
+        "/register/options",
+        status_code=HTTP_200_OK,
+        guards=[require_auth_guard],
+        middleware=[per_minute(10)],
+    )
     async def passkey_registration_options(
         self,
         current_user: CurrentUser,
-        request: Request[Any, Any, Any],
         db: DBSession,
     ) -> dict[str, object]:
         """Create options for registering a passkey to the signed-in account."""
@@ -231,34 +229,29 @@ class PasskeyController(Controller):
         "/register/verify",
         status_code=HTTP_204_NO_CONTENT,
         guards=[require_auth_guard],
+        middleware=[per_minute(10)],
     )
-    @rate_limit(requests=10, window=60)
     async def passkey_registration_verify(
         self,
         current_user: CurrentUser,
-        request: Request[Any, Any, Any],
         data: JSONBody[PasskeyRegistrationVerifyRequest],
         db: DBSession,
     ) -> None:
         """Verify and store a new passkey."""
         await verify_registration(AuthRepository(db), current_user.id, data)
 
-    @post("/authenticate/options", status_code=HTTP_200_OK)
-    @rate_limit(requests=10, window=60)
+    @post("/authenticate/options", status_code=HTTP_200_OK, middleware=[per_minute(10)])
     async def passkey_authentication_options(
         self,
-        request: Request[Any, Any, Any],
         data: JSONBody[PasskeyAuthenticationOptionsRequest],
         db: DBSession,
     ) -> dict[str, object]:
         """Create options for signing in with a passkey."""
         return await create_authentication_options(AuthRepository(db), data.email)
 
-    @post("/authenticate/verify", status_code=HTTP_200_OK)
-    @rate_limit(requests=10, window=60)
+    @post("/authenticate/verify", status_code=HTTP_200_OK, middleware=[per_minute(10)])
     async def passkey_authentication_verify(
         self,
-        request: Request[Any, Any, Any],
         data: JSONBody[PasskeyAuthenticationVerifyRequest],
         db: DBSession,
     ) -> TokenResponse:

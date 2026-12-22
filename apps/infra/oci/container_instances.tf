@@ -30,8 +30,10 @@ locals {
   }
 
   api_environment = merge(local.backend_environment, {
-    JWT_SECRET                                = var.JWT_SECRET
-    JWE_SECRET_KEY                            = var.JWT_SECRET
+    JWT_SECRET     = var.JWT_SECRET
+    JWE_SECRET_KEY = var.JWT_SECRET
+    # The load balancer sits in the public subnet and appends the client to X-Forwarded-For.
+    FORWARDED_ALLOW_IPS                       = oci_core_subnet.public.cidr_block
     API_PUBLIC_URL                            = local.api_url
     CORS_ORIGINS                              = jsonencode([local.web_url])
     OAUTH_ALLOWED_WEB_ORIGINS                 = jsonencode([local.web_url])

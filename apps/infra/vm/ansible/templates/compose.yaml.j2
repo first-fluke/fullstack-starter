@@ -65,8 +65,9 @@ services:
       OAUTH_ALLOWED_WEB_ORIGINS: '["https://{{ domain }}"]'
       WEBAUTHN_RP_ID: '{{ domain }}'
       WEBAUTHN_ORIGINS: '["https://{{ domain }}"]'
-      # Host nginx reaches the container from the Docker bridge gateway.
-      TRUSTED_PROXY_IPS: '["172.16.0.0/12"]'
+      # Host nginx reaches the container from the Docker bridge gateway and
+      # overwrites X-Forwarded-For.
+      FORWARDED_ALLOW_IPS: 172.16.0.0/12
 {% if redis_enabled %}
       REDIS_URL: redis://redis:6379/0
 {% endif %}
