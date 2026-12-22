@@ -53,3 +53,13 @@ def test_upgrade_keeps_an_existing_users_table(database: Path) -> None:
         assert connection.execute(
             "SELECT email, password_hash FROM users"
         ).fetchall() == [("grace@gmail.com", None)]
+
+
+def test_upgrade_accepts_a_percent_sign_in_the_database_url(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A password with special characters is percent-encoded in the URL."""
+    url = f"sqlite+aiosqlite:///{tmp_path}/p%40ss.db"
+    monkeypatch.setattr(settings, "DATABASE_URL", url)
+    _upgrade()
+    assert "password_hash" in _columns(tmp_path / "p@ss.db", "users")
