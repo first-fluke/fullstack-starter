@@ -53,7 +53,6 @@ jobs:
             .terraform.lock.hcl
             **/.terraform.lock.hcl
             apps/web/src/config/messages/*.json
-            apps/mobile/lib/i18n/messages/*.arb
             apps/web/src/app/[locale]/tokens.css
             apps/mobile/lib/core/theme/generated_theme.dart
 
