@@ -14,7 +14,6 @@ TEST_DB_PATH = (
 )
 os.environ["PROJECT_ENV"] = "staging"
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{TEST_DB_PATH}"
-os.environ["DATABASE_URL_SYNC"] = f"sqlite:///{TEST_DB_PATH}"
 
 from src.lib.database import Base, engine  # noqa: E402
 from src.main import app  # noqa: E402

@@ -5,7 +5,6 @@ x-logging: &logging
   options: {max-size: 10m, max-file: '3'}
 x-database-env: &database-env
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-  DATABASE_URL_SYNC: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
 services:
   postgres:
     image: {{ postgres_image }}

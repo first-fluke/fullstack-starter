@@ -21,7 +21,6 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/app"
-    DATABASE_URL_SYNC: str = "postgresql://postgres:postgres@localhost:5432/app"
 
     # CORS
     CORS_ORIGINS: list[str] = ["http://localhost:3000"]
@@ -64,8 +63,7 @@ class Settings(BaseSettings):
                 self.WEBAUTHN_ORIGINS.append(origin)
         return self
 
-    # JWT/JWE (stateless authentication)
-    JWT_SECRET: str = "your-super-secret-jwt-key-change-in-production"  # noqa: S105
+    # JWE (stateless authentication)
     JWE_SECRET_KEY: str = "your-super-secret-jwe-encryption-key-change-in-production"  # noqa: S105
 
     # Redis settings (optional)
@@ -101,7 +99,6 @@ class Settings(BaseSettings):
     AI_MODEL: str | None = None
     # Models a chat client may request besides the default one.
     AI_ALLOWED_MODELS: list[str] = []
-    GOOGLE_CLOUD_PROJECT: str | None = None
     GEMINI_API_KEY: str | None = None
     OPENAI_API_KEY: str | None = None
 

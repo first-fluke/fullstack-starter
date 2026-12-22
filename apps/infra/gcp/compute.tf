@@ -7,7 +7,6 @@ locals {
       DATABASE_URL                              = local.database_url
       REDIS_HOST                                = google_redis_instance.main.host
       REDIS_PORT                                = tostring(google_redis_instance.main.port)
-      JWT_SECRET                                = var.JWT_SECRET
       JWE_SECRET_KEY                            = var.JWT_SECRET
       FORWARDED_ALLOW_IPS                       = local.api_proxies
       API_PUBLIC_URL                            = local.api_public_url

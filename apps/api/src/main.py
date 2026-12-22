@@ -1,35 +1,29 @@
-import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Any, Literal
+from typing import Any
 from uuid import uuid4
 
 import msgspec
 import structlog
-from litestar import Controller, Litestar, Request, Response, get
+from litestar import Litestar, Request, Response
 from litestar.config.compression import CompressionConfig
 from litestar.config.cors import CORSConfig
 from litestar.di import Provide
-from litestar.exceptions import HTTPException
 from litestar.middleware import DefineMiddleware
 from litestar.openapi.config import OpenAPIConfig
 from litestar.openapi.spec import Components, SecurityScheme
-from litestar.status_codes import (
-    HTTP_500_INTERNAL_SERVER_ERROR,
-    HTTP_503_SERVICE_UNAVAILABLE,
-)
+from litestar.status_codes import HTTP_500_INTERNAL_SERVER_ERROR
 from litestar.stores.redis import RedisStore
 from litestar.types import ASGIApp, Message, Receive, Scope, Send
 from opentelemetry import trace
-from sqlalchemy import text
 
 from src.ai.router import router as ai_router
 from src.auth.router import router as auth_router
 from src.lib.ai.providers import aclose_ai_provider
 from src.lib.auth import JWEAuthenticationMiddleware, get_current_user
-from src.lib.body_limit import BodySizeLimitMiddleware
 from src.lib.config import settings
-from src.lib.database import async_session_factory, get_db
+from src.lib.database import get_db
+from src.lib.health import HealthController
 from src.lib.logging import configure_logging, get_logger, get_structlog_plugin
 from src.lib.storage import aclose_storage_provider, get_storage_provider
 from src.lib.telemetry import (
@@ -153,112 +147,6 @@ def global_exception_handler(
     )
 
 
-class ServiceStatus(msgspec.Struct):
-    """Individual service health status."""
-
-    status: Literal["healthy", "unhealthy"]
-    latency_ms: float | None = None
-    error: str | None = None
-
-
-class HealthResponse(msgspec.Struct):
-    """Health check response with detailed service statuses."""
-
-    status: Literal["healthy", "degraded", "unhealthy"]
-    services: dict[str, ServiceStatus]
-    version: str = "0.1.0"
-
-
-async def check_database() -> ServiceStatus:
-    """Check database connectivity."""
-    start = time.perf_counter()
-    try:
-        async with async_session_factory() as session:
-            await session.execute(text("SELECT 1"))
-        latency = (time.perf_counter() - start) * 1000
-        return ServiceStatus(status="healthy", latency_ms=round(latency, 2))
-    except Exception:
-        logger.warning("Database health check failed", exc_info=True)
-        latency = (time.perf_counter() - start) * 1000
-        return ServiceStatus(
-            status="unhealthy", latency_ms=round(latency, 2), error="unavailable"
-        )
-
-
-async def check_redis() -> ServiceStatus | None:
-    """Check Redis connectivity if configured."""
-    if not settings.REDIS_URL:
-        return None
-
-    start = time.perf_counter()
-    try:
-        import redis.asyncio as redis
-
-        client = redis.from_url(settings.REDIS_URL)
-        await client.ping()
-        await client.aclose()
-        latency = (time.perf_counter() - start) * 1000
-        return ServiceStatus(status="healthy", latency_ms=round(latency, 2))
-    except ImportError:
-        return ServiceStatus(status="unhealthy", error="redis package not installed")
-    except Exception:
-        logger.warning("Redis health check failed", exc_info=True)
-        latency = (time.perf_counter() - start) * 1000
-        return ServiceStatus(
-            status="unhealthy", latency_ms=round(latency, 2), error="unavailable"
-        )
-
-
-class HealthController(Controller):
-    """Health, liveness, and readiness probes."""
-
-    path = "/health"
-
-    @get("/")
-    async def health_check(self) -> HealthResponse:
-        """Detailed health check endpoint with service statuses."""
-        services: dict[str, ServiceStatus] = {}
-
-        # Check database
-        services["database"] = await check_database()
-
-        # Check Redis (if configured)
-        redis_status = await check_redis()
-        if redis_status:
-            services["redis"] = redis_status
-
-        # Determine overall status
-        statuses = [s.status for s in services.values()]
-        if all(s == "healthy" for s in statuses):
-            overall_status: Literal["healthy", "degraded", "unhealthy"] = "healthy"
-        elif all(s == "unhealthy" for s in statuses):
-            overall_status = "unhealthy"
-        else:
-            overall_status = "degraded"
-
-        return HealthResponse(
-            status=overall_status,
-            version="0.1.0",
-            services=services,
-        )
-
-    @get("/live")
-    async def liveness_check(self) -> dict[str, str]:
-        """Simple liveness probe for Kubernetes."""
-        return {"status": "ok"}
-
-    @get("/ready")
-    async def readiness_check(self) -> dict[str, str]:
-        """Readiness probe - checks if app can serve traffic."""
-        db_status = await check_database()
-        if db_status.status == "unhealthy":
-            raise HTTPException(
-                status_code=HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Database not ready",
-            )
-        return {"status": "ready"}
-
-
 cors_config = CORSConfig(
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
@@ -307,7 +195,6 @@ app = Litestar(
     else None,
     request_max_body_size=settings.MAX_BODY_SIZE,
     middleware=[
-        DefineMiddleware(BodySizeLimitMiddleware, max_body_size=settings.MAX_BODY_SIZE),
         DefineMiddleware(RequestIDMiddleware),
         DefineMiddleware(JWEAuthenticationMiddleware, exclude=["^/health"]),
     ],
@@ -320,7 +207,4 @@ app = Litestar(
     ],
     exception_handlers={HTTP_500_INTERNAL_SERVER_ERROR: global_exception_handler},
     lifespan=[lifespan],
-)
-app.asgi_handler = BodySizeLimitMiddleware(
-    app.asgi_handler, max_body_size=settings.MAX_BODY_SIZE
 )

@@ -1,64 +1,43 @@
-from collections.abc import Iterator
-from typing import Any
+"""Litestar rejects a request body over ``MAX_BODY_SIZE`` with 413."""
 
-from litestar import Litestar, Request, post
-from litestar.middleware import DefineMiddleware
-from litestar.status_codes import HTTP_200_OK
+from collections.abc import Iterator
+
+from litestar import Litestar
 from litestar.testing import TestClient
 
-from src.lib.body_limit import BodySizeLimitMiddleware
 from src.lib.config import settings
 
-OVERSIZE = settings.MAX_BODY_SIZE + 1
+
+def _login_body(size: int) -> bytes:
+    start, end = b'{"email": "a", "password": "', b'"}'
+    return start + b"x" * (size - len(start) - len(end)) + end
 
 
 def test_oversized_body_rejected(client: TestClient[Litestar]) -> None:
-    response = client.post("/health", content=b"x" * OVERSIZE)
+    body = _login_body(settings.MAX_BODY_SIZE + 1)
+    response = client.post("/api/auth/login", content=body)
     assert response.status_code == 413
-    assert response.json()["error"] == "request_entity_too_large"
+    assert response.json() == {
+        "status_code": 413,
+        "detail": "Request Entity Too Large",
+    }
 
 
-def test_small_body_passes_through(client: TestClient[Litestar]) -> None:
-    # /health only allows GET, so reaching 405 proves the middleware let
-    # the request through to the router
-    response = client.post("/health", content=b"x" * 1024)
-    assert response.status_code == 405
+def test_oversized_chunked_body_rejected(client: TestClient[Litestar]) -> None:
+    """Without a Content-Length, the body is counted as it arrives."""
+
+    def chunks() -> Iterator[bytes]:
+        body = _login_body(settings.MAX_BODY_SIZE + 1)
+        for start in range(0, len(body), 65536):
+            yield body[start : start + 65536]
+
+    response = client.post("/api/auth/login", content=chunks())
+    assert response.status_code == 413
 
 
-def _echo_app(max_body_size: int) -> Litestar:
-    """Minimal app whose endpoint consumes the body (required to exercise
-    the streaming/chunked path — body bytes are only counted when read)."""
-
-    @post("/echo", status_code=HTTP_200_OK)
-    async def echo(request: Request[Any, Any, Any]) -> dict[str, int]:
-        body = await request.body()
-        return {"size": len(body)}
-
-    return Litestar(
-        route_handlers=[echo],
-        middleware=[
-            DefineMiddleware(BodySizeLimitMiddleware, max_body_size=max_body_size)
-        ],
+def test_body_within_limit_reaches_the_route(client: TestClient[Litestar]) -> None:
+    response = client.post(
+        "/api/auth/login", content=_login_body(settings.MAX_BODY_SIZE)
     )
-
-
-def test_oversized_chunked_body_rejected() -> None:
-    def chunks() -> Iterator[bytes]:
-        for _ in range(8):
-            yield b"x" * 256
-
-    with TestClient(_echo_app(max_body_size=1024)) as client:
-        response = client.post("/echo", content=chunks())
-    assert response.status_code == 413
-    assert response.json()["error"] == "request_entity_too_large"
-
-
-def test_chunked_body_within_limit_passes() -> None:
-    def chunks() -> Iterator[bytes]:
-        for _ in range(4):
-            yield b"x" * 256
-
-    with TestClient(_echo_app(max_body_size=1024)) as client:
-        response = client.post("/echo", content=chunks())
-    assert response.status_code == 200
-    assert response.json() == {"size": 1024}
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid email address"
