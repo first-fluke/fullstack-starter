@@ -11,7 +11,6 @@ on:
       - "packages/**"
       # Generated files that the design-tokens and i18n tests compare.
       - "apps/mobile/lib/core/theme/generated_theme.dart"
-      - "apps/mobile/lib/i18n/messages/**"
       - ".env.schema"
       - "package.json"
       - "bun.lock"
