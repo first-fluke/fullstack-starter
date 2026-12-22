@@ -46,6 +46,7 @@ scm:
     - "*.example"
     - "*.sample"
     - "*.template"
+    - "*.env.schema"
 
 # Added by oma migration 022 — moved from .agents/skills/*/config/*.yaml, which `oma update` overwrites. Edit freely.
 hwp:
