@@ -12,49 +12,34 @@ on:
     paths:
       - "apps/mobile/**"
       - "packages/i18n/src/**"
+      - ".github/actions/setup-mobile/**"
       - ".github/workflows/deploy-mobile.yml"
   pull_request:
     branches: [main]
     paths:
       - "apps/mobile/**"
       - "packages/i18n/src/**"
+      - ".github/actions/setup-mobile/**"
+      - ".github/workflows/deploy-mobile.yml"
   workflow_dispatch:
 
 concurrency:
   group: mobile-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FLUTTER_VERSION: "3.50.3"
-  RUBY_VERSION: "3.3"
+defaults:
+  run:
+    working-directory: apps/mobile
 
 jobs:
   analyze:
     name: Analyze & Test
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/mobile
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: ${{ env.RUBY_VERSION }}
-          bundler-cache: true
-          working-directory: apps/mobile
+      - uses: ./.github/actions/setup-mobile
 
       - name: Run lint
         run: bundle exec fastlane lint
@@ -75,43 +60,11 @@ jobs:
     needs: analyze
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    defaults:
-      run:
-        working-directory: apps/mobile
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install workspace dependencies
-        working-directory: .
-        run: bun install --frozen-lockfile
-
-      - name: Set up Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: "temurin"
-          java-version: "17"
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: ${{ env.RUBY_VERSION }}
-          bundler-cache: true
-          working-directory: apps/mobile
+      - uses: ./.github/actions/setup-mobile
 
       - name: Build Android APK
         run: bun --no-env-file x --no-install varlock run --inject vars -- bundle exec fastlane android build
@@ -128,37 +81,11 @@ jobs:
     needs: analyze
     runs-on: macos-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    defaults:
-      run:
-        working-directory: apps/mobile
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install workspace dependencies
-        working-directory: .
-        run: bun install --frozen-lockfile
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: ${{ env.RUBY_VERSION }}
-          bundler-cache: true
-          working-directory: apps/mobile
+      - uses: ./.github/actions/setup-mobile
 
       - name: Build iOS (no codesign)
         run: bun --no-env-file x --no-install varlock run --inject vars -- bundle exec fastlane ios build
@@ -176,39 +103,18 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: staging
-    defaults:
-      run:
-        working-directory: apps/mobile
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install workspace dependencies
-        working-directory: .
-        run: bun install --frozen-lockfile
-
-      - name: Download Android artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: android-release
-          path: apps/mobile/build/app/outputs/flutter-apk
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: ${{ env.RUBY_VERSION }}
-          bundler-cache: true
-          working-directory: apps/mobile
+      - uses: ./.github/actions/setup-mobile
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
 
+      # The fastlane lane builds the APK itself before it uploads it.
       - name: Deploy to Firebase App Distribution
         env:
           FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}

@@ -396,16 +396,18 @@ cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 
 ### Secrets do GitHub Actions
 
-Configure estes secrets no seu repositório:
+Configure estas variables e estes secrets no seu repositório:
 
-| Secret | Descrição |
-|--------|-----------|
-| `GCP_PROJECT_ID` | ID do projeto GCP |
-| `GCP_REGION` | Região do GCP (ex: `asia-northeast3`) |
-| `WORKLOAD_IDENTITY_PROVIDER` | Da saída do Terraform |
-| `GCP_SERVICE_ACCOUNT` | Da saída do Terraform |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Conta de serviço Firebase JSON (para deploy mobile) |
-| `FIREBASE_ANDROID_APP_ID` | ID do app Android Firebase |
+| Nome | Configuração no GitHub | Descrição |
+|------|------|------|
+| `GCP_PROJECT_ID` | Variable | ID do projeto GCP |
+| `GCP_REGION` | Variable | Região do GCP (ex: `asia-northeast3`) |
+| `GCP_ENVIRONMENT` | Variable | Valor de `environment` da stack Terraform de destino (padrão: `dev`) |
+| `WORKLOAD_IDENTITY_PROVIDER` | Variable | Da saída do Terraform |
+| `GCP_SERVICE_ACCOUNT` | Variable | Da saída do Terraform |
+| `API_URL` | Variable | URL da API usada no build da imagem web |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Conta de serviço Firebase JSON (para deploy mobile) |
+| `FIREBASE_ANDROID_APP_ID` | Secret | ID do app Android Firebase |
 
 ### Firebase (Mobile)
 

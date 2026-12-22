@@ -1,0 +1,33 @@
+name: Set up mobile
+description: Install the bun workspace, Java, Flutter packages and Fastlane for apps/mobile
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: latest
+
+    - run: bun install --frozen-lockfile
+      shell: bash
+
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "17"
+
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: "3.50.3"
+        channel: stable
+        cache: true
+
+    - run: flutter pub get
+      shell: bash
+      working-directory: apps/mobile
+
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: "3.3"
+        bundler-cache: true
+        working-directory: apps/mobile

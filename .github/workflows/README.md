@@ -15,6 +15,9 @@ Copy these patterns into product monorepos. Goal: keep private-repo
 | `permissions.actions: write` | Required to write GHA docker cache |
 | `timeout-minutes` on light jobs | Bound runaway runners (e.g. release-please) |
 
+`deploy-api.yml`, `deploy-web.yml` and `deploy-worker.yml` hold only the triggers
+and Cloud Run flags. The steps they share are in `deploy-service.yml`.
+
 ## Path fan-out rules
 
 ```yaml

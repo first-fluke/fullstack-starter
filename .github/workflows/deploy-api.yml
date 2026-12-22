@@ -1,11 +1,5 @@
 name: Deploy API
 
-# Template cost controls (Actions minutes) — copy into product repos:
-# - path filters so unrelated monorepo edits do not rebuild
-# - concurrency cancel-in-progress: only the latest SHA deploys on main
-# - docker/build-push-action GHA layer cache (scope per image)
-# - PR CI lives in review.yml; this workflow is main/deploy only
-
 on:
   push:
     branches: [main]
@@ -15,6 +9,7 @@ on:
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/deploy-api.yml"
+      - ".github/workflows/deploy-service.yml"
   workflow_dispatch:
 
 concurrency:
@@ -26,92 +21,9 @@ permissions:
   id-token: write
   actions: write # docker GHA cache (cache-to: type=gha)
 
-env:
-  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-  REGION: ${{ vars.GCP_REGION }}
-  SERVICE_NAME: fullstack-starter-api
-  WORKLOAD_IDENTITY_PROVIDER: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
-  SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
-  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/fullstack-starter-images/api
-
 jobs:
-  test:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: "latest"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Set up Python
-        run: uv python install 3.15
-
-      - name: Install dependencies
-        run: uv sync --frozen --package api
-
-      - name: Run linter
-        working-directory: apps/api
-        run: uv run ruff check .
-
-      - name: Run type checker
-        working-directory: apps/api
-        run: uv run poe typecheck
-
-      - name: Run tests
-        working-directory: apps/api
-        run: uv run pytest
-
-  build-and-deploy:
-    needs: test
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ env.SERVICE_ACCOUNT }}
-
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v3
-
-      - name: Configure Docker
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build and push image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/api/Dockerfile
-          push: true
-          tags: ${{ env.IMAGE }}:${{ github.sha }}
-          cache-from: type=gha,scope=fullstack-starter-api
-          cache-to: type=gha,mode=max,scope=fullstack-starter-api
-
-      - name: Deploy to Cloud Run
-        uses: google-github-actions/deploy-cloudrun@v3
-        with:
-          service: ${{ env.SERVICE_NAME }}
-          region: ${{ env.REGION }}
-          image: ${{ env.IMAGE }}:${{ github.sha }}
-          flags: |
-            --min-instances=0
-            --max-instances=10
-            --cpu=1
-            --memory=512Mi
-            --allow-unauthenticated
-
-      - name: Show deployment URL
-        run: |
-          URL=$(gcloud run services describe ${{ env.SERVICE_NAME }} --region=${{ env.REGION }} --format='value(status.url)')
-          echo "### Deployed to: $URL" >> $GITHUB_STEP_SUMMARY
+  deploy:
+    uses: ./.github/workflows/deploy-service.yml
+    with:
+      service: api
+      flags: --max-instances=10 --allow-unauthenticated

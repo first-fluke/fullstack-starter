@@ -31,29 +31,18 @@ jobs:
             Please make sure you are NOT addressing multiple issues with one PR.
             Note this PR might be rejected due to its size.
           github_api_url: "https://api.github.com"
+          # Bash patterns: * also matches slashes, and [locale] would match one letter.
           files_to_ignore: |
-            bun.lock
-            **/bun.lock
-            package-lock.json
-            **/package-lock.json
-            yarn.lock
-            **/yarn.lock
-            pubspec.lock
-            **/pubspec.lock
-            uv.lock
-            **/uv.lock
-            Gemfile.lock
-            **/Gemfile.lock
+            *bun.lock
+            *pubspec.lock
+            *uv.lock
+            *Gemfile.lock
             *.g.dart
-            **/*.g.dart
             *.freezed.dart
-            **/*.freezed.dart
             *.gen.ts
-            **/*.gen.ts
-            .terraform.lock.hcl
-            **/.terraform.lock.hcl
+            *.terraform.lock.hcl
             apps/web/src/config/messages/*.json
-            apps/web/src/app/[locale]/tokens.css
+            apps/web/src/app/*/tokens.css
             apps/mobile/lib/core/theme/generated_theme.dart
 
   environment:
@@ -125,9 +114,6 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: latest
-
-      - name: Set up Python
-        run: uv python install 3.15
 
       - uses: reviewdog/action-setup@v1
 

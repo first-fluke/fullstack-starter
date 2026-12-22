@@ -399,16 +399,18 @@ cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 
 ### GitHub Actions 시크릿
 
-리포지토리에 다음 시크릿을 등록해야 합니다.
+리포지토리에 다음 변수(Variables)와 시크릿(Secrets)을 등록해야 합니다.
 
-| 시크릿 | 설명 |
-|--------|------|
-| `GCP_PROJECT_ID` | GCP 프로젝트 ID |
-| `GCP_REGION` | GCP 리전 (예: `asia-northeast3`) |
-| `WORKLOAD_IDENTITY_PROVIDER` | Terraform Output 값 |
-| `GCP_SERVICE_ACCOUNT` | Terraform Output 값 |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | 모바일 배포용 Firebase 서비스 계정 JSON |
-| `FIREBASE_ANDROID_APP_ID` | Firebase Android 앱 ID |
+| 이름 | GitHub 설정 | 설명 |
+|------|------|------|
+| `GCP_PROJECT_ID` | 변수 | GCP 프로젝트 ID |
+| `GCP_REGION` | 변수 | GCP 리전 (예: `asia-northeast3`) |
+| `GCP_ENVIRONMENT` | 변수 | 배포할 Terraform 스택의 `environment` 값 (기본값: `dev`) |
+| `WORKLOAD_IDENTITY_PROVIDER` | 변수 | Terraform Output 값 |
+| `GCP_SERVICE_ACCOUNT` | 변수 | Terraform Output 값 |
+| `API_URL` | 변수 | 웹 이미지 빌드에 넣는 API 주소 |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | 시크릿 | 모바일 배포용 Firebase 서비스 계정 JSON |
+| `FIREBASE_ANDROID_APP_ID` | 시크릿 | Firebase Android 앱 ID |
 
 ### Firebase (모바일)
 

@@ -395,16 +395,18 @@ cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 
 ### GitHub Actions Secrets
 
-リポジトリに以下の Secrets を設定：
+リポジトリに以下の Variables と Secrets を設定：
 
-| Secret | 説明 |
-|--------|-------------|
-| `GCP_PROJECT_ID` | GCP プロジェクト ID |
-| `GCP_REGION` | GCP リージョン（例：`asia-northeast3`） |
-| `WORKLOAD_IDENTITY_PROVIDER` | Terraform 出力から取得 |
-| `GCP_SERVICE_ACCOUNT` | Terraform 出力から取得 |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase サービスアカウント JSON（モバイルデプロイ用） |
-| `FIREBASE_ANDROID_APP_ID` | Firebase Android アプリ ID |
+| 名前 | GitHub 設定 | 説明 |
+|------|------|------|
+| `GCP_PROJECT_ID` | Variable | GCP プロジェクト ID |
+| `GCP_REGION` | Variable | GCP リージョン（例：`asia-northeast3`） |
+| `GCP_ENVIRONMENT` | Variable | デプロイ先 Terraform スタックの `environment` の値（デフォルト：`dev`） |
+| `WORKLOAD_IDENTITY_PROVIDER` | Variable | Terraform 出力から取得 |
+| `GCP_SERVICE_ACCOUNT` | Variable | Terraform 出力から取得 |
+| `API_URL` | Variable | Web イメージのビルドに渡す API の URL |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Firebase サービスアカウント JSON（モバイルデプロイ用） |
+| `FIREBASE_ANDROID_APP_ID` | Secret | Firebase Android アプリ ID |
 
 ### Firebase（モバイル）
 

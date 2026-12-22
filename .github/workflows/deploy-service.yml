@@ -1,0 +1,104 @@
+name: Deploy service
+
+# Shared by deploy-api, deploy-web and deploy-worker: test, build, push, deploy.
+# Template cost controls (Actions minutes) — copy into product repos:
+# - path filters in the callers so unrelated monorepo edits do not rebuild
+# - concurrency cancel-in-progress in the callers: only the latest SHA deploys
+# - docker/build-push-action GHA layer cache (scope per image)
+# - PR CI lives in review.yml and tests.yml; this workflow is main/deploy only
+
+on:
+  workflow_call:
+    inputs:
+      service: { required: true, type: string }
+      flags: { required: true, type: string }
+
+env:
+  REGION: ${{ vars.GCP_REGION }}
+  # Must match name_prefix in apps/infra/gcp/locals.tf: <app_name>-<environment>.
+  SERVICE_NAME: fullstack-starter-${{ vars.GCP_ENVIRONMENT || 'dev' }}-${{ inputs.service }}
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/fullstack-starter-${{ vars.GCP_ENVIRONMENT || 'dev' }}-images/${{ inputs.service }}:${{ github.sha }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/${{ inputs.service }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: inputs.service != 'web'
+        with:
+          version: latest
+          enable-cache: true
+
+      - name: Check Python app
+        if: inputs.service != 'web'
+        run: |
+          uv sync --frozen --package ${{ inputs.service }}
+          uv run ruff check .
+          uv run poe typecheck
+          uv run pytest
+
+      - uses: oven-sh/setup-bun@v2
+        if: inputs.service == 'web'
+        with:
+          bun-version: latest
+
+      - name: Check web app
+        if: inputs.service == 'web'
+        run: |
+          bun install --frozen-lockfile
+          bun run lint
+          bun run typecheck
+          bun run test
+
+  build-and-deploy:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/${{ inputs.service }}/Dockerfile
+          push: true
+          tags: ${{ env.IMAGE }}
+          # Only the web Dockerfile declares this build argument.
+          build-args: ${{ inputs.service == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.API_URL) || '' }}
+          cache-from: type=gha,scope=fullstack-starter-${{ inputs.service }}
+          cache-to: type=gha,mode=max,scope=fullstack-starter-${{ inputs.service }}
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}
+          flags: --min-instances=0 --cpu=1 --memory=512Mi ${{ inputs.flags }}
+
+      - name: Show deployment URL
+        run: |
+          URL=$(gcloud run services describe ${{ env.SERVICE_NAME }} --region=${{ env.REGION }} --format='value(status.url)')
+          echo "### Deployed to: $URL" >> "$GITHUB_STEP_SUMMARY"
