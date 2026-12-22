@@ -28,4 +28,3 @@ jobs:
     uses: ./.github/workflows/deploy-service.yml
     with:
       service: web
-      flags: --max-instances=10 --allow-unauthenticated

@@ -11,7 +11,6 @@ on:
   workflow_call:
     inputs:
       service: { required: true, type: string }
-      flags: { required: true, type: string }
 
 env:
   REGION: ${{ vars.GCP_REGION }}
@@ -103,7 +102,9 @@ jobs:
           service: ${{ env.SERVICE_NAME }}
           region: ${{ env.REGION }}
           image: ${{ env.IMAGE }}
-          flags: --min-instances=0 --cpu=1 --memory=512Mi ${{ inputs.flags }}
+          # Terraform owns the size, scaling, ingress and access of a service, and a
+          # deploy keeps them. The port matters only if Terraform has not run yet.
+          flags: ${{ inputs.service == 'api' && '--port=8000' || '' }}
 
       - name: Show deployment URL
         run: |

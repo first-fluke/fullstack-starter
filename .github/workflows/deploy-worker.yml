@@ -26,4 +26,3 @@ jobs:
     uses: ./.github/workflows/deploy-service.yml
     with:
       service: worker
-      flags: --max-instances=5 --ingress=internal --no-allow-unauthenticated
