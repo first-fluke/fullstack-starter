@@ -10,10 +10,10 @@ from litestar import Controller, get
 from litestar.exceptions import HTTPException
 from litestar.status_codes import HTTP_503_SERVICE_UNAVAILABLE
 from sqlalchemy import text
+from structlog.stdlib import get_logger
 
 from src.lib.config import settings
 from src.lib.database import async_session_factory
-from src.lib.logging import get_logger
 
 logger = get_logger(__name__)
 

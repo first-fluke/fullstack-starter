@@ -18,9 +18,10 @@ FROM base AS production
 COPY pyproject.toml uv.lock ./
 COPY apps/api/pyproject.toml ./apps/api/pyproject.toml
 COPY apps/worker/pyproject.toml ./apps/worker/pyproject.toml
+COPY packages/core ./packages/core
 
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package api --extra storage-azure --no-install-workspace
+    uv sync --frozen --no-dev --package api --extra storage-azure
 
 COPY .env.schema ./
 COPY apps/api/.env.schema ./apps/api/.env.schema

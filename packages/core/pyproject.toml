@@ -1,0 +1,14 @@
+[project]
+name = "core"
+version = "0.1.0"
+description = "Logging and HTTP code shared by the API and the worker"
+requires-python = ">=3.15"
+dependencies = [
+    "litestar[standard]>=2.25.0",
+    "opentelemetry-api>=1.46.1",
+    "structlog>=26.1.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"

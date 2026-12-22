@@ -5,6 +5,7 @@ description = "Litestar backend API"
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
+    "core",
     "litestar[standard,opentelemetry]>=2.25.0",
     "sqlalchemy[asyncio]>=2.1.10",
     "alembic>=1.20.1",
@@ -57,6 +58,9 @@ dev = [
 
 [tool.uv]
 managed = true
+
+[tool.uv.sources]
+core = { workspace = true }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

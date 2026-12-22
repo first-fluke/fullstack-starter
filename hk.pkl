@@ -60,7 +60,7 @@ hooks {
       }
       ["api"] {
         depends = "branch"
-        check = "scripts/pre-push.sh 'apps/api' mise //apps/api:test"
+        check = "scripts/pre-push.sh 'apps/api packages/core' mise //apps/api:test"
       }
       ["web"] {
         depends = "api"
@@ -68,7 +68,7 @@ hooks {
       }
       ["worker"] {
         depends = "web"
-        check = "scripts/pre-push.sh 'apps/worker' mise //apps/worker:test"
+        check = "scripts/pre-push.sh 'apps/worker packages/core' mise //apps/worker:test"
       }
       ["mobile"] {
         depends = "worker"

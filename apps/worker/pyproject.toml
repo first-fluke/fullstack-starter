@@ -5,6 +5,7 @@ description = "Litestar worker for async tasks"
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
+    "core",
     "apscheduler>=3.11.3,<4",
     "litestar[standard]>=2.25.0",
     "pydantic-settings>=2.16.4",
@@ -25,6 +26,9 @@ dev = [
 
 [tool.uv]
 managed = true
+
+[tool.uv.sources]
+core = { workspace = true }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/worker/**"
+      - "packages/core/**"
       - ".env.schema"
       - "pyproject.toml"
       - "uv.lock"
