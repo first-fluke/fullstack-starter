@@ -12,11 +12,14 @@ variables {
   GOOGLE_AI_API_KEY   = "gemini"
 }
 
-# Known at plan time so the database URL can be compared.
+# Known at plan time so the database URL can be compared. The provider parses the id.
 override_resource {
   target          = azurerm_postgresql_flexible_server.main
   override_during = plan
-  values          = { fqdn = "db.internal" }
+  values = {
+    fqdn = "db.internal"
+    id   = "/subscriptions/12345678-1234-9876-4563-123456789012/resourceGroups/rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/db"
+  }
 }
 
 run "app_settings" {
