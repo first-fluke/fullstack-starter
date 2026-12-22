@@ -101,6 +101,11 @@ run "dev_with_openai_key" {
   }
 
   assert {
+    condition     = alltrue([for service in google_cloud_run_v2_service.main : service.template[0].containers[0].image == "us-docker.pkg.dev/cloudrun/container/hello"])
+    error_message = "The first apply must use an image that exists before anything was pushed."
+  }
+
+  assert {
     condition     = google_pubsub_subscription.worker.push_config[0].push_endpoint == "https://worker.example/tasks/process"
     error_message = "Pub/Sub must push to a path that the worker serves."
   }

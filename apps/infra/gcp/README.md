@@ -6,17 +6,36 @@ Terraform configuration for GCP infrastructure provisioning. See [`../README.md`
 
 ### Enable Required GCP APIs
 
-Before running `terraform apply`, enable the following APIs in your GCP project:
+Before the first `terraform apply`, enable these APIs in your GCP project:
 
-- [Compute Engine API](https://console.cloud.google.com/apis/api/compute.googleapis.com/metrics)
-- [Cloud Run API](https://console.cloud.google.com/apis/library/run.googleapis.com)
-- [Cloud Tasks API](https://console.cloud.google.com/apis/library/cloudtasks.googleapis.com)
-- [IAM Service Account Credentials API](https://console.cloud.google.com/marketplace/product/google/iamcredentials.googleapis.com)
-- [Service Networking API](https://console.cloud.google.com/apis/api/servicenetworking.googleapis.com/metrics)
+```bash
+gcloud services enable --project=<project-id> \
+  artifactregistry.googleapis.com \
+  cloudresourcemanager.googleapis.com \
+  cloudscheduler.googleapis.com \
+  cloudtasks.googleapis.com \
+  compute.googleapis.com \
+  iam.googleapis.com \
+  iamcredentials.googleapis.com \
+  pubsub.googleapis.com \
+  redis.googleapis.com \
+  run.googleapis.com \
+  servicenetworking.googleapis.com \
+  serviceusage.googleapis.com \
+  sqladmin.googleapis.com
+```
 
 ### Domain Configuration
 
 If you use third-party DNS services (Cloudflare, Route53, etc.), you must map your domains at [Cloud Run Domains](https://console.cloud.google.com/run/domains).
+
+## Images
+
+Terraform owns the Cloud Run services and their settings. The deploy workflow (`.github/workflows/deploy-service.yml`) owns the image.
+
+The first apply does not need a pushed image: each service starts with Google's sample container and shows its page until the deploy workflow runs. Run the API, web and worker deploy workflows after the first apply. Add entries to `schedules` after that, because the sample container accepts scheduled messages without doing anything.
+
+Later applies keep the running image and still apply every other setting, such as environment variables, size and scaling.
 
 ## Scheduled jobs
 

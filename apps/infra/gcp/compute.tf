@@ -71,7 +71,9 @@ resource "google_cloud_run_v2_service" "main" {
     }
 
     containers {
-      image = "${local.registry}/${each.key}:latest"
+      # Placeholder for the first apply, before the deploy workflow has pushed an
+      # image. It listens on PORT and answers 200 on every path, so the probes pass.
+      image = "us-docker.pkg.dev/cloudrun/container/hello"
 
       # apps/api/Dockerfile listens on a fixed port. The other two images use the
       # Cloud Run default.
@@ -119,6 +121,16 @@ resource "google_cloud_run_v2_service" "main" {
   }
 
   labels = local.labels
+
+  lifecycle {
+    # The deploy workflow owns the image and stamps its own client and labels.
+    ignore_changes = [
+      client,
+      client_version,
+      template[0].containers[0].image,
+      template[0].labels,
+    ]
+  }
 }
 
 # The API and web are public. Only Cloud Tasks and Pub/Sub may call the worker.

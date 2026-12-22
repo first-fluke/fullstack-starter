@@ -6,17 +6,36 @@ GCP 인프라 프로비저닝을 위한 Terraform 설정입니다. 스택 전체
 
 ### GCP API 활성화
 
-`terraform apply` 실행 전, GCP 프로젝트에서 다음 API를 활성화하세요:
+첫 `terraform apply` 전에 GCP 프로젝트에서 다음 API를 활성화하세요.
 
-- [Compute Engine API](https://console.cloud.google.com/apis/api/compute.googleapis.com/metrics)
-- [Cloud Run API](https://console.cloud.google.com/apis/library/run.googleapis.com)
-- [Cloud Tasks API](https://console.cloud.google.com/apis/library/cloudtasks.googleapis.com)
-- [IAM Service Account Credentials API](https://console.cloud.google.com/marketplace/product/google/iamcredentials.googleapis.com)
-- [Service Networking API](https://console.cloud.google.com/apis/api/servicenetworking.googleapis.com/metrics)
+```bash
+gcloud services enable --project=<project-id> \
+  artifactregistry.googleapis.com \
+  cloudresourcemanager.googleapis.com \
+  cloudscheduler.googleapis.com \
+  cloudtasks.googleapis.com \
+  compute.googleapis.com \
+  iam.googleapis.com \
+  iamcredentials.googleapis.com \
+  pubsub.googleapis.com \
+  redis.googleapis.com \
+  run.googleapis.com \
+  servicenetworking.googleapis.com \
+  serviceusage.googleapis.com \
+  sqladmin.googleapis.com
+```
 
 ### 도메인 설정
 
 Cloudflare, Route53 등 서드파티 DNS를 사용하는 경우, [Cloud Run 도메인](https://console.cloud.google.com/run/domains)에서 도메인 매핑이 필요합니다.
+
+## 이미지
+
+Cloud Run 서비스와 설정은 Terraform이 관리하고, 이미지는 배포 워크플로(`.github/workflows/deploy-service.yml`)가 관리합니다.
+
+첫 적용에는 푸시된 이미지가 필요 없습니다. 배포 워크플로가 돌기 전까지 각 서비스는 Google의 샘플 컨테이너로 시작해 샘플 페이지를 보여 줍니다. 첫 적용이 끝나면 API, 웹, 워커 배포 워크플로를 실행하세요. 샘플 컨테이너는 예약 메시지를 받기만 하고 아무 일도 하지 않으므로, `schedules` 항목은 그다음에 추가하세요.
+
+이후의 적용은 실행 중인 이미지를 그대로 두고 환경 변수, 크기, 스케일링 같은 나머지 설정만 반영합니다.
 
 ## 예약 작업
 
