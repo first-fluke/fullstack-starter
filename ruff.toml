@@ -39,8 +39,8 @@ raises-require-match-for = ["BaseException", "Exception"]
 known-first-party = ["src"]
 
 [lint.per-file-ignores]
-"tests/**/*.py" = ["S101"]
-"src/**/*.py" = ["PT", "PLR0124", "BLE001"]
+"apps/*/tests/**/*.py" = ["S101"]
+"apps/*/src/**/*.py" = ["PT", "PLR0124", "BLE001"]
 
 [format]
 quote-style = "double"

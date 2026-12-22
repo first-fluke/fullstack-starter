@@ -15,10 +15,6 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "fullstack-starter"
     PROJECT_ENV: Literal["local", "staging", "prod"] = "local"
 
-    GOOGLE_CLOUD_PROJECT: str | None = None
-    CLOUD_TASKS_QUEUE: str = "default"
-    CLOUD_TASKS_LOCATION: str = "asia-northeast3"
-
     WORKER_VERIFY_OIDC: bool = False
     WORKER_OIDC_AUDIENCE: str | None = None
     # Service account emails that may call task routes with an OIDC token.

@@ -49,7 +49,6 @@ storage-azure = [
 [dependency-groups]
 dev = [
     "ruff>=0.17.7",
-    "poethepoet>=0.49.0",
     "ty>=1.4.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -61,31 +60,6 @@ dev = [
 
 [tool.uv]
 managed = true
-
-[tool.poe.tasks]
-dev = "bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --reload --port 8000"
-start = "bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --host 0.0.0.0 --port 8000"
-
-# Database
-migrate = "bun x --no-install varlock run --inject vars -- alembic upgrade head"
-"migrate-create" = "bun x --no-install varlock run --inject vars -- alembic revision --autogenerate -m"
-"migrate-down" = "bun x --no-install varlock run --inject vars -- alembic downgrade -1"
-
-# Linting & Formatting
-lint = "ruff check --fix --unsafe-fixes ."
-format = "ruff format ."
-check = ["lint", "format"]
-
-# Type checking
-typecheck = "ty check"
-
-# All checks
-"all-checks" = ["check", "typecheck"]
-
-# Testing
-test = "pytest tests/ -n 4"
-"test:ci" = "pytest tests/ -q"
-"test:cov" = "pytest tests/ --cov=src --cov-report=html"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

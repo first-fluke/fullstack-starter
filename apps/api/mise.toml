@@ -1,13 +1,16 @@
 [tasks]
-dev = { run = "uv run poe dev", description = "Start API server" }
+dev = { run = "uv run bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --reload --port 8000", description = "Start API server" }
+start = { run = "uv run bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --host 0.0.0.0 --port 8000", description = "Start API server without reload" }
 install = { run = "uv sync --all-packages", description = "Install dependencies", sources = ["pyproject.toml", "../../pyproject.toml", "../../uv.lock"] }
-lint = { run = "uv run poe lint", description = "Lint API" }
-format = { run = "uv run poe format", description = "Format API" }
-test = { run = "uv run poe test", description = "Test API" }
-"test:ci" = { run = "uv run poe test:ci", description = "Test API (CI, single process)" }
-typecheck = { run = "uv run poe typecheck", description = "Type check API" }
-migrate = { run = "uv run poe migrate", description = "Run DB migrations" }
-"migrate:create" = { run = "uv run poe migrate-create", description = "Create migration" }
+lint = { run = "uv run ruff check --fix --unsafe-fixes .", description = "Lint API" }
+format = { run = "uv run ruff format .", description = "Format API" }
+test = { run = "uv run pytest tests/ -n 4", description = "Test API" }
+"test:cov" = { run = "uv run pytest tests/ --cov=src --cov-report=html", description = "Test API with a coverage report" }
+"test:ci" = { run = "uv run pytest tests/ -q", description = "Test API (CI, single process)" }
+typecheck = { run = "uv run ty check", description = "Type check API" }
+migrate = { run = "uv run bun x --no-install varlock run --inject vars -- alembic upgrade head", description = "Run DB migrations" }
+"migrate:down" = { run = "uv run bun x --no-install varlock run --inject vars -- alembic downgrade -1", description = "Revert the last DB migration" }
+"migrate:create" = { run = "uv run bun x --no-install varlock run --inject vars -- alembic revision --autogenerate -m", description = "Create migration" }
 "gen:openapi" = { run = "bun x --no-install varlock run --inject vars -- uv run python scripts/gen_openapi.py", description = "Generate OpenAPI schema" }
 "infra:up" = { run = "docker compose -f docker-compose.infra.yml up -d", description = "Start local infra" }
 "infra:down" = { run = "docker compose -f docker-compose.infra.yml down", description = "Stop local infra" }

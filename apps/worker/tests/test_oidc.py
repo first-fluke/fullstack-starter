@@ -119,7 +119,7 @@ async def test_oidc_dependency_returns_401_when_verify_on_and_no_token(
 async def test_valid_token_of_another_account_is_rejected(
     client: AsyncClient, claims: dict[str, object]
 ) -> None:
-    with patch("src.lib.oidc.verify_oauth2_token", return_value=claims):
+    with patch("src.lib.guards.verify_oauth2_token", return_value=claims):
         response = await client.post(
             "/tasks/process",
             json=ANALYSIS_BODY,
@@ -134,7 +134,7 @@ async def test_no_account_is_accepted_when_the_list_is_emptied_at_runtime(
 ) -> None:
     worker_settings.WORKER_OIDC_ALLOWED_ACCOUNTS = []
     claims = {"email": CALLER, "email_verified": True}
-    with patch("src.lib.oidc.verify_oauth2_token", return_value=claims):
+    with patch("src.lib.guards.verify_oauth2_token", return_value=claims):
         response = await client.post(
             "/tasks/process",
             json=ANALYSIS_BODY,
@@ -188,7 +188,7 @@ async def test_valid_oidc_token_is_verified_once_before_background_work(
     app = create_app(config)
     with (
         patch(
-            "src.lib.oidc.verify_oauth2_token",
+            "src.lib.guards.verify_oauth2_token",
             return_value={"email": CALLER, "email_verified": True},
         ) as verify,
         patch("src.routers.tasks.execute_task", new_callable=AsyncMock) as execute,

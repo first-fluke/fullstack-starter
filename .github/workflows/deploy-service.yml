@@ -40,7 +40,7 @@ jobs:
         run: |
           uv sync --frozen --package ${{ inputs.service }}
           uv run ruff check .
-          uv run poe typecheck
+          uv run ty check
           uv run pytest
 
       - uses: oven-sh/setup-bun@v2

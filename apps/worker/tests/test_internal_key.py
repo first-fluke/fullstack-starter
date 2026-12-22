@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
 from src.lib.config import Settings
-from src.lib.internal_key import INTERNAL_KEY_HEADER
+from src.lib.guards import INTERNAL_KEY_HEADER
 from src.main import create_app
 
 SECRET = "test-internal-secret-value"  # noqa: S105
@@ -162,7 +162,7 @@ async def test_key_comparison_uses_constant_time_compare(
         seen.append((left, right))
         return real_compare(left, right)
 
-    with patch("src.lib.internal_key.hmac.compare_digest", spy):
+    with patch("src.lib.guards.hmac.compare_digest", spy):
         response = await keyed_client.post(
             "/tasks/process",
             json=ANALYSIS_BODY,
@@ -220,7 +220,7 @@ async def test_oidc_and_key_both_valid_allows_task(
     oidc_and_key_client: AsyncClient,
 ) -> None:
     with patch(
-        "src.lib.oidc.verify_oauth2_token",
+        "src.lib.guards.verify_oauth2_token",
         return_value={"email": CALLER, "email_verified": True},
     ):
         response = await oidc_and_key_client.post(
@@ -239,7 +239,7 @@ async def test_oidc_and_key_rejects_valid_oidc_without_key(
     oidc_and_key_client: AsyncClient,
 ) -> None:
     with patch(
-        "src.lib.oidc.verify_oauth2_token",
+        "src.lib.guards.verify_oauth2_token",
         return_value={"email": CALLER, "email_verified": True},
     ):
         response = await oidc_and_key_client.post(

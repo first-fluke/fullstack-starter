@@ -8,18 +8,14 @@ dependencies = [
     "apscheduler>=3.11.3,<4",
     "litestar[standard]>=2.25.0",
     "pydantic-settings>=2.16.4",
-    "httpx>=0.29.0",
     "tenacity>=9.2.1",
-    "google-cloud-tasks>=2.26.0",
-    "google-cloud-pubsub>=2.44.1",
     "structlog>=26.1.0",
-    "google-auth>=2.63.5",
+    "google-auth[requests]>=2.63.5",
 ]
 
 [dependency-groups]
 dev = [
     "ruff>=0.17.7",
-    "poethepoet>=0.49.0",
     "ty>=1.4.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -29,16 +25,6 @@ dev = [
 
 [tool.uv]
 managed = true
-
-[tool.poe.tasks]
-dev = "bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --reload --port 8080"
-start = "bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --host 0.0.0.0 --port 8080"
-lint = "ruff check --fix --unsafe-fixes ."
-format = "ruff format ."
-check = ["lint", "format"]
-typecheck = "ty check"
-test = "pytest tests/ --suppress-no-test-exit-code"
-"schedules:check" = "python -m src.lib.schedules"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
