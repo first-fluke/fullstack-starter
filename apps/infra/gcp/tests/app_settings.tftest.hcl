@@ -35,6 +35,12 @@ override_resource {
   values          = { email = "pubsub@test-project.iam.gserviceaccount.com" }
 }
 
+override_resource {
+  target          = google_compute_global_address.main
+  override_during = plan
+  values          = { address = "198.51.100.5" }
+}
+
 variables {
   project_id          = "test-project"
   github_repository   = "owner/repo"
@@ -113,6 +119,11 @@ run "dev_with_openai_key" {
     condition     = google_cloud_scheduler_job.main["daily"].pubsub_target[0].attributes["Content-Type"] == "application/json"
     error_message = "Scheduled messages must carry the content type."
   }
+
+  assert {
+    condition     = local.api_proxies == "169.254.0.0/16"
+    error_message = "Without a domain, only Cloud Run itself is in front of the API."
+  }
 }
 
 run "prod_with_gemini_key" {
@@ -120,8 +131,14 @@ run "prod_with_gemini_key" {
 
   variables {
     environment       = "prod"
+    domain            = "example.com"
     GOOGLE_AI_API_KEY = "gemini-key"
     OPENAI_API_KEY    = "openai-key"
+  }
+
+  assert {
+    condition     = local.api_proxies == "169.254.0.0/16,198.51.100.5"
+    error_message = "The load balancer appends its own address after the client, so the API must skip it."
   }
 
   assert {

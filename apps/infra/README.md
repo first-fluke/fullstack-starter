@@ -40,6 +40,23 @@ Terraform configurations for provisioning the fullstack-starter stack. Each clou
 - **API availability.** The API service keeps a minimum of 1 instance/task in every stack (no cold starts).
 - **Cron via scheduler services.** Recurring jobs are declared in the `schedules` variable (Cloud Scheduler / EventBridge Scheduler) and flow through the task queue, so each tick runs exactly once regardless of worker count — workers never run in-process cron.
 
+## Client addresses behind a proxy
+
+The API limits sign-in attempts per client address. uvicorn reads that address from `X-Forwarded-For`, but only when the connection comes from a proxy listed in `FORWARDED_ALLOW_IPS`. It then goes through the header from the right and takes the first address that is not a listed proxy. Values that a client sends stay to the left of the real one, so they are never used.
+
+| Stack | `FORWARDED_ALLOW_IPS` | Who connects to the API | `X-Forwarded-For` |
+|-------|-----------------------|-------------------------|-------------------|
+| `gcp/` | `169.254.0.0/16`, plus the load balancer address when `domain` is set | Cloud Run, from a link-local address | Appended: client, then the load balancer |
+| `aws/` | CIDRs of the public subnets | ALB nodes; the security group admits nothing else | Appended |
+| `az/` | `100.100.0.0/16` | Container Apps ingress, from a range that Azure reserves | Appended |
+| `oci/` | CIDR of the public subnet | Load balancer; the NSG admits nothing else | Appended |
+| `freemium/` | `127.0.0.1` | Vercel's runtime, on the same host | Overwritten |
+| `vm/` | `172.16.0.0/12` | nginx, through the Docker bridge | Overwritten |
+
+Do not set `*`. uvicorn then takes the leftmost address, which the client can choose on every stack that appends. If you put a CDN or another proxy in front of a stack, add its addresses, or everyone behind it shares one limit.
+
+On `gcp/` and `az/`, the address that connects to the container is not a documented contract. Both values come from what running deployments were seen to use. If one changes, all clients share one limit, but still nobody can choose an address. To check a deployment, compare the client address in the API's access log with your own.
+
 ## Usage
 
 Two mise tasks take the stack name (`gcp`, `aws`, `az`, `oci`, `vm` or `freemium`). `tf` runs any Terraform command in that stack, and `check` runs its static checks.
