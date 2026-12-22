@@ -13,9 +13,9 @@ from zoneinfo import ZoneInfo
 import msgspec
 from apscheduler.events import EVENT_SCHEDULER_SHUTDOWN, SchedulerEvent
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from structlog.stdlib import get_logger
 
 from src.jobs import TASKS
-from src.lib.logging import get_logger
 from src.lib.schedules import ScheduleConfig, ScheduledJob, validate_tasks
 
 logger = get_logger(__name__)

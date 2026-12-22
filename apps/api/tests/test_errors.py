@@ -1,11 +1,11 @@
 """HTTP errors use Litestar's own body; unhandled errors use ErrorResponse."""
 
+from core.http import RequestIDMiddleware
 from litestar import Litestar, get
 from litestar.exceptions import NotAuthorizedException
-from litestar.middleware import DefineMiddleware
 from litestar.testing import TestClient
 
-from src.main import RequestIDMiddleware, app
+from src.main import app
 
 
 def test_validation_failure_uses_litestar_body(client: TestClient[Litestar]) -> None:
@@ -49,7 +49,7 @@ async def forbidden() -> None:
 def test_unhandled_exception_uses_error_response() -> None:
     errors_app = Litestar(
         route_handlers=[boom, forbidden],
-        middleware=[DefineMiddleware(RequestIDMiddleware)],
+        middleware=[RequestIDMiddleware()],
         exception_handlers=app.exception_handlers,
     )
     with TestClient(errors_app) as client:

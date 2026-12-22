@@ -16,9 +16,9 @@ from typing import Any
 from uuid import uuid4
 
 import msgspec
+from structlog.stdlib import get_logger
 
 from src.lib.ai.providers import AIProvider, ChatMessage
-from src.lib.logging import get_logger
 
 logger = get_logger(__name__)
 

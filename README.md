@@ -207,7 +207,7 @@ mise dev
 ```
 fullstack-starter/
 ├── package.json       # bun workspace (apps/web, packages/*)
-├── pyproject.toml     # uv workspace (apps/api, apps/worker)
+├── pyproject.toml     # uv workspace (apps/api, apps/worker, packages/core)
 ├── apps/
 │   ├── api/           # Litestar backend
 │   ├── web/           # Next.js frontend
@@ -215,6 +215,7 @@ fullstack-starter/
 │   ├── mobile/        # Flutter mobile app
 │   └── infra/         # Terraform infrastructure
 ├── packages/
+│   ├── core/          # Shared Python code (API, worker)
 │   ├── design-tokens/ # Shared design tokens (Source of Truth)
 │   └── i18n/          # Shared i18n package (Source of Truth)
 ├── .agents/rules/      # AI agent guidelines

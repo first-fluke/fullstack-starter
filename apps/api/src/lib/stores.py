@@ -7,9 +7,9 @@ from typing import Any
 import msgspec
 import redis.asyncio as redis
 from litestar.stores.memory import MemoryStore
+from structlog.stdlib import get_logger
 
 from src.lib.config import settings
-from src.lib.logging import get_logger
 
 logger = get_logger(__name__)
 

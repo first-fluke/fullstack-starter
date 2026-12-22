@@ -5,10 +5,10 @@ from litestar import Controller, Response, Router, post
 from litestar.background_tasks import BackgroundTask
 from litestar.params import JSONBody
 from litestar.status_codes import HTTP_202_ACCEPTED
+from structlog.stdlib import get_logger
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from src.lib.guards import verify_internal_key_guard, verify_oidc_guard
-from src.lib.logging import get_logger
 
 logger = get_logger(__name__)
 

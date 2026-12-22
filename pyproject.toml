@@ -2,4 +2,4 @@
 package = false
 
 [tool.uv.workspace]
-members = ["apps/api", "apps/worker"]
+members = ["apps/api", "apps/worker", "packages/core"]

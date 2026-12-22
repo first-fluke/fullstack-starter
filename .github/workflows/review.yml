@@ -123,7 +123,7 @@ jobs:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          uv run --frozen --package api ruff check --output-format=rdjson apps/api apps/worker | \
+          uv run --frozen --package api ruff check --output-format=rdjson apps/api apps/worker packages/core | \
           reviewdog -f=rdjson -name=ruff -reporter=github-pr-review -tee
 
   flutter:
