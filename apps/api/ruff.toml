@@ -7,6 +7,5 @@ extend = "../../ruff.toml"
 "src/lib/storage/azure.py" = ["PLC0415"]  # optional storage-azure extra
 "src/lib/storage/factory.py" = ["PLC0415"]  # optional backend adapter
 "src/lib/telemetry.py" = ["PLC0415"]  # defer heavy OTel imports until startup
-"src/main.py" = ["PLC0415"]  # lazy redis client for health check
 "tests/test_storage_factory.py" = ["PLC0415"]  # guarded by pytest.importorskip
 "tests/conftest.py" = ["PLC0415"]  # lazy import after env vars are configured

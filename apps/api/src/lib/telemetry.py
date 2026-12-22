@@ -57,15 +57,13 @@ def configure_telemetry() -> None:
     """Configure OpenTelemetry tracing and metrics with OTLP exporters."""
     _configure_genai_env()
 
-    resource = Resource.create(
-        {
-            "service.name": settings.OTEL_SERVICE_NAME or settings.PROJECT_NAME,
-            "service.version": "0.1.0",
-            # `deployment.environment` was deprecated in favour of
-            # `deployment.environment.name` in the deployment semconv.
-            "deployment.environment.name": settings.PROJECT_ENV,
-        }
-    )
+    resource = Resource.create({
+        "service.name": settings.OTEL_SERVICE_NAME or settings.PROJECT_NAME,
+        "service.version": "0.1.0",
+        # `deployment.environment` was deprecated in favour of
+        # `deployment.environment.name` in the deployment semconv.
+        "deployment.environment.name": settings.PROJECT_ENV,
+    })
 
     # --- Traces ---
     provider = TracerProvider(resource=resource)
@@ -149,13 +147,3 @@ def instrument_app(_app: Litestar | None = None) -> None:
 
     # Auto-instrument official GenAI SDKs (no-op when their packages are absent)
     instrument_genai_sdks()
-
-
-def get_tracer(name: str = __name__) -> trace.Tracer:
-    """Get a tracer instance for manual instrumentation."""
-    return trace.get_tracer(name)
-
-
-def get_meter(name: str = __name__) -> metrics.Meter:
-    """Get a meter instance for manual metric instrumentation."""
-    return metrics.get_meter(name)

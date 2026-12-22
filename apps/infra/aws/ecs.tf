@@ -63,7 +63,7 @@ locals {
 
   # Read from Secrets Manager (secrets.tf) when a task starts
   api_secrets = [
-    for name in ["DATABASE_URL", "JWT_SECRET", "JWE_SECRET_KEY", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_SECRET", "FACEBOOK_CLIENT_SECRET", "GEMINI_API_KEY", "OPENAI_API_KEY"] :
+    for name in ["DATABASE_URL", "JWE_SECRET_KEY", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_SECRET", "FACEBOOK_CLIENT_SECRET", "GEMINI_API_KEY", "OPENAI_API_KEY"] :
     { name = name, valueFrom = "${aws_secretsmanager_secret_version.app.secret_arn}:${name}::" }
   ]
   worker_secrets = [

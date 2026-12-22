@@ -74,7 +74,6 @@ locals {
 
   # Container Apps rejects empty secrets, so optional ones are left out when unset.
   api_secrets = merge(local.backend_secrets, {
-    JWT_SECRET     = var.JWT_SECRET
     JWE_SECRET_KEY = var.JWT_SECRET
     }, {
     for name, value in {
