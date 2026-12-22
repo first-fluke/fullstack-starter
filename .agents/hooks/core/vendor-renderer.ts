@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { stripVTControlCharacters } from "node:util";
-import type { OmaEvent } from "./state-emit.ts";
+import type { OmaEvent } from "./state-core.ts";
 import type { Vendor } from "./types.ts";
 
 export interface MemoryFact {
@@ -15,8 +15,6 @@ export interface StateSnapshotRenderInput {
   reason: string;
   recentEvents: OmaEvent[];
   facts?: MemoryFact[];
-  /** Harness changes promoted since the last session that showed them. */
-  evolution?: string[];
 }
 
 const MAX_SNAPSHOT_CHARS = 12_000;
@@ -123,7 +121,7 @@ function renderMemoryFacts(facts: MemoryFact[]): string[] {
   });
 }
 
-function renderClaudeSnapshot(input: StateSnapshotRenderInput): string {
+export function renderStateSnapshot(input: StateSnapshotRenderInput): string {
   const facts = input.facts ?? [];
   const events = renderRecentEvents(input.recentEvents);
   return [
@@ -132,32 +130,7 @@ function renderClaudeSnapshot(input: StateSnapshotRenderInput): string {
     `reason: ${snapshotText(input.reason, 240)}`,
     ...(events.length ? ["recent events:", ...events] : []),
     ...(facts.length ? ["memory facts:", ...renderMemoryFacts(facts)] : []),
-    ...(input.evolution?.length
-      ? [
-          "harness evolved since your last session (oma skill promotions --all):",
-          ...input.evolution.slice(0, 6).map((line) => snapshotText(line, 200)),
-        ]
-      : []),
   ]
     .join("\n")
     .slice(0, MAX_SNAPSHOT_CHARS);
-}
-
-export function renderStateSnapshot(input: StateSnapshotRenderInput): string {
-  switch (input.vendor) {
-    case "claude":
-      return renderClaudeSnapshot(input);
-    case "antigravity":
-    case "codex":
-    case "commandcode":
-    case "cursor":
-    case "grok":
-    case "kimi":
-    case "kiro":
-    case "minimax":
-    case "qoder":
-    case "pi":
-    case "qwen":
-      return renderClaudeSnapshot(input);
-  }
 }

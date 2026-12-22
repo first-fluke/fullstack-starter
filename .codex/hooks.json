@@ -46,12 +46,12 @@
           {
             "name": "oma-hook-PostToolUse",
             "type": "command",
-            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'apply_patch|Edit|Write|Bash'",
-            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'apply_patch|Edit|Write|Bash'",
-            "timeout": 24
+            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
+            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
+            "timeout": 19
           }
         ],
-        "matcher": "apply_patch|Edit|Write|Bash"
+        "matcher": "Bash|apply_patch|Edit|Write"
       }
     ],
     "SubagentStart": [

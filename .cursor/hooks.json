@@ -21,7 +21,7 @@
     "preToolUse": [
       {
         "command": "'.cursor/hooks/oma-hook.sh' --vendor 'cursor' --event 'preToolUse' --matcher 'Shell'",
-        "timeout": 15,
+        "timeout": 26,
         "matcher": "Shell"
       }
     ],
@@ -36,12 +36,6 @@
       {
         "command": "'.cursor/hooks/oma-hook.sh' --vendor 'cursor' --event 'sessionStart'",
         "timeout": 13
-      }
-    ],
-    "afterFileEdit": [
-      {
-        "command": "'.cursor/hooks/oma-hook.sh' --vendor 'cursor' --event 'afterFileEdit'",
-        "timeout": 10
       }
     ],
     "postToolUse": [

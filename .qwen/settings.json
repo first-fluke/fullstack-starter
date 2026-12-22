@@ -43,11 +43,11 @@
           {
             "name": "oma-hook-PostToolUse",
             "type": "command",
-            "command": "\"$QWEN_PROJECT_DIR/.qwen/hooks/oma-hook.sh\" --vendor 'qwen' --event 'PostToolUse' --matcher 'write_file|edit|replace|notebook_edit|skill|read_file|run_shell_command|edit_file'",
-            "timeout": 24
+            "command": "\"$QWEN_PROJECT_DIR/.qwen/hooks/oma-hook.sh\" --vendor 'qwen' --event 'PostToolUse' --matcher 'skill|read_file|run_shell_command|write_file|edit|replace|edit_file'",
+            "timeout": 19
           }
         ],
-        "matcher": "write_file|edit|replace|notebook_edit|skill|read_file|run_shell_command|edit_file"
+        "matcher": "skill|read_file|run_shell_command|write_file|edit|replace|edit_file"
       }
     ],
     "SessionStart": [
@@ -92,7 +92,7 @@
       "respectUserColors": true,
       "hideContextIndicator": true,
       "type": "command",
-      "command": "'bun' \"$QWEN_PROJECT_DIR/.qwen/hooks/oma/hud.ts\""
+      "command": "'bun' \"$QWEN_PROJECT_DIR/.agents/hooks/core/hud.ts\""
     }
   },
   "$version": 4,

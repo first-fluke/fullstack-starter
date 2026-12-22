@@ -29,7 +29,7 @@
       {
         "hook": "scm-guard.ts",
         "matcher": "Shell",
-        "timeout": 3
+        "timeout": 14
       },
       {
         "hook": "code-intelligence-guard.ts",
@@ -39,12 +39,6 @@
       {
         "hook": "test-filter.ts",
         "matcher": "Shell",
-        "timeout": 5
-      }
-    ],
-    "afterFileEdit": [
-      {
-        "hook": "refactor-guard.ts",
         "timeout": 5
       }
     ],
