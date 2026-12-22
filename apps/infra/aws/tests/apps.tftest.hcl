@@ -22,7 +22,7 @@ run "app_settings" {
 
   assert {
     condition = length(setsubtract(
-      ["PROJECT_ENV", "DATABASE_URL", "JWE_SECRET_KEY", "API_PUBLIC_URL", "CORS_ORIGINS", "REDIS_HOST", "GEMINI_API_KEY"],
+      ["PROJECT_ENV", "DATABASE_URL", "JWE_SECRET_KEY", "API_PUBLIC_URL", "CORS_ORIGINS", "REDIS_HOST", "GEMINI_API_KEY", "STORAGE_BACKEND", "STORAGE_BUCKET", "AWS_REGION"],
       concat(local.api_environment[*].name, local.api_secrets[*].name)
     )) == 0
     error_message = "The API task misses a setting the API reads."

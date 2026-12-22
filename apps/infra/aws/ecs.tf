@@ -41,6 +41,7 @@ locals {
     { name = "REDIS_HOST", value = aws_elasticache_replication_group.main.primary_endpoint_address },
     { name = "REDIS_PORT", value = "6379" },
     { name = "REDIS_TLS", value = "true" },
+    { name = "STORAGE_BACKEND", value = "s3" },
     { name = "STORAGE_BUCKET", value = aws_s3_bucket.uploads.bucket },
     { name = "SNS_TOPIC_ARN", value = aws_sns_topic.tasks.arn },
   ]

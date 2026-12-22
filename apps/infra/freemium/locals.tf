@@ -25,10 +25,10 @@ locals {
     WEBAUTHN_ORIGINS          = local.web_origins
     SUPABASE_URL              = local.supabase_url
     # B2 speaks the S3 API, so it fills the settings of the MinIO backend.
-    MINIO_ENDPOINT   = trimprefix(data.b2_account_info.main.s3_api_url, "https://")
+    MINIO_ENDPOINT   = data.b2_account_info.main.s3_api_url
     MINIO_ACCESS_KEY = b2_application_key.main.application_key_id
     MINIO_SECRET_KEY = b2_application_key.main.application_key
-    B2_BUCKET_NAME   = b2_bucket.main.bucket_name
+    STORAGE_BUCKET   = b2_bucket.main.bucket_name
   }
 
   web_env_vars = {

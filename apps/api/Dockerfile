@@ -20,7 +20,7 @@ COPY apps/api/pyproject.toml ./apps/api/pyproject.toml
 COPY apps/worker/pyproject.toml ./apps/worker/pyproject.toml
 
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package api --no-install-workspace
+    uv sync --frozen --no-dev --package api --extra storage-azure --no-install-workspace
 
 COPY .env.schema ./
 COPY apps/api/.env.schema ./apps/api/.env.schema
