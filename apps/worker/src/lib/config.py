@@ -21,6 +21,8 @@ class Settings(BaseSettings):
 
     WORKER_VERIFY_OIDC: bool = False
     WORKER_OIDC_AUDIENCE: str | None = None
+    # Service account emails that may call task routes with an OIDC token.
+    WORKER_OIDC_ALLOWED_ACCOUNTS: list[str] = []
     # Shared secret callers must present in the X-Internal-Key header on task
     # routes. Optional locally; required in staging/prod (fail closed below).
     WORKER_INTERNAL_KEY: str | None = None
@@ -31,8 +33,8 @@ class Settings(BaseSettings):
     WORKER_SCHEDULES_FILE: Path | None = None
 
     @model_validator(mode="after")
-    def _require_audience_when_verify_enabled(self) -> Settings:
-        """Fail closed: audience must be set when OIDC verification is enabled.
+    def _require_oidc_settings_when_verify_enabled(self) -> Settings:
+        """Fail closed: OIDC verification needs an audience and allowed accounts.
 
         google-auth skips audience verification when ``audience=None``, which
         would silently accept tokens issued for any service.  Reject the
@@ -43,6 +45,11 @@ class Settings(BaseSettings):
                 "WORKER_OIDC_AUDIENCE must be set when WORKER_VERIFY_OIDC is True. "
                 "Leaving audience empty causes google-auth to skip audience "
                 "verification, accepting tokens for any service."
+            )
+        if self.WORKER_VERIFY_OIDC and not self.WORKER_OIDC_ALLOWED_ACCOUNTS:
+            raise ValueError(
+                "WORKER_OIDC_ALLOWED_ACCOUNTS must be set when WORKER_VERIFY_OIDC "
+                "is True. Any Google account can get a token for this audience."
             )
         return self
 

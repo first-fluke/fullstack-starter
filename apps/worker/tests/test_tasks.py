@@ -60,7 +60,11 @@ async def test_process_embedding_returns_202(client: AsyncClient) -> None:
 @pytest.mark.asyncio
 async def test_process_returns_401_when_oidc_enabled_and_no_token() -> None:
     protected = create_app(
-        Settings(WORKER_VERIFY_OIDC=True, WORKER_OIDC_AUDIENCE="https://example.com")
+        Settings(
+            WORKER_VERIFY_OIDC=True,
+            WORKER_OIDC_AUDIENCE="https://example.com",
+            WORKER_OIDC_ALLOWED_ACCOUNTS=["tasks@example.com"],
+        )
     )
     # httpx _ASGIApp stub expects MutableMapping; Litestar narrows Scope.
     async with AsyncClient(
@@ -86,6 +90,7 @@ async def test_standalone_tasks_controller_requires_oidc() -> None:
                 "worker_settings": Settings(
                     WORKER_VERIFY_OIDC=True,
                     WORKER_OIDC_AUDIENCE="https://example.com",
+                    WORKER_OIDC_ALLOWED_ACCOUNTS=["tasks@example.com"],
                 )
             }
         ),

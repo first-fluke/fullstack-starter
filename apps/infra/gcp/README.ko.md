@@ -22,6 +22,8 @@ Cloudflare, Route53 등 서드파티 DNS를 사용하는 경우, [Cloud Run 도�
 
 Cloud Scheduler는 `schedules` 변수의 각 항목을 Pub/Sub 작업 토픽에 발행합니다. Pub/Sub은 페이로드를 워커의 `POST /tasks/process`로 보내고, 메시지 속성을 요청 헤더로 전달합니다. 워커의 내부 키(`WORKER_INTERNAL_KEY`)는 `X-Internal-Key` 속성에 담기므로, Scheduler 작업이나 작업 토픽·dead-letter 토픽의 메시지를 읽을 수 있는 사람은 이 키도 읽을 수 있습니다.
 
+워커는 Google OIDC 토큰도 검증할 수 있습니다. 기본은 꺼져 있고, 켜도 내부 키는 계속 필요합니다. 켜려면 `compute.tf`의 `worker` 항목에 `WORKER_VERIFY_OIDC = "true"`와 `WORKER_OIDC_AUDIENCE`를 추가합니다. audience는 호출자의 토큰에 담긴 값과 같아야 하며, Pub/Sub은 push 엔드포인트 URL을 씁니다. Cloud Tasks와 Pub/Sub 서비스 계정은 스택이 `WORKER_OIDC_ALLOWED_ACCOUNTS`로 이미 넘깁니다. 워커는 그 밖의 계정을 모두 거절합니다.
+
 ## 사용법
 
 ```bash
