@@ -11,7 +11,7 @@ from litestar.testing import TestClient
 
 import src.lib.auth as auth_module
 import src.lib.rate_limit as rate_limit_module
-import src.lib.token_store as token_store_module
+import src.lib.stores as stores_module
 from src.lib.config import settings
 from src.main import app
 
@@ -26,12 +26,12 @@ def _reset_rate_limiter() -> None:
 
 
 def _reset_token_store() -> None:
-    """Reset the process-global token-store singleton.
+    """Reset the process-global state backend.
 
     Call at the start of any test that exercises token revocation so that
     revocations from previous tests do not bleed in.
     """
-    token_store_module._token_store = None
+    stores_module.get_state.cache_clear()
 
 
 def _reset_all() -> None:
@@ -264,15 +264,18 @@ def _encrypt(payload: auth_module.TokenPayload, key: jwk.JWK) -> str:
 
 
 @pytest.mark.parametrize(
-    "store",
-    [token_store_module.InMemoryTokenStore, token_store_module.RedisTokenStore],
+    "state",
+    [
+        stores_module._MemoryState(),
+        stores_module._RedisState("redis://localhost:6379"),
+    ],
 )
 def test_expired_refresh_token_is_rejected(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, store: type
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, state: object
 ) -> None:
     """An expired refresh token gets 401, whichever revocation store is used."""
     tokens = _register_and_get_tokens(client, "expired@gmail.com")
-    monkeypatch.setattr(token_store_module, "_token_store", store())
+    monkeypatch.setattr(stores_module, "get_state", lambda: state)
     payload = auth_module.decode_token(tokens["refresh_token"])
     payload.exp = payload.iat - 1
     expired = _encrypt(payload, auth_module._get_jwe_key())

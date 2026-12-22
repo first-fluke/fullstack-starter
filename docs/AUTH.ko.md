@@ -92,7 +92,7 @@ Web은 `/.well-known`에서 Digital Asset Links와 AASA도 제공합니다. `MOB
 
 - `apps/api/src/auth/oauth_service.py`: state, PKCE, provider 교환, identity 확인
 - `apps/api/src/auth/passkey_service.py`: WebAuthn ceremony
-- `apps/api/src/auth/ephemeral_store.py`: Redis 기반 일회용 transaction
+- `apps/api/src/lib/stores.py`: Redis 기반 일회용 transaction
 - `apps/api/src/auth/repository.py`: identity 및 passkey 영속화
 - `apps/api/src/auth/router.py`: 공개 인증 API
 - `apps/web/src/lib/auth/auth-client.ts`: browser 로그인 및 WebAuthn helper

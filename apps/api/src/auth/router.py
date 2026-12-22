@@ -1,7 +1,7 @@
+import contextlib
 from datetime import UTC, datetime
 from typing import Annotated, Any
 from urllib.parse import urlencode
-from uuid import UUID
 
 from litestar import Controller, Request, Router, get, post
 from litestar.exceptions import HTTPException
@@ -12,10 +12,8 @@ from litestar.status_codes import (
     HTTP_201_CREATED,
     HTTP_204_NO_CONTENT,
     HTTP_302_FOUND,
-    HTTP_401_UNAUTHORIZED,
     HTTP_409_CONFLICT,
 )
-from sqlalchemy import select
 
 from src.auth.oauth_service import (
     cancel_oauth_callback,
@@ -42,60 +40,30 @@ from src.lib.auth import (
     EmailLoginRequest,
     RefreshTokenRequest,
     RegisterRequest,
+    TokenPayload,
     TokenResponse,
-    create_access_token,
-    create_refresh_token,
     decode_token,
     hash_password,
-    normalize_email,
+    issue_tokens,
     require_auth_guard,
+    unauthorized,
     verify_password,
 )
-from src.lib.dependencies import DBSession
+from src.lib.database import DBSession
 from src.lib.email_validation import validate_login_email, validate_signup_email
 from src.lib.rate_limit import rate_limit
-from src.lib.token_store import revoke, revoke_if_not_revoked
-from src.users.model import User, UserResponse
+from src.lib.stores import revoke, revoke_if_not_revoked
+from src.users.model import UserResponse
 
 
-async def _get_user_by_email(db: DBSession, email: str) -> User | None:
-    """Load a user by normalized email."""
-
-    result = await db.execute(select(User).where(User.email == normalize_email(email)))
-    return result.scalar_one_or_none()
+def _remaining_ttl(payload: TokenPayload) -> int:
+    return payload.exp - int(datetime.now(UTC).timestamp())
 
 
-async def _create_user(
-    db: DBSession,
-    email: str,
-    name: str | None = None,
-    image: str | None = None,
-    email_verified: bool = False,
-    password_hash: str | None = None,
-) -> User:
-    """Create and hydrate a user."""
-    user = User(
-        email=normalize_email(email),
-        name=name,
-        image=image,
-        email_verified=email_verified,
-        password_hash=password_hash,
-    )
-    db.add(user)
-    await db.flush()
-    await db.refresh(user)
-    return user
-
-
-def _issue_tokens(user: User) -> TokenResponse:
-    """Issue backend tokens for a user."""
-
-    access_token = create_access_token(str(user.id))
-    refresh_token = create_refresh_token(str(user.id))
-
-    return TokenResponse(
-        access_token=access_token,
-        refresh_token=refresh_token,
+def _redirect_to(uri: str, **params: str) -> Redirect:
+    separator = "&" if "?" in uri else "?"
+    return Redirect(
+        path=f"{uri}{separator}{urlencode(params)}", status_code=HTTP_302_FOUND
     )
 
 
@@ -104,10 +72,7 @@ class AuthController(Controller):
 
     path = "/"
 
-    @post(
-        "/register",
-        status_code=HTTP_201_CREATED,
-    )
+    @post("/register", status_code=HTTP_201_CREATED)
     @rate_limit(requests=5, window=60)
     async def register(
         self,
@@ -116,28 +81,18 @@ class AuthController(Controller):
         db: DBSession,
     ) -> TokenResponse:
         """Register with email/password and issue backend tokens."""
+        users = AuthRepository(db)
         email = await validate_signup_email(data.email)
-        existing_user = await _get_user_by_email(db, email)
-        if existing_user:
+        if await users.get_user_by_email(email):
             raise HTTPException(
-                status_code=HTTP_409_CONFLICT,
-                detail="Email already registered",
+                status_code=HTTP_409_CONFLICT, detail="Email already registered"
             )
-
-        user = await _create_user(
-            db,
-            email=email,
-            name=data.name,
-            email_verified=False,
-            password_hash=hash_password(data.password),
+        user = await users.create_user(
+            email=email, name=data.name, password_hash=hash_password(data.password)
         )
+        return issue_tokens(str(user.id))
 
-        return _issue_tokens(user)
-
-    @post(
-        "/login",
-        status_code=HTTP_200_OK,
-    )
+    @post("/login", status_code=HTTP_200_OK)
     @rate_limit(requests=5, window=60)
     async def login(
         self,
@@ -147,18 +102,12 @@ class AuthController(Controller):
     ) -> TokenResponse:
         """Login with email/password and issue first-party tokens."""
         email = await validate_login_email(data.email)
-        user = await _get_user_by_email(db, email)
+        user = await AuthRepository(db).get_user_by_email(email)
         if not user or not verify_password(data.password, user.password_hash):
-            raise HTTPException(
-                status_code=HTTP_401_UNAUTHORIZED,
-                detail="Invalid email or password",
-            )
-        return _issue_tokens(user)
+            raise unauthorized("Invalid email or password")
+        return issue_tokens(str(user.id))
 
-    @post(
-        "/refresh",
-        status_code=HTTP_200_OK,
-    )
+    @post("/refresh", status_code=HTTP_200_OK)
     @rate_limit(requests=5, window=60)
     async def refresh_token(
         self,
@@ -168,105 +117,34 @@ class AuthController(Controller):
     ) -> TokenResponse:
         """Refresh access token using refresh token (with rotation)."""
         payload = decode_token(data.refresh_token)
-
         if payload.token_type != "refresh":  # noqa: S105
-            raise HTTPException(
-                status_code=HTTP_401_UNAUTHORIZED,
-                detail="Invalid token type",
-            )
+            raise unauthorized("Invalid token type")
+        ttl = _remaining_ttl(payload)
+        if ttl <= 0:
+            raise unauthorized("Token expired")
+        # Atomically claim the refresh token: first caller wins, replays are rejected.
+        if not await revoke_if_not_revoked(payload.jti, ttl):
+            raise unauthorized("Token has been revoked")
+        if not await AuthRepository(db).get_user_by_id(payload.user_id):
+            raise unauthorized("User not found")
+        return issue_tokens(payload.user_id)
 
-        remaining_ttl = payload.exp - int(datetime.now(UTC).timestamp())
-        if remaining_ttl <= 0:
-            raise HTTPException(
-                status_code=HTTP_401_UNAUTHORIZED,
-                detail="Token expired",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-        # Atomically claim the refresh token — first caller wins, replays are rejected.
-        claimed = await revoke_if_not_revoked(payload.jti, remaining_ttl)
-        if not claimed:
-            raise HTTPException(
-                status_code=HTTP_401_UNAUTHORIZED,
-                detail="Token has been revoked",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-
-        result = await db.execute(select(User).where(User.id == UUID(payload.user_id)))
-        user = result.scalar_one_or_none()
-
-        if not user:
-            raise HTTPException(
-                status_code=HTTP_401_UNAUTHORIZED,
-                detail="User not found",
-            )
-
-        # Issue brand-new access + refresh tokens (rotation)
-
-        new_access_token = create_access_token(str(user.id))
-        new_refresh_token = create_refresh_token(str(user.id))
-
-        return TokenResponse(
-            access_token=new_access_token,
-            refresh_token=new_refresh_token,
-        )
-
-    @post(
-        "/logout",
-        status_code=HTTP_204_NO_CONTENT,
-        guards=[require_auth_guard],
-    )
+    @post("/logout", status_code=HTTP_204_NO_CONTENT, guards=[require_auth_guard])
     async def logout(
-        self,
-        current_user: CurrentUser,
-        request: Request[Any, Any, Any],
-        data: JSONBody[RefreshTokenRequest],
+        self, request: Request[Any, Any, Any], data: JSONBody[RefreshTokenRequest]
     ) -> None:
         """Logout: revoke both the access token and the refresh token."""
-        _ = current_user
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            access_token_str = auth_header.removeprefix("Bearer ")
-            try:
-                access_payload = decode_token(access_token_str)
-                now_ts = int(datetime.now(UTC).timestamp())
-                access_ttl = max(0, access_payload.exp - now_ts)
-                await revoke(access_payload.jti, access_ttl)
-            except HTTPException:
-                pass  # Token already invalid — nothing to revoke
+        await revoke(request.auth.jti, _remaining_ttl(request.auth))
+        with contextlib.suppress(HTTPException):  # already invalid: nothing to revoke
+            payload = decode_token(data.refresh_token)
+            await revoke(payload.jti, _remaining_ttl(payload))
 
-        try:
-            refresh_payload = decode_token(data.refresh_token)
-            now_ts = int(datetime.now(UTC).timestamp())
-            refresh_ttl = max(0, refresh_payload.exp - now_ts)
-            await revoke(refresh_payload.jti, refresh_ttl)
-        except HTTPException:
-            pass  # Token already invalid — nothing to revoke
-
-        return None
-
-    @get(
-        "/me",
-        status_code=HTTP_200_OK,
-        guards=[require_auth_guard],
-    )
-    async def get_me(
-        self,
-        current_user: CurrentUser,
-        db: DBSession,
-    ) -> UserResponse:
+    @get("/me", status_code=HTTP_200_OK, guards=[require_auth_guard])
+    async def get_me(self, current_user: CurrentUser, db: DBSession) -> UserResponse:
         """Return the current authenticated user."""
-
-        result = await db.execute(select(User).where(User.id == UUID(current_user.id)))
-        user = result.scalar_one_or_none()
-
+        user = await AuthRepository(db).get_user_by_id(current_user.id)
         if not user:
-            raise HTTPException(
-                status_code=HTTP_401_UNAUTHORIZED,
-                detail="User not found",
-            )
-
+            raise unauthorized("User not found")
         return UserResponse(
             id=str(user.id),
             email=user.email,
@@ -283,10 +161,7 @@ class OAuthController(Controller):
 
     path = "/oauth"
 
-    @get(
-        "/{provider:str}/authorize",
-        status_code=HTTP_302_FOUND,
-    )
+    @get("/{provider:str}/authorize", status_code=HTTP_302_FOUND)
     @rate_limit(requests=5, window=60)
     async def oauth_authorize(
         self,
@@ -307,10 +182,7 @@ class OAuthController(Controller):
         )
         return Redirect(path=authorization_url, status_code=HTTP_302_FOUND)
 
-    @get(
-        "/{provider:str}/callback",
-        status_code=HTTP_302_FOUND,
-    )
+    @get("/{provider:str}/callback", status_code=HTTP_302_FOUND)
     async def oauth_callback(
         self,
         provider: FromPath[OAuthProvider],
@@ -321,44 +193,22 @@ class OAuthController(Controller):
     ) -> Redirect:
         """Handle the provider callback and redirect with a one-time login code."""
         if error or not code:
-            redirect_uri, return_to = await cancel_oauth_callback(
-                provider=provider, state=oauth_state
+            uri, return_to = await cancel_oauth_callback(provider, oauth_state)
+            return _redirect_to(
+                uri, error=error or "access_denied", return_to=return_to
             )
-            separator = "&" if "?" in redirect_uri else "?"
-            query = urlencode(
-                {"error": error or "access_denied", "return_to": return_to}
-            )
-            return Redirect(
-                path=f"{redirect_uri}{separator}{query}", status_code=HTTP_302_FOUND
-            )
-
-        repository = AuthRepository(db)
-        exchange_code, redirect_uri, return_to = await complete_oauth_callback(
-            repository, provider=provider, code=code, state=oauth_state
+        exchange_code, uri, return_to = await complete_oauth_callback(
+            AuthRepository(db), provider=provider, code=code, state=oauth_state
         )
-        separator = "&" if "?" in redirect_uri else "?"
-        query = urlencode({"code": exchange_code, "return_to": return_to})
-        return Redirect(
-            path=f"{redirect_uri}{separator}{query}", status_code=HTTP_302_FOUND
-        )
+        return _redirect_to(uri, code=exchange_code, return_to=return_to)
 
-    @post(
-        "/exchange",
-        status_code=HTTP_200_OK,
-    )
+    @post("/exchange", status_code=HTTP_200_OK)
     @rate_limit(requests=10, window=60)
     async def oauth_exchange(
-        self,
-        request: Request[Any, Any, Any],
-        data: JSONBody[OAuthExchangeRequest],
+        self, request: Request[Any, Any, Any], data: JSONBody[OAuthExchangeRequest]
     ) -> TokenResponse:
         """Exchange a single-use OAuth code for access and refresh tokens."""
-        user_id = await consume_exchange_code(data.code, data.code_verifier)
-
-        return TokenResponse(
-            access_token=create_access_token(user_id),
-            refresh_token=create_refresh_token(user_id),
-        )
+        return issue_tokens(await consume_exchange_code(data.code, data.code_verifier))
 
 
 class PasskeyController(Controller):
@@ -366,11 +216,7 @@ class PasskeyController(Controller):
 
     path = "/passkeys"
 
-    @post(
-        "/register/options",
-        status_code=HTTP_200_OK,
-        guards=[require_auth_guard],
-    )
+    @post("/register/options", status_code=HTTP_200_OK, guards=[require_auth_guard])
     @rate_limit(requests=10, window=60)
     async def passkey_registration_options(
         self,
@@ -395,18 +241,9 @@ class PasskeyController(Controller):
         db: DBSession,
     ) -> None:
         """Verify and store a new passkey."""
-        await verify_registration(
-            AuthRepository(db),
-            user_id=current_user.id,
-            ceremony_id=data.ceremony_id,
-            credential=data.credential,
-        )
-        return None
+        await verify_registration(AuthRepository(db), current_user.id, data)
 
-    @post(
-        "/authenticate/options",
-        status_code=HTTP_200_OK,
-    )
+    @post("/authenticate/options", status_code=HTTP_200_OK)
     @rate_limit(requests=10, window=60)
     async def passkey_authentication_options(
         self,
@@ -417,10 +254,7 @@ class PasskeyController(Controller):
         """Create options for signing in with a passkey."""
         return await create_authentication_options(AuthRepository(db), data.email)
 
-    @post(
-        "/authenticate/verify",
-        status_code=HTTP_200_OK,
-    )
+    @post("/authenticate/verify", status_code=HTTP_200_OK)
     @rate_limit(requests=10, window=60)
     async def passkey_authentication_verify(
         self,
@@ -429,19 +263,11 @@ class PasskeyController(Controller):
         db: DBSession,
     ) -> TokenResponse:
         """Verify a passkey assertion and issue first-party tokens."""
-        return await verify_authentication(
-            AuthRepository(db),
-            ceremony_id=data.ceremony_id,
-            credential=data.credential,
-        )
+        return await verify_authentication(AuthRepository(db), data)
 
 
 router = Router(
     path="/api/auth",
     tags=["authentication"],
-    route_handlers=[
-        AuthController,
-        OAuthController,
-        PasskeyController,
-    ],
+    route_handlers=[AuthController, OAuthController, PasskeyController],
 )

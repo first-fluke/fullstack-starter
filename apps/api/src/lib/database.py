@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 
+from litestar.di import NamedDependency
 from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -50,3 +51,7 @@ async def get_db() -> AsyncGenerator[AsyncSession]:
         except Exception:
             await session.rollback()
             raise
+
+
+# Type alias for database session dependency
+DBSession = NamedDependency[AsyncSession]

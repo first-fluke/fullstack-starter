@@ -92,7 +92,7 @@ The web environment also serves Digital Asset Links and AASA from `/.well-known`
 
 - `apps/api/src/auth/oauth_service.py`: state, PKCE, provider exchange, identity resolution
 - `apps/api/src/auth/passkey_service.py`: WebAuthn ceremonies
-- `apps/api/src/auth/ephemeral_store.py`: Redis-backed single-use transactions
+- `apps/api/src/lib/stores.py`: Redis-backed single-use transactions
 - `apps/api/src/auth/repository.py`: identities and passkey persistence
 - `apps/api/src/auth/router.py`: public authentication API
 - `apps/web/src/lib/auth/auth-client.ts`: browser login and WebAuthn helpers

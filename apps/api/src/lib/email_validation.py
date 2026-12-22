@@ -30,6 +30,7 @@ address answers exactly as before.
 """
 
 import asyncio
+from typing import Any
 
 from disposable_email_domains import blocklist as DISPOSABLE_DOMAINS
 from email_validator import (
@@ -37,26 +38,23 @@ from email_validator import (
     EmailUndeliverableError,
     validate_email,
 )
-from litestar.exceptions import HTTPException
-from litestar.status_codes import HTTP_400_BAD_REQUEST
+from litestar.exceptions import ClientException
 
 from src.lib.auth import normalize_email
 from src.lib.config import settings
 
-RESERVED_DOMAINS = frozenset(
-    {
-        "example.com",
-        "example.net",
-        "example.org",
-        "example.jp",
-        "example.co.jp",
-        "example.ne.jp",
-        "example",
-        "test",
-        "invalid",
-        "localhost",
-    }
-)
+RESERVED_DOMAINS = frozenset({
+    "example.com",
+    "example.net",
+    "example.org",
+    "example.jp",
+    "example.co.jp",
+    "example.ne.jp",
+    "example",
+    "test",
+    "invalid",
+    "localhost",
+})
 
 RESERVED_SUFFIXES = (".test", ".invalid", ".localhost", ".example")
 
@@ -70,15 +68,7 @@ _DEFINITE_UNDELIVERABLE_PHRASES = (
     "does not send email",
 )
 
-_DEFAULT_DNS_TIMEOUT = 3
-
-
-def _invalid(detail: str) -> HTTPException:
-    return HTTPException(status_code=HTTP_400_BAD_REQUEST, detail=detail)
-
-
-def _domain_of(email: str) -> str:
-    return email.rsplit("@", 1)[-1].strip().lower().rstrip(".")
+_DNS_TIMEOUT = 3
 
 
 def _is_reserved(domain: str) -> bool:
@@ -89,43 +79,14 @@ def _is_disposable(domain: str) -> bool:
     if domain in DISPOSABLE_DOMAINS:
         return True
     parts = domain.split(".")
-    return any(
-        ".".join(parts[i:]) in DISPOSABLE_DOMAINS for i in range(len(parts) - 1)
-    )
+    return any(".".join(parts[i:]) in DISPOSABLE_DOMAINS for i in range(len(parts) - 1))
 
 
-def _is_local_env() -> bool:
-    return settings.PROJECT_ENV == "local"
+async def _validate(email: str, **checks: Any) -> None:
+    await asyncio.to_thread(validate_email, email, allow_smtputf8=True, **checks)
 
 
-async def _validate_with_timeout(email: str, *, dns_timeout: int) -> None:
-    def _check() -> None:
-        validate_email(
-            email,
-            allow_smtputf8=True,
-            check_deliverability=True,
-            timeout=dns_timeout,
-        )
-
-    try:
-        await asyncio.get_running_loop().run_in_executor(None, _check)
-    except EmailSyntaxError as exc:
-        raise _invalid("Invalid email address") from exc
-    except EmailUndeliverableError as exc:
-        message = str(exc).lower()
-        if any(phrase in message for phrase in _DEFINITE_UNDELIVERABLE_PHRASES):
-            raise _invalid(
-                "Email domain does not exist or cannot receive mail"
-            ) from exc
-        return
-    except Exception:
-        # Resolver failures accept: a DNS outage must not block sign-up.
-        return
-
-
-async def validate_signup_email(
-    email: str, *, dns_timeout: int = _DEFAULT_DNS_TIMEOUT
-) -> str:
+async def validate_signup_email(email: str) -> str:
     """Validate an email for account creation or email change.
 
     Returns the normalized email. Raises HTTP 400 for syntactically invalid
@@ -134,32 +95,31 @@ async def validate_signup_email(
     reserved/disposable rules are skipped (syntax still applies).
     Transient DNS failures are accepted.
     """
+    if settings.PROJECT_ENV == "local":
+        return await validate_login_email(email)
     normalized = normalize_email(email)
-    if not normalized or "@" not in normalized:
-        raise _invalid("Invalid email address")
-    if _is_local_env():
-        _syntax_check(normalized)
-        return normalized
-    domain = _domain_of(normalized)
+    if "@" not in normalized:
+        raise ClientException("Invalid email address")
+    domain = normalized.rsplit("@", 1)[-1].rstrip(".")
     if _is_reserved(domain):
-        raise _invalid("Email domain is not allowed")
+        raise ClientException("Email domain is not allowed")
     if _is_disposable(domain):
-        raise _invalid("Disposable email addresses are not allowed")
-    await _validate_with_timeout(normalized, dns_timeout=dns_timeout)
-    return normalized
-
-
-def _syntax_check(email: str) -> None:
-    """Raise HTTP 400 unless ``email`` is syntactically valid."""
+        raise ClientException("Disposable email addresses are not allowed")
     try:
-        validate_email(
-            email,
-            allow_smtputf8=True,
-            check_deliverability=False,
-            globally_deliverable=False,
-        )
-    except Exception as exc:
-        raise _invalid("Invalid email address") from exc
+        await _validate(normalized, check_deliverability=True, timeout=_DNS_TIMEOUT)
+    except EmailSyntaxError as exc:
+        raise ClientException("Invalid email address") from exc
+    except EmailUndeliverableError as exc:
+        if any(
+            phrase in str(exc).lower() for phrase in _DEFINITE_UNDELIVERABLE_PHRASES
+        ):
+            raise ClientException(
+                "Email domain does not exist or cannot receive mail"
+            ) from exc
+    except Exception:
+        # Resolver failures accept: a DNS outage must not block sign-up.
+        return normalized
+    return normalized
 
 
 async def validate_login_email(email: str) -> str:
@@ -170,19 +130,10 @@ async def validate_login_email(email: str) -> str:
     address must answer exactly as a normal failed login does.
     """
     normalized = normalize_email(email)
-    if not normalized or "@" not in normalized:
-        raise _invalid("Invalid email address")
-
-    def _check() -> None:
-        validate_email(
-            normalized,
-            allow_smtputf8=True,
-            check_deliverability=False,
-            globally_deliverable=False,
-        )
-
     try:
-        await asyncio.get_running_loop().run_in_executor(None, _check)
+        await _validate(
+            normalized, check_deliverability=False, globally_deliverable=False
+        )
     except Exception as exc:
-        raise _invalid("Invalid email address") from exc
+        raise ClientException("Invalid email address") from exc
     return normalized
