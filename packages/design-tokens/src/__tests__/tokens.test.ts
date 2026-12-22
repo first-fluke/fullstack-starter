@@ -12,8 +12,6 @@ import {
   oklchToCss,
   oklchToOklab,
   oklchToP3,
-  p3ToFlutterColor,
-  p3ToHex,
   xyzToLinearP3,
 } from "../../scripts/oklch-to-p3.js";
 import { type OklchColor, tokens } from "../tokens.js";
@@ -163,52 +161,6 @@ describe("CSS generation", () => {
   });
 });
 
-describe("Flutter generation", () => {
-  describe("p3ToFlutterColor", () => {
-    it("should generate correct Color.from format", () => {
-      const p3 = { r: 0.5, g: 0.75, b: 0.25, a: 1 };
-      const result = p3ToFlutterColor(p3);
-
-      expect(result).toContain("Color.from");
-      expect(result).toContain("alpha: 1.000");
-      expect(result).toContain("red: 0.5000");
-      expect(result).toContain("green: 0.7500");
-      expect(result).toContain("blue: 0.2500");
-      expect(result).toContain("colorSpace: ColorSpace.displayP3");
-    });
-
-    it("should handle semi-transparent colors", () => {
-      const p3 = { r: 1, g: 0, b: 0, a: 0.5 };
-      const result = p3ToFlutterColor(p3);
-
-      expect(result).toContain("alpha: 0.500");
-    });
-  });
-
-  describe("p3ToHex", () => {
-    it("should convert to hex without alpha", () => {
-      const p3 = { r: 1, g: 0.5, b: 0, a: 1 };
-      const result = p3ToHex(p3);
-
-      expect(result).toBe("#ff8000");
-    });
-
-    it("should include alpha in hex when less than 1", () => {
-      const p3 = { r: 0, g: 0, b: 0, a: 0.5 };
-      const result = p3ToHex(p3);
-
-      expect(result).toBe("#00000080");
-    });
-
-    it("should clamp values", () => {
-      const p3 = { r: 1.5, g: -0.5, b: 0.5, a: 1 };
-      const result = p3ToHex(p3);
-
-      expect(result).toBe("#ff0080");
-    });
-  });
-});
-
 describe("Alpha channel handling", () => {
   it("should preserve alpha through full conversion pipeline", () => {
     const semiTransparent: OklchColor = { l: 0.5, c: 0.1, h: 200, a: 0.3 };
@@ -218,9 +170,6 @@ describe("Alpha channel handling", () => {
 
     const p3 = oklchToP3(semiTransparent);
     expect(p3.a).toBe(0.3);
-
-    const flutter = p3ToFlutterColor(p3);
-    expect(flutter).toContain("alpha: 0.300");
   });
 
   it("should default alpha to 1 when not specified", () => {

@@ -333,8 +333,6 @@ mise tasks --all
 |---------|-------------|
 | `mise //packages/i18n:install` | 依存関係をインストール |
 | `mise //packages/i18n:build` | Web とモバイル用の i18n ファイルをビルド |
-| `mise //packages/i18n:build:web` | Web 用のみビルド |
-| `mise //packages/i18n:build:mobile` | モバイル用のみビルド |
 
 </details>
 
@@ -364,12 +362,12 @@ packages/i18n/src/ja.arb  # 日本語
 mise i18n:build
 # 生成されるファイル：
 # - apps/web/src/config/messages/*.json (ネストされた JSON)
-# - apps/mobile/lib/i18n/messages/app_*.arb (Flutter ARB)
+# - apps/mobile/lib/i18n/generated/*.dart (Flutter、packages/i18n/src/*.arb から直接生成)
 ```
 
 ## デザイントークン
 
-`packages/design-tokens` はデザイントークン（色、間隔など）の信頼できる唯一の情報源です。
+`packages/design-tokens` はデザイントークン（色、角丸など）の信頼できる唯一の情報源です。
 
 ```bash
 # トークンを編集

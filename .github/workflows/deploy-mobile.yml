@@ -11,11 +11,13 @@ on:
     branches: [main]
     paths:
       - "apps/mobile/**"
+      - "packages/i18n/src/**"
       - ".github/workflows/deploy-mobile.yml"
   pull_request:
     branches: [main]
     paths:
       - "apps/mobile/**"
+      - "packages/i18n/src/**"
   workflow_dispatch:
 
 concurrency:

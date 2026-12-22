@@ -4,10 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node --import=tsx scripts/build.ts",
-    "build:css": "node --import=tsx scripts/build-css.ts",
-    "build:flutter": "node --import=tsx scripts/build-forui-theme.ts",
-    "dev": "node --import=tsx scripts/watch.ts",
     "test": "vitest run"
   },
   "dependencies": {
@@ -16,8 +12,6 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@types/node": "^26.6.12",
-    "chokidar": "^6.0.1",
-    "tsx": "^4.23.16",
     "typescript": "^7",
     "vitest": "^5.1.2"
   }

@@ -339,8 +339,6 @@ See [`apps/infra/README.md`](./apps/infra/README.md) for all stacks (GCP, AWS, A
 |---------|-------------|
 | `mise //packages/i18n:install` | Install dependencies |
 | `mise //packages/i18n:build` | Build i18n files for web and mobile |
-| `mise //packages/i18n:build:web` | Build for web only |
-| `mise //packages/i18n:build:mobile` | Build for mobile only |
 
 </details>
 
@@ -370,12 +368,12 @@ packages/i18n/src/ja.arb  # Japanese
 mise i18n:build
 # Generated files:
 # - apps/web/src/config/messages/*.json (Nested JSON)
-# - apps/mobile/lib/i18n/messages/app_*.arb (Flutter ARB)
+# - apps/mobile/lib/i18n/generated/*.dart (Flutter, generated from packages/i18n/src/*.arb)
 ```
 
 ## Design Tokens
 
-`packages/design-tokens` is the Single Source of Truth for design tokens (colors, spacing, etc.).
+`packages/design-tokens` is the Single Source of Truth for design tokens (colors, radius, etc.).
 
 ```bash
 # Edit tokens

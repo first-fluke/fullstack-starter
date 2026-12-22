@@ -3,11 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
-  arbToMobileArb,
   arbToNestedJson,
   isArbMetadataKey,
-  MOBILE_OUTPUT_DIR,
-  parseArgs,
   readArbFiles,
   WEB_OUTPUT_DIR,
 } from "../../scripts/build.js";
@@ -98,37 +95,5 @@ describe("i18n generated artifacts", () => {
         `apps/web/src/config/messages/${locale}.json is out of sync — edit packages/i18n/src/${locale}.arb and run 'mise i18n:build'`
       );
     }
-  });
-
-  it("should keep apps/mobile ARB files in sync with packages/i18n/src/*.arb", () => {
-    const actualFiles = readdirSync(MOBILE_OUTPUT_DIR)
-      .filter((f) => f.endsWith(".arb"))
-      .sort();
-    const expectedFiles = [...arbFiles.keys()].map((locale) => `app_${locale}.arb`).sort();
-    assert.deepEqual(
-      actualFiles,
-      expectedFiles,
-      "apps/mobile/lib/i18n/messages/app_*.arb locales are out of sync — run 'mise i18n:build'"
-    );
-
-    for (const [locale, arb] of arbFiles) {
-      const actual = readFileSync(join(MOBILE_OUTPUT_DIR, `app_${locale}.arb`), "utf-8");
-      const expected = `${JSON.stringify(arbToMobileArb(arb, locale), null, 2)}\n`;
-      assert.equal(
-        actual,
-        expected,
-        `apps/mobile/lib/i18n/messages/app_${locale}.arb is out of sync — edit packages/i18n/src/${locale}.arb and run 'mise i18n:build'`
-      );
-    }
-  });
-});
-
-describe("i18n CLI argument parsing", () => {
-  it("should support both --target=<val> and --target <val>", () => {
-    assert.deepEqual(parseArgs([]), { target: "all" });
-    assert.deepEqual(parseArgs(["--target=web"]), { target: "web" });
-    assert.deepEqual(parseArgs(["--target=mobile"]), { target: "mobile" });
-    assert.deepEqual(parseArgs(["--target", "web"]), { target: "web" });
-    assert.deepEqual(parseArgs(["--target", "mobile"]), { target: "mobile" });
   });
 });

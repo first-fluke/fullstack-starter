@@ -337,8 +337,6 @@ mise tasks --all
 |--------|------|
 | `mise //packages/i18n:install` | 의존성 설치 |
 | `mise //packages/i18n:build` | 웹/모바일용 다국어 파일 빌드 |
-| `mise //packages/i18n:build:web` | 웹용 파일만 생성 |
-| `mise //packages/i18n:build:mobile` | 모바일용 파일만 생성 |
 
 </details>
 
@@ -368,12 +366,12 @@ packages/i18n/src/ja.arb  # 일본어
 mise i18n:build
 # 생성 파일:
 # - apps/web/src/config/messages/*.json (Nested JSON)
-# - apps/mobile/lib/i18n/messages/app_*.arb (Flutter ARB)
+# - apps/mobile/lib/i18n/generated/*.dart (Flutter, packages/i18n/src/*.arb에서 바로 생성)
 ```
 
 ## 디자인 토큰 (Design Tokens)
 
-`packages/design-tokens`는 디자인 토큰(색상, 간격 등)의 단일 기준점(SSOT)입니다.
+`packages/design-tokens`는 디자인 토큰(색상, 모서리 반경 등)의 단일 기준점(SSOT)입니다.
 
 ```bash
 # 토큰 편집
