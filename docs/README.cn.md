@@ -51,7 +51,7 @@ graph TB
 
 ## 核心特性
 
-- **现代技术栈**: Next.js 16 + React 19, Litestar, Flutter 3.44.8, TailwindCSS v4
+- **现代技术栈**: Next.js 16 + React 19, Litestar, Flutter 3.50.3, TailwindCSS v4
 - **类型安全**: TypeScript、msgspec 和 Dart 全栈类型支持
 - **身份验证**: 邮箱/密码、OAuth Authorization Code（Google/GitHub PKCE、Facebook）和 WebAuthn 通行密钥
 - **国际化 (i18n)**: next-intl（Web）、Flutter ARB（移动端）、共享 i18n 包
@@ -67,7 +67,7 @@ graph TB
 |------|------|
 | **前端** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, TanStack Form, TanStack AI, Jotai |
 | **后端** | Litestar, SQLAlchemy (async), PostgreSQL 16, Redis 7 |
-| **移动端** | Flutter 3.44.8, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
+| **移动端** | Flutter 3.50.3, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
 | **Worker** | Litestar + CloudTasks/PubSub |
 | **基础设施** | Terraform, GCP（Cloud Run、Cloud SQL、Cloud Storage、CDN） |
 | **CI/CD** | GitHub Actions, Workload Identity Federation |

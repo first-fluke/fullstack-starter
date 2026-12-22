@@ -185,7 +185,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
       final code = Uri.parse(callback).queryParameters['code'];
       if (code == null || code.isEmpty) {
-        throw StateError('OAuth callback did not include an exchange code');
+        throw const FormatException('OAuth callback has no exchange code');
       }
       final response = await ref
           .read(authenticatedDioProvider)
@@ -194,7 +194,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
             data: {'code': code, 'code_verifier': codeVerifier},
           );
       final data = response.data;
-      if (data == null) throw StateError('OAuth exchange returned no tokens');
+      if (data == null) {
+        throw const FormatException('OAuth exchange returned no tokens');
+      }
       final tokens = TokenResponse.fromJson(data);
       await login(
         accessToken: tokens.accessToken,
