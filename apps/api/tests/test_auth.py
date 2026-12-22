@@ -4,10 +4,15 @@ and logout."""
 import asyncio
 
 import httpx
+import msgspec
+import pytest
+from jwcrypto import jwe, jwk
 from litestar.testing import TestClient
 
+import src.lib.auth as auth_module
 import src.lib.rate_limit as rate_limit_module
 import src.lib.token_store as token_store_module
+from src.lib.config import settings
 from src.main import app
 
 
@@ -216,6 +221,67 @@ def test_used_refresh_token_is_rejected(client: TestClient) -> None:
         json={"refresh_token": original_refresh},
     )
     assert second.status_code == 401
+
+
+def _encrypt(payload: auth_module.TokenPayload, key: jwk.JWK) -> str:
+    token = jwe.JWE(
+        msgspec.json.encode(payload),
+        recipient=key,
+        protected={"alg": "A256KW", "enc": "A256GCM"},
+    )
+    return token.serialize(compact=True)
+
+
+@pytest.mark.parametrize(
+    "store",
+    [token_store_module.InMemoryTokenStore, token_store_module.RedisTokenStore],
+)
+def test_expired_refresh_token_is_rejected(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, store: type
+) -> None:
+    """An expired refresh token gets 401, whichever revocation store is used."""
+    tokens = _register_and_get_tokens(client, "expired@gmail.com")
+    monkeypatch.setattr(token_store_module, "_token_store", store())
+    payload = auth_module.decode_token(tokens["refresh_token"])
+    payload.exp = payload.iat - 1
+    expired = _encrypt(payload, auth_module._get_jwe_key())
+
+    for _ in range(2):
+        resp = client.post("/api/auth/refresh", json={"refresh_token": expired})
+        assert resp.status_code == 401
+        assert resp.json()["detail"] == "Token expired"
+
+
+def test_token_key_uses_the_whole_secret(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Secrets that share their first 32 characters give different keys."""
+    prefix = "0123456789abcdef0123456789abcdef"
+    monkeypatch.setattr(settings, "JWE_SECRET_KEY", f"{prefix}-one")
+    tokens = _register_and_get_tokens(client, "key@gmail.com")
+    _reset_rate_limiter()
+
+    monkeypatch.setattr(settings, "JWE_SECRET_KEY", f"{prefix}-two")
+    resp = client.post(
+        "/api/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+    )
+    assert resp.status_code == 401
+
+
+def test_token_from_the_truncated_key_needs_a_new_sign_in(client: TestClient) -> None:
+    """Tokens issued while the secret was cut to 32 bytes answer 401."""
+    tokens = _register_and_get_tokens(client, "legacy-key@gmail.com")
+    _reset_rate_limiter()
+    legacy_key = jwk.JWK(
+        kty="oct", k=jwk.base64url_encode(settings.JWE_SECRET_KEY.encode()[:32])
+    )
+    payload = auth_module.decode_token(tokens["refresh_token"])
+
+    resp = client.post(
+        "/api/auth/refresh", json={"refresh_token": _encrypt(payload, legacy_key)}
+    )
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "Invalid token"
 
 
 def test_logout_then_refresh_fails(client: TestClient) -> None:

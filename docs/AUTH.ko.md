@@ -38,7 +38,7 @@ Facebook은 이메일을 반환하지 않을 수 있습니다. 이때 API는 전
 
 - `POST /api/auth/register`: local user를 만들고 token을 반환합니다.
 - `POST /api/auth/login`: 정규화된 email과 bcrypt password hash를 검증합니다.
-- `POST /api/auth/refresh`: refresh token을 원자적으로 교체합니다.
+- `POST /api/auth/refresh`: refresh token을 원자적으로 교체합니다. 만료된 refresh token에는 401로 응답합니다.
 - `POST /api/auth/logout`: 현재 access/refresh token을 폐기합니다.
 - `GET /api/auth/me`: 인증된 user를 반환합니다.
 
@@ -76,6 +76,8 @@ JWE_SECRET_KEY=
 REDIS_URL=redis://localhost:6379
 ```
 
+Token 암호화 키는 `JWE_SECRET_KEY` 전체 값에서 만듭니다. 이 값을 바꾸면 발급된 모든 token이 무효가 되어 모든 사용자가 다시 로그인합니다.
+
 Provider callback URL은 다음과 같습니다.
 
 ```text
@@ -96,4 +98,4 @@ Web은 `/.well-known`에서 Digital Asset Links와 AASA도 제공합니다. `MOB
 - `apps/web/src/lib/auth/auth-client.ts`: browser 로그인 및 WebAuthn helper
 - `apps/mobile/lib/core/auth/providers.dart`: mobile OAuth system session 및 native passkey 연동
 
-새 API를 배포하기 전에 `oauth_identities`와 `passkey_credentials`를 추가하는 Alembic migration을 적용해야 합니다.
+API를 배포하기 전에 Alembic migration을 적용해야 합니다. 빈 데이터베이스에는 `users`, `oauth_identities`, `passkey_credentials`를 만듭니다.
