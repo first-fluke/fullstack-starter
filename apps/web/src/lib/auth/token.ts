@@ -27,20 +27,6 @@ export function getRefreshToken(): string | null {
   return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
 }
 
-export function setAccessToken(token: string): void {
-  if (typeof window !== "undefined") {
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, token);
-    notifyAuthStateChange();
-  }
-}
-
-export function setRefreshToken(token: string): void {
-  if (typeof window !== "undefined") {
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, token);
-    notifyAuthStateChange();
-  }
-}
-
 export function setTokens(tokens: AuthTokens): void {
   if (typeof window !== "undefined") {
     localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, tokens.access_token);
