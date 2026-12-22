@@ -4,6 +4,8 @@ amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.
 /// not rewrite them. Pre-push runs the app suites in order. A failed suite
 /// blocks the push. Passes are cached by content in scripts/pre-push.sh.
 
+local noGitEnv = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE"
+
 hooks {
   ["pre-commit"] {
     fix = false
@@ -11,21 +13,15 @@ hooks {
       ["secrets"] {
         check = "bun run env:scan"
       }
-      ["api"] {
-        glob = "apps/api/**"
-        check = "mise //apps/api:lint"
-      }
-      ["web"] {
-        glob = "apps/web/**"
-        check = "mise //apps/web:lint"
-      }
-      ["worker"] {
-        glob = "apps/worker/**"
-        check = "mise //apps/worker:lint"
+      for (app in List("api", "web", "worker")) {
+        [app] {
+          glob = "apps/\(app)/**"
+          check = "mise //apps/\(app):lint"
+        }
       }
       ["mobile"] {
         glob = "apps/mobile/**"
-        check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE mise //apps/mobile:lint"
+        check = "\(noGitEnv) mise //apps/mobile:lint"
       }
       ["design-tokens"] {
         glob = List("packages/design-tokens/**", "apps/web/src/app/[locale]/tokens.css", "apps/mobile/lib/core/theme/generated_theme.dart")
@@ -36,25 +32,11 @@ hooks {
         check = "mise //packages/i18n:lint && mise //packages/i18n:test"
       }
       // Same tasks Terraform CI runs; see `check` in apps/infra/mise.toml.
-      ["infra-gcp"] {
-        glob = "apps/infra/gcp/**"
-        check = "mise //apps/infra:check gcp"
-      }
-      ["infra-aws"] {
-        glob = "apps/infra/aws/**"
-        check = "mise //apps/infra:check aws"
-      }
-      ["infra-az"] {
-        glob = "apps/infra/az/**"
-        check = "mise //apps/infra:check az"
-      }
-      ["infra-oci"] {
-        glob = "apps/infra/oci/**"
-        check = "mise //apps/infra:check oci"
-      }
-      ["infra-vm"] {
-        glob = "apps/infra/vm/**"
-        check = "mise //apps/infra:check vm"
+      for (stack in List("gcp", "aws", "az", "oci", "vm", "freemium")) {
+        ["infra-\(stack)"] {
+          glob = "apps/infra/\(stack)/**"
+          check = "mise //apps/infra:check \(stack)"
+        }
       }
       ["hadolint"] {
         glob = List("**/Dockerfile", "**/Dockerfile.*")
@@ -74,23 +56,23 @@ hooks {
     stash = "none"
     steps {
       ["branch"] {
-        check = "scripts/pre-push.sh gate branch"
+        check = "./node_modules/.bin/validate-branch"
       }
       ["api"] {
         depends = "branch"
-        check = "scripts/pre-push.sh gate api"
+        check = "scripts/pre-push.sh 'apps/api' mise //apps/api:test"
       }
       ["web"] {
         depends = "api"
-        check = "scripts/pre-push.sh gate web"
+        check = "scripts/pre-push.sh 'apps/web packages' sh -c 'mise //packages/design-tokens:test && mise //packages/i18n:test && mise //apps/web:test'"
       }
       ["worker"] {
         depends = "web"
-        check = "scripts/pre-push.sh gate worker"
+        check = "scripts/pre-push.sh 'apps/worker' mise //apps/worker:test"
       }
       ["mobile"] {
         depends = "worker"
-        check = "scripts/pre-push.sh gate mobile"
+        check = "scripts/pre-push.sh 'apps/mobile packages' \(noGitEnv) mise //apps/mobile:test"
       }
     }
   }
