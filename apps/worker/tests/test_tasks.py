@@ -1,17 +1,22 @@
 """Tests for POST /tasks/process endpoint and execute_task background function."""
 
 from collections.abc import AsyncIterator
+from unittest.mock import Mock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 from litestar import Litestar
 from litestar.datastructures import State
-from tenacity import RetryError
+from tenacity import wait_none
 
 from src.lib.config import Settings
-from src.lib.retry import with_retry
 from src.main import app, create_app
-from src.routers.tasks import TasksController
+from src.routers.tasks import (
+    AnalysisPayload,
+    EmbeddingPayload,
+    TasksController,
+    execute_task,
+)
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -132,37 +137,36 @@ async def test_process_returns_400_for_invalid_task_type(
 
 
 @pytest.mark.asyncio
-async def test_execute_task_retries_on_transient_exception() -> None:
-    """with_retry() must retry a failing coroutine exactly max_attempts times."""
-    attempt_counter = 0
+async def test_execute_task_gives_up_after_three_attempts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    logger = Mock()
+    logger.bind.return_value.info.side_effect = RuntimeError("transient error")
+    monkeypatch.setattr("src.routers.tasks.logger", logger)
 
-    @with_retry(max_attempts=3, min_wait=0, max_wait=0)
-    async def always_fails() -> None:
-        nonlocal attempt_counter
-        attempt_counter += 1
-        raise RuntimeError("transient error")
+    with pytest.raises(RuntimeError, match="transient error"):
+        await execute_task.retry_with(wait=wait_none())(AnalysisPayload(text="hi"))
 
-    with pytest.raises((RuntimeError, RetryError)):
-        await always_fails()
-
-    assert attempt_counter == 3, f"Expected 3 retry attempts but got {attempt_counter}"
+    assert logger.bind.return_value.info.call_count == 3
 
 
 @pytest.mark.asyncio
-async def test_execute_task_succeeds_after_transient_failure() -> None:
+async def test_execute_task_succeeds_after_transient_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """execute_task succeeds on the third attempt after two transient failures."""
-    attempts: list[int] = []
+    logger = Mock()
+    logger.bind.return_value.info.side_effect = [
+        RuntimeError("not yet"),
+        RuntimeError("not yet"),
+        None,
+    ]
+    monkeypatch.setattr("src.routers.tasks.logger", logger)
 
-    @with_retry(max_attempts=3, min_wait=0, max_wait=0)
-    async def flaky() -> str:
-        attempts.append(1)
-        if len(attempts) < 3:
-            raise RuntimeError("not yet")
-        return "ok"
+    await execute_task.retry_with(wait=wait_none())(EmbeddingPayload(content="hi"))
 
-    result = await flaky()
-    assert result == "ok"
-    assert len(attempts) == 3
+    logger.bind.assert_called_with(task_type="embedding")
+    assert logger.bind.return_value.info.call_count == 3
 
 
 # ---------------------------------------------------------------------------

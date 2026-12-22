@@ -58,7 +58,7 @@ jobs:
         run: uv sync --frozen --package ${{ matrix.app }}
 
       - name: Run type checker
-        run: uv run poe typecheck
+        run: uv run ty check
 
       - name: Run tests
         run: uv run pytest

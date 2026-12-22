@@ -1,8 +1,9 @@
 [tasks]
-dev = { run = "uv run poe dev", description = "Start Worker" }
+dev = { run = "uv run bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --reload --port 8080", description = "Start Worker" }
+start = { run = "uv run bun x --no-install varlock run --inject vars -- litestar --app src.main:app run --host 0.0.0.0 --port 8080", description = "Start Worker without reload" }
 install = { run = "uv sync --all-packages", description = "Install dependencies", sources = ["pyproject.toml", "../../pyproject.toml", "../../uv.lock"] }
-lint = { run = "uv run poe lint", description = "Lint Worker" }
-format = { run = "uv run poe format", description = "Format Worker" }
-test = { run = "uv run poe test", description = "Test Worker" }
-typecheck = { run = "uv run poe typecheck", description = "Type check Worker" }
-"schedules:check" = { run = "bun x --no-install varlock run --inject vars -- uv run poe schedules:check", description = "Validate schedules.toml and print next run times" }
+lint = { run = "uv run ruff check --fix --unsafe-fixes .", description = "Lint Worker" }
+format = { run = "uv run ruff format .", description = "Format Worker" }
+test = { run = "uv run pytest tests/ --suppress-no-test-exit-code", description = "Test Worker" }
+typecheck = { run = "uv run ty check", description = "Type check Worker" }
+"schedules:check" = { run = "uv run bun x --no-install varlock run --inject vars -- python -m src.lib.schedules", description = "Validate schedules.toml and print next run times" }

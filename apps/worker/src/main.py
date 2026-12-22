@@ -16,7 +16,7 @@ from src.lib.middleware import REQUEST_ID_HEADER, RequestIDMiddleware
 from src.lib.scheduler import WorkerScheduler
 from src.lib.schedules import load_schedules
 from src.routers import tasks
-from src.routers.health import build_health_router
+from src.routers.health import HealthController
 
 logger = get_logger(__name__)
 
@@ -97,11 +97,8 @@ def create_app(config: Settings | None = None) -> Litestar:
     )
 
     return Litestar(
-        state=State({"worker_settings": config}),
-        route_handlers=[
-            build_health_router(runtime, environment=config.PROJECT_ENV),
-            tasks.router,
-        ],
+        state=State({"worker_settings": config, "scheduler": runtime}),
+        route_handlers=[HealthController, tasks.router],
         middleware=[DefineMiddleware(RequestIDMiddleware)],
         compression_config=CompressionConfig(backend="gzip", gzip_compress_level=6),
         openapi_config=openapi_config,
