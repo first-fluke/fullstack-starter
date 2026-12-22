@@ -372,31 +372,3 @@ variable "GOOGLE_AI_API_KEY" {
   sensitive   = true
   default     = ""
 }
-
-# Observability
-variable "LANGFUSE_PUBLIC_KEY" {
-  description = "Langfuse public key for LLM observability"
-  type        = string
-  default     = ""
-}
-
-variable "LANGFUSE_SECRET_KEY" {
-  description = "Langfuse secret key"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
-# Push Notifications
-variable "VAPID_PUBLIC_KEY" {
-  description = "VAPID public key for web push"
-  type        = string
-  default     = ""
-}
-
-variable "VAPID_PRIVATE_KEY" {
-  description = "VAPID private key for web push"
-  type        = string
-  sensitive   = true
-  default     = ""
-}

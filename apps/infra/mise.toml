@@ -1,89 +1,50 @@
+[tasks.tf]
+description = "Run Terraform in one stack, e.g. `mise //apps/infra:tf aws plan --prod`"
+usage = '''
+arg "<stack>" help="gcp, aws, az, oci, vm or freemium"
+arg "<command>" help="Terraform command"
+flag "--prod" help="Use the prod secrets and terraform.prod.tfvars (plan, apply, destroy)"
+arg "[args]" var=#true help="More Terraform arguments"
+'''
+run = '''
+cd "$usage_stack"
+eval "set -- $usage_args"
+case "$usage_stack/$usage_command" in
+  freemium/*) ;; # credentials come from the environment, variables from terraform.tfvars
+  */plan | */apply | */destroy)
+    env=dev vars=terraform.tfvars
+    if [ "$usage_prod" = true ]; then env=prod vars=terraform.prod.tfvars; fi
+    exec infisical run --env="$env" --path=/infra -- terraform "$usage_command" -var-file="$vars" "$@"
+    ;;
+esac
+exec terraform "$usage_command" "$@"
+'''
+
+# Terraform CI and the pre-commit hook both run exactly this task. The init only
+# caches providers: no state or cloud access.
+[tasks.check]
+description = "Static checks for one stack (same as CI): terraform fmt + validate, ansible syntax + lint"
+usage = 'arg "<stack>"'
+run = '''
+cd "$usage_stack"
+terraform fmt -check -recursive
+terraform init -backend=false -input=false
+terraform validate
+if [ -d ansible ]; then
+  mise //apps/infra:vm:ansible:check
+  mise //apps/infra:vm:ansible:lint
+fi
+'''
+
 [tasks]
-# GCP
-"gcp:init" = { dir = "gcp", run = "terraform init", description = "Initialize GCP Terraform" }
-"gcp:fmt" = { dir = "gcp", run = "terraform fmt -recursive", description = "Format GCP Terraform" }
-"gcp:fmt:check" = { dir = "gcp", run = "terraform fmt -check -recursive", description = "Check GCP Terraform format" }
-"gcp:validate" = { dir = "gcp", run = "terraform validate", description = "Validate GCP Terraform" }
-"gcp:output" = { dir = "gcp", run = "terraform output", description = "Show GCP Terraform outputs" }
-"gcp:state:list" = { dir = "gcp", run = "terraform state list", description = "List GCP Terraform state" }
-"gcp:plan" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan GCP infrastructure" }
-"gcp:plan:prod" = { dir = "gcp", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan GCP production" }
-"gcp:apply" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply GCP infrastructure" }
-"gcp:apply:prod" = { dir = "gcp", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply GCP production" }
-"gcp:destroy" = { dir = "gcp", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy GCP infrastructure" }
-"gcp:init:local" = { dir = "gcp", run = "terraform init -backend=false -input=false", description = "Install GCP providers without a backend (for validate)" }
-
-# AWS
-"aws:init" = { dir = "aws", run = "terraform init", description = "Initialize AWS Terraform" }
-"aws:fmt" = { dir = "aws", run = "terraform fmt -recursive", description = "Format AWS Terraform" }
-"aws:fmt:check" = { dir = "aws", run = "terraform fmt -check -recursive", description = "Check AWS Terraform format" }
-"aws:validate" = { dir = "aws", run = "terraform validate", description = "Validate AWS Terraform" }
-"aws:output" = { dir = "aws", run = "terraform output", description = "Show AWS Terraform outputs" }
-"aws:state:list" = { dir = "aws", run = "terraform state list", description = "List AWS Terraform state" }
-"aws:plan" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan AWS infrastructure" }
-"aws:plan:prod" = { dir = "aws", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan AWS production" }
-"aws:apply" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply AWS infrastructure" }
-"aws:apply:prod" = { dir = "aws", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply AWS production" }
-"aws:destroy" = { dir = "aws", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy AWS infrastructure" }
-"aws:init:local" = { dir = "aws", run = "terraform init -backend=false -input=false", description = "Install AWS providers without a backend (for validate)" }
-
-# Azure
-"az:init" = { dir = "az", run = "terraform init", description = "Initialize Azure Terraform" }
-"az:fmt" = { dir = "az", run = "terraform fmt -recursive", description = "Format Azure Terraform" }
-"az:fmt:check" = { dir = "az", run = "terraform fmt -check -recursive", description = "Check Azure Terraform format" }
-"az:validate" = { dir = "az", run = "terraform validate", description = "Validate Azure Terraform" }
-"az:output" = { dir = "az", run = "terraform output", description = "Show Azure Terraform outputs" }
-"az:state:list" = { dir = "az", run = "terraform state list", description = "List Azure Terraform state" }
-"az:plan" = { dir = "az", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan Azure infrastructure" }
-"az:plan:prod" = { dir = "az", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan Azure production" }
-"az:apply" = { dir = "az", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply Azure infrastructure" }
-"az:apply:prod" = { dir = "az", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply Azure production" }
-"az:destroy" = { dir = "az", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy Azure infrastructure" }
-"az:init:local" = { dir = "az", run = "terraform init -backend=false -input=false", description = "Install Azure providers without a backend (for validate)" }
-
-# OCI
-"oci:init" = { dir = "oci", run = "terraform init", description = "Initialize OCI Terraform" }
-"oci:fmt" = { dir = "oci", run = "terraform fmt -recursive", description = "Format OCI Terraform" }
-"oci:fmt:check" = { dir = "oci", run = "terraform fmt -check -recursive", description = "Check OCI Terraform format" }
-"oci:validate" = { dir = "oci", run = "terraform validate", description = "Validate OCI Terraform" }
-"oci:output" = { dir = "oci", run = "terraform output", description = "Show OCI Terraform outputs" }
-"oci:state:list" = { dir = "oci", run = "terraform state list", description = "List OCI Terraform state" }
-"oci:plan" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan OCI infrastructure" }
-"oci:plan:prod" = { dir = "oci", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan OCI production" }
-"oci:apply" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply OCI infrastructure" }
-"oci:apply:prod" = { dir = "oci", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply OCI production" }
-"oci:destroy" = { dir = "oci", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy OCI infrastructure" }
-"oci:init:local" = { dir = "oci", run = "terraform init -backend=false -input=false", description = "Install OCI providers without a backend (for validate)" }
-
 # Freemium (Vercel + Supabase + Backblaze)
-"freemium:init" = { dir = "freemium", run = "terraform init", description = "Initialize freemium Terraform" }
-"freemium:fmt" = { dir = "freemium", run = "terraform fmt -recursive", description = "Format freemium Terraform" }
-"freemium:validate" = { dir = "freemium", run = "terraform validate", description = "Validate freemium Terraform" }
-"freemium:output" = { dir = "freemium", run = "terraform output -json", description = "Show freemium Terraform outputs" }
-"freemium:plan" = { dir = "freemium", run = "terraform plan", description = "Plan freemium infrastructure" }
-"freemium:apply" = { dir = "freemium", run = "terraform apply", description = "Apply freemium infrastructure" }
-"freemium:destroy" = { dir = "freemium", run = "terraform destroy", description = "Destroy freemium infrastructure" }
 "freemium:weaviate:up" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/weaviate.ts up", description = "Create WCD cluster" }
 "freemium:weaviate:down" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/weaviate.ts down", description = "Delete WCD cluster" }
 "freemium:weaviate:status" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/weaviate.ts status", description = "Check WCD cluster" }
 "freemium:env:sync" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/env-sync.ts", description = "Sync env vars to Vercel" }
 "freemium:status" = { dir = "freemium", run = "bun x --no-install varlock run --inject vars -- bun --no-env-file run scripts/status.ts", description = "Check all provisioned resources" }
 
-# VM (single Compute Engine VM: Docker Compose + host nginx + Let's Encrypt)
-# Terraform provisions the VM; Ansible configures it from vm/ansible.
-"vm:init" = { dir = "vm", run = "terraform init", description = "Initialize VM Terraform" }
-"vm:fmt" = { dir = "vm", run = "terraform fmt -recursive", description = "Format VM Terraform" }
-"vm:fmt:check" = { dir = "vm", run = "terraform fmt -check -recursive", description = "Check VM Terraform format" }
-"vm:validate" = { dir = "vm", run = "terraform validate", description = "Validate VM Terraform" }
-"vm:output" = { dir = "vm", run = "terraform output", description = "Show VM Terraform outputs" }
-"vm:state:list" = { dir = "vm", run = "terraform state list", description = "List VM Terraform state" }
-"vm:plan" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- terraform plan -var-file=terraform.tfvars", description = "Plan VM infrastructure" }
-"vm:plan:prod" = { dir = "vm", run = "infisical run --env=prod --path=/infra -- terraform plan -var-file=terraform.prod.tfvars", description = "Plan VM production" }
-"vm:apply" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- terraform apply -var-file=terraform.tfvars", description = "Apply VM infrastructure" }
-"vm:apply:prod" = { dir = "vm", run = "infisical run --env=prod --path=/infra -- terraform apply -var-file=terraform.prod.tfvars", description = "Apply VM production" }
-"vm:destroy" = { dir = "vm", run = "infisical run --env=dev --path=/infra -- terraform destroy -var-file=terraform.tfvars", description = "Destroy VM infrastructure" }
-"vm:init:local" = { dir = "vm", run = "terraform init -backend=false -input=false", description = "Install VM providers without a backend (for validate)" }
-
+# VM: Terraform provisions it, Ansible configures it from vm/ansible.
 # Ansible runs in an isolated, pinned controller through uv (no system Ansible needed).
 "vm:ansible:check" = { dir = "vm/ansible", run = "uv tool run --python 3.15 --from ansible-core==2.22.1 ansible-playbook -i localhost, --syntax-check playbook.yml", description = "Syntax-check the VM playbook" }
 "vm:ansible:lint" = { dir = "vm/ansible", run = "uv tool run --python 3.15 --from ansible-lint==26.11.1 --with ansible-core==2.22.1 ansible-lint playbook.yml", description = "Lint the VM playbook" }
@@ -93,41 +54,8 @@
 
 [tasks."freemium:setup"]
 description = "Provision everything"
-run = ["mise //apps/infra:freemium:apply", "mise //apps/infra:freemium:weaviate:up", "mise //apps/infra:freemium:env:sync"]
+run = ["mise //apps/infra:tf freemium apply", "mise //apps/infra:freemium:weaviate:up", "mise //apps/infra:freemium:env:sync"]
 
 [tasks."freemium:teardown"]
 description = "Destroy everything"
-run = ["mise //apps/infra:freemium:weaviate:down", "mise //apps/infra:freemium:destroy"]
-
-[tasks."freemium:check"]
-description = "Static checks for the freemium stack (same as CI): terraform fmt + validate"
-dir = "freemium"
-run = ["terraform fmt -check -recursive", "terraform init -backend=false -input=false", "terraform validate"]
-
-# Static checks per stack. Terraform CI and the pre-commit hook both run exactly
-# these tasks; `<stack>:init:local` only caches providers, no state or cloud access.
-[tasks."gcp:check"]
-description = "Static checks for the GCP stack (same as CI): terraform fmt + validate"
-run = ["mise //apps/infra:gcp:fmt:check", "mise //apps/infra:gcp:init:local", "mise //apps/infra:gcp:validate"]
-
-[tasks."aws:check"]
-description = "Static checks for the AWS stack (same as CI): terraform fmt + validate"
-run = ["mise //apps/infra:aws:fmt:check", "mise //apps/infra:aws:init:local", "mise //apps/infra:aws:validate"]
-
-[tasks."az:check"]
-description = "Static checks for the Azure stack (same as CI): terraform fmt + validate"
-run = ["mise //apps/infra:az:fmt:check", "mise //apps/infra:az:init:local", "mise //apps/infra:az:validate"]
-
-[tasks."oci:check"]
-description = "Static checks for the OCI stack (same as CI): terraform fmt + validate"
-run = ["mise //apps/infra:oci:fmt:check", "mise //apps/infra:oci:init:local", "mise //apps/infra:oci:validate"]
-
-[tasks."vm:check"]
-description = "Static checks for the VM stack (same as CI): terraform fmt + validate, ansible syntax + lint"
-run = [
-  "mise //apps/infra:vm:fmt:check",
-  "mise //apps/infra:vm:init:local",
-  "mise //apps/infra:vm:validate",
-  "mise //apps/infra:vm:ansible:check",
-  "mise //apps/infra:vm:ansible:lint",
-]
+run = ["mise //apps/infra:freemium:weaviate:down", "mise //apps/infra:tf freemium destroy"]

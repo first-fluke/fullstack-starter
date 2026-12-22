@@ -318,11 +318,11 @@ mise tasks --all
 
 | 命令 | 说明 |
 |---------|-------------|
-| `mise //apps/infra:gcp:init` | 初始化 Terraform |
-| `mise //apps/infra:gcp:plan` | 预览变更 |
-| `mise //apps/infra:gcp:apply` | 应用变更 |
-| `mise //apps/infra:gcp:plan:prod` | 预览生产环境 |
-| `mise //apps/infra:gcp:apply:prod` | 应用生产环境 |
+| `mise //apps/infra:tf gcp init` | 初始化 Terraform |
+| `mise //apps/infra:tf gcp plan` | 预览变更 |
+| `mise //apps/infra:tf gcp apply` | 应用变更 |
+| `mise //apps/infra:tf gcp plan --prod` | 预览生产环境 |
+| `mise //apps/infra:tf gcp apply --prod` | 应用生产环境 |
 
 </details>
 

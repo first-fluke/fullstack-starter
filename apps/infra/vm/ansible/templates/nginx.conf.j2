@@ -18,13 +18,13 @@ server {
     location / { return 301 https://$host$request_uri; }
 }
 
-# Web (Next.js)
-server {
+# Shared by both HTTPS hosts. Locations inherit the proxy headers.
+{% macro https_server(host, quic_options, body_size, gzip_types, noindex) %}
     listen 443 ssl;
-    listen 443 quic reuseport;
+    listen 443 quic{{ quic_options }};
     http2 on;
     http3 on;
-    server_name {{ domain }};
+    server_name {{ host }};
     ssl_certificate /etc/letsencrypt/live/{{ domain }}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/{{ domain }}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
@@ -33,11 +33,15 @@ server {
     gzip_proxied any;
     gzip_comp_level 4;
     gzip_min_length 1024;
-    gzip_types text/plain text/css text/javascript application/javascript application/json application/xml application/rss+xml image/svg+xml;
-    client_max_body_size {{ web_client_max_body_size }};
+    gzip_types {{ gzip_types }};
+    client_max_body_size {{ body_size }};
     proxy_connect_timeout 5s;
     proxy_send_timeout 60s;
     proxy_read_timeout 60s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto https;
     limit_req zone={{ zone }}_requests burst={{ nginx_request_burst }} nodelay;
     limit_req_status 429;
     add_header Strict-Transport-Security 'max-age=31536000' always;
@@ -45,12 +49,18 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options DENY always;
     add_header Alt-Svc 'h3=":443"; ma=86400' always;
-{% if preview_mode | bool %}
+{% if noindex %}
     add_header X-Robots-Tag 'noindex, nofollow' always;
 {% endif %}
     location = /healthz { access_log off; return 200 'ok'; }
     location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
     location ~ /\.(?!well-known(?:/|$)) { return 404; }
+{% endmacro %}
+
+# Web (Next.js)
+server {
+{{ https_server(domain, ' reuseport', web_client_max_body_size, 'text/plain text/css text/javascript application/javascript application/json application/xml application/rss+xml image/svg+xml', preview_mode | bool) }}
+    proxy_set_header Accept-Encoding "";
     location ~* ^/(?:wp-admin|wp-content|wp-includes|wp-json|cgi-bin)(?:/|$) { return 404; }
     location ~* \.(?:php[0-9]*|phtml|phar|cgi|asp|aspx|jsp)(?:/|$) { return 404; }
     # Hashed build chunks get their own bucket so page-load bursts do not
@@ -58,54 +68,16 @@ server {
     location /_next/static/ {
         limit_req zone={{ zone }}_static burst={{ nginx_static_burst }} nodelay;
         proxy_pass http://127.0.0.1:{{ web_port }};
-        proxy_set_header Accept-Encoding "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto https;
     }
     location / {
         proxy_pass http://127.0.0.1:{{ web_port }};
-        proxy_set_header Accept-Encoding "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto https;
         proxy_buffering off;
     }
 }
 
 # API (Litestar)
 server {
-    listen 443 ssl;
-    listen 443 quic;
-    http2 on;
-    http3 on;
-    server_name {{ api_domain }};
-    ssl_certificate /etc/letsencrypt/live/{{ domain }}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/{{ domain }}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    gzip on;
-    gzip_vary on;
-    gzip_proxied any;
-    gzip_comp_level 4;
-    gzip_min_length 1024;
-    gzip_types application/json text/plain;
-    client_max_body_size {{ api_client_max_body_size }};
-    proxy_connect_timeout 5s;
-    proxy_send_timeout 60s;
-    proxy_read_timeout 60s;
-    limit_req zone={{ zone }}_requests burst={{ nginx_request_burst }} nodelay;
-    limit_req_status 429;
-    add_header Strict-Transport-Security 'max-age=31536000' always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
-    add_header X-Frame-Options DENY always;
-    add_header Alt-Svc 'h3=":443"; ma=86400' always;
-    add_header X-Robots-Tag 'noindex, nofollow' always;
-    location = /healthz { access_log off; return 200 'ok'; }
-    location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
-    location ~ /\.(?!well-known(?:/|$)) { return 404; }
+{{ https_server(api_domain, '', api_client_max_body_size, 'application/json text/plain', true) }}
 {% for path in blocked_api_paths %}
     location ^~ {{ path }} { return 404; }
 {% endfor %}
@@ -113,17 +85,9 @@ server {
     location = {{ location.path }} {
         limit_req zone={{ zone }}_rl{{ loop.index }} burst={{ location.burst }} nodelay;
         proxy_pass http://127.0.0.1:{{ api_port }};
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto https;
     }
 {% endfor %}
     location / {
         proxy_pass http://127.0.0.1:{{ api_port }};
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto https;
     }
 }

@@ -26,17 +26,17 @@ Cloud Scheduler publishes each entry of the `schedules` variable to the Pub/Sub 
 
 ```bash
 # Initialize
-mise //apps/infra:gcp:init
+mise //apps/infra:tf gcp init
 
 # Dry-run (dev)
-mise //apps/infra:gcp:plan
+mise //apps/infra:tf gcp plan
 
 # Apply (dev)
-mise //apps/infra:gcp:apply
+mise //apps/infra:tf gcp apply
 
 # Dry-run (prod)
-mise //apps/infra:gcp:plan:prod
+mise //apps/infra:tf gcp plan --prod
 
 # Apply (prod)
-mise //apps/infra:gcp:apply:prod
+mise //apps/infra:tf gcp apply --prod
 ```

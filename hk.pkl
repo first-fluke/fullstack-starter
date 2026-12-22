@@ -32,26 +32,26 @@ hooks {
         glob = List("packages/i18n/**", "apps/web/src/config/messages/**")
         check = "mise //packages/i18n:lint && mise //packages/i18n:test"
       }
-      // Same tasks Terraform CI runs; see apps/infra/mise.toml `<stack>:check`.
+      // Same tasks Terraform CI runs; see `check` in apps/infra/mise.toml.
       ["infra-gcp"] {
         glob = "apps/infra/gcp/**"
-        check = "mise //apps/infra:gcp:check"
+        check = "mise //apps/infra:check gcp"
       }
       ["infra-aws"] {
         glob = "apps/infra/aws/**"
-        check = "mise //apps/infra:aws:check"
+        check = "mise //apps/infra:check aws"
       }
       ["infra-az"] {
         glob = "apps/infra/az/**"
-        check = "mise //apps/infra:az:check"
+        check = "mise //apps/infra:check az"
       }
       ["infra-oci"] {
         glob = "apps/infra/oci/**"
-        check = "mise //apps/infra:oci:check"
+        check = "mise //apps/infra:check oci"
       }
       ["infra-vm"] {
         glob = "apps/infra/vm/**"
-        check = "mise //apps/infra:vm:check"
+        check = "mise //apps/infra:check vm"
       }
       ["hadolint"] {
         glob = List("**/Dockerfile", "**/Dockerfile.*")
