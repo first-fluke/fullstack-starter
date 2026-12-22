@@ -51,11 +51,12 @@ WEB_PUBLIC_URL = "https://fullstack-starter-dev-web-xxxxx.a.run.app"
 WEBAUTHN_RP_ID = "fullstack-starter-dev-web-xxxxx.a.run.app"
 
 # Scheduled jobs (Cloud Scheduler -> Pub/Sub -> worker)
-# Define cron jobs here instead of in-worker cron loops.
+# Define cron jobs here instead of in-worker cron loops. The payload is the JSON
+# body of POST /tasks/process on the worker.
 # schedules = {
 #   daily-report = {
 #     schedule_expression = "0 3 * * *"
-#     payload             = "{\"task\":\"daily_report\"}"
+#     payload             = "{\"task_type\":\"analysis\",\"text\":\"daily report\"}"
 #   }
 # }
 
@@ -69,4 +70,5 @@ WEBAUTHN_RP_ID = "fullstack-starter-dev-web-xxxxx.a.run.app"
 # GITHUB_CLIENT_SECRET = ""
 # FACEBOOK_CLIENT_ID     = ""
 # FACEBOOK_CLIENT_SECRET = ""
-# OPENAI_API_KEY       = ""
+# GOOGLE_AI_API_KEY    = "" # passed to the API as GEMINI_API_KEY
+# OPENAI_API_KEY       = "" # used when GOOGLE_AI_API_KEY is empty

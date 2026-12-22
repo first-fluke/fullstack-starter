@@ -17,6 +17,9 @@ resource "google_pubsub_topic" "main" {
 }
 
 # Push Subscription to Worker
+# Messages arrive unwrapped: the data is the request body and the attributes are
+# request headers. Every publisher must set the Content-Type and X-Internal-Key
+# attributes (see scheduler.tf), or the worker answers 401.
 resource "google_pubsub_subscription" "worker" {
   name  = "${local.name_prefix}-worker-sub"
   topic = google_pubsub_topic.main.id
@@ -25,7 +28,11 @@ resource "google_pubsub_subscription" "worker" {
   message_retention_duration = "86400s"
 
   push_config {
-    push_endpoint = "${google_cloud_run_v2_service.worker.uri}/tasks/pubsub"
+    push_endpoint = "${google_cloud_run_v2_service.worker.uri}/tasks/process"
+
+    no_wrapper {
+      write_metadata = true
+    }
 
     oidc_token {
       service_account_email = google_service_account.pubsub.email

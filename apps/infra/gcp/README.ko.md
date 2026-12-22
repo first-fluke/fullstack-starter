@@ -18,6 +18,10 @@ GCP 인프라 프로비저닝을 위한 Terraform 설정입니다. 스택 전체
 
 Cloudflare, Route53 등 서드파티 DNS를 사용하는 경우, [Cloud Run 도메인](https://console.cloud.google.com/run/domains)에서 도메인 매핑이 필요합니다.
 
+## 예약 작업
+
+Cloud Scheduler는 `schedules` 변수의 각 항목을 Pub/Sub 작업 토픽에 발행합니다. Pub/Sub은 페이로드를 워커의 `POST /tasks/process`로 보내고, 메시지 속성을 요청 헤더로 전달합니다. 워커의 내부 키(`WORKER_INTERNAL_KEY`)는 `X-Internal-Key` 속성에 담기므로, Scheduler 작업이나 작업 토픽·dead-letter 토픽의 메시지를 읽을 수 있는 사람은 이 키도 읽을 수 있습니다.
+
 ## 사용법
 
 ```bash

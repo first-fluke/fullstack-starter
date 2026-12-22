@@ -7,7 +7,7 @@
 #   schedules = {
 #     daily-report = {
 #       schedule_expression = "0 3 * * *"
-#       payload             = "{\"task\":\"daily_report\"}"
+#       payload             = "{\"task_type\":\"analysis\",\"text\":\"daily report\"}"
 #     }
 #   }
 
@@ -22,5 +22,9 @@ resource "google_cloud_scheduler_job" "main" {
   pubsub_target {
     topic_name = google_pubsub_topic.main.id
     data       = base64encode(each.value.payload)
+    attributes = {
+      "Content-Type"   = "application/json"
+      "X-Internal-Key" = var.WORKER_INTERNAL_KEY
+    }
   }
 }
