@@ -3,7 +3,8 @@ name: Terraform CI
 # Runs the same `mise //apps/infra:<stack>:check` task the pre-commit hook
 # runs locally (hk.pkl), so the check definition lives only in
 # apps/infra/mise.toml: terraform fmt + validate for every stack, plus
-# ansible syntax + lint for vm/.
+# ansible syntax + lint for vm/. The mocked `terraform test` (no credentials,
+# nothing applied) and the freemium script tests run here only.
 
 on:
   pull_request:
@@ -26,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [gcp, aws, az, oci, vm]
+        stack: [gcp, aws, az, oci, vm, freemium]
 
     steps:
       - uses: actions/checkout@v7
@@ -34,12 +35,22 @@ jobs:
       - name: Set up mise
         uses: jdx/mise-action@v5
         with:
-          install_args: terraform uv
+          install_args: terraform uv bun
 
       - name: Run static checks
         env:
           MISE_AUTO_INSTALL: "false"
         run: mise //apps/infra:${{ matrix.stack }}:check
+
+      - name: Run Terraform tests with mocked providers
+        if: hashFiles(format('apps/infra/{0}/tests/*.tftest.hcl', matrix.stack)) != ''
+        working-directory: apps/infra/${{ matrix.stack }}
+        run: mise exec -- terraform test
+
+      - name: Run freemium script tests
+        if: matrix.stack == 'freemium'
+        working-directory: apps/infra/freemium/scripts
+        run: mise exec -- bun test
 
       - name: Write job summary
         if: always()
