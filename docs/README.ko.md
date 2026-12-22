@@ -51,7 +51,7 @@ graph TB
 
 ## 주요 기능
 
-- **모던 스택**: Next.js 16 + React 19, Litestar, Flutter 3.44.8, TailwindCSS v4
+- **모던 스택**: Next.js 16 + React 19, Litestar, Flutter 3.50.3, TailwindCSS v4
 - **타입 안전성**: TypeScript, msgspec, Dart 등 전 영역 타입 지원
 - **통합 인증**: 이메일/비밀번호, OAuth Authorization Code (Google/GitHub PKCE, Facebook), WebAuthn 패스키
 - **국제화 (i18n)**: next-intl (웹), Flutter ARB (모바일), 공용 패키지 통합
@@ -67,7 +67,7 @@ graph TB
 |--------|------|
 | **프론트엔드** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, TanStack Form, TanStack AI, Jotai |
 | **백엔드** | Litestar, SQLAlchemy (async), PostgreSQL 16, Redis 7 |
-| **모바일** | Flutter 3.44.8, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
+| **모바일** | Flutter 3.50.3, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
 | **워커** | Litestar + CloudTasks/PubSub |
 | **인프라** | Terraform, GCP (Cloud Run, Cloud SQL, Cloud Storage, CDN) |
 | **CI/CD** | GitHub Actions, Workload Identity Federation |

@@ -51,7 +51,7 @@ graph TB
 
 ## 主な機能
 
-- **モダンスタック**: Next.js 16 + React 19、Litestar、Flutter 3.44.8、TailwindCSS v4
+- **モダンスタック**: Next.js 16 + React 19、Litestar、Flutter 3.50.3、TailwindCSS v4
 - **型安全性**: TypeScript、msgspec、Dartによるフルスタックの型サポート
 - **認証**: メール/パスワード、OAuth Authorization Code（Google/GitHub PKCE、Facebook）、WebAuthn パスキー
 - **国際化 (i18n)**: next-intl（Web）、Flutter ARB（モバイル）、共有 i18n パッケージ
@@ -67,7 +67,7 @@ graph TB
 |------|------|
 | **フロントエンド** | Next.js 16、React 19、TailwindCSS v4、shadcn/ui、TanStack Query、TanStack Form、TanStack AI、Jotai |
 | **バックエンド** | Litestar、SQLAlchemy (async)、PostgreSQL 16、Redis 7 |
-| **モバイル** | Flutter 3.44.8、Riverpod 3、go_router 17、Firebase Crashlytics、Fastlane |
+| **モバイル** | Flutter 3.50.3、Riverpod 3、go_router 17、Firebase Crashlytics、Fastlane |
 | **ワーカー** | Litestar + CloudTasks/PubSub |
 | **インフラストラクチャ** | Terraform、GCP（Cloud Run、Cloud SQL、Cloud Storage、CDN） |
 | **CI/CD** | GitHub Actions、Workload Identity Federation |

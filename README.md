@@ -51,7 +51,7 @@ graph TB
 
 ## Key Features
 
-- **Modern Stack**: Next.js 16 + React 19, Litestar, Flutter 3.44.8, TailwindCSS v4
+- **Modern Stack**: Next.js 16 + React 19, Litestar, Flutter 3.50.3, TailwindCSS v4
 - **Type Safety**: Full type support with TypeScript, msgspec, and Dart
 - **Authentication**: Email/password, OAuth Authorization Code (Google/GitHub PKCE, Facebook), and WebAuthn passkeys
 - **Internationalization**: next-intl (web), Flutter ARB (mobile), shared i18n package
@@ -67,7 +67,7 @@ graph TB
 |-------|------------|
 | **Frontend** | Next.js 16, React 19, TailwindCSS v4, shadcn/ui, TanStack Query, TanStack Form, TanStack AI, Jotai |
 | **Backend** | Litestar, msgspec, SQLAlchemy (async), PostgreSQL 16, Redis 7 |
-| **Mobile** | Flutter 3.44.8, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
+| **Mobile** | Flutter 3.50.3, Riverpod 3, go_router 17, Firebase Crashlytics, Fastlane |
 | **Worker** | Litestar + CloudTasks/PubSub |
 | **Infrastructure** | Terraform, GCP (Cloud Run, Cloud SQL, Cloud Storage, CDN) |
 | **CI/CD** | GitHub Actions, Workload Identity Federation |
