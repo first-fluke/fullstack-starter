@@ -24,6 +24,8 @@ jobs:
   check:
     name: Check (${{ matrix.stack }})
     runs-on: ubuntu-latest
+    env:
+      MISE_AUTO_INSTALL: "false"
     strategy:
       fail-fast: false
       matrix:
@@ -38,8 +40,6 @@ jobs:
           install_args: terraform uv bun
 
       - name: Run static checks
-        env:
-          MISE_AUTO_INSTALL: "false"
         run: mise //apps/infra:${{ matrix.stack }}:check
 
       - name: Run Terraform tests with mocked providers
