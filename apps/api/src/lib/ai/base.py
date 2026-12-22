@@ -21,6 +21,11 @@ class AIProviderError(RuntimeError):
 
 
 class AIProvider[T](ABC):
+    @property
+    @abstractmethod
+    def model(self) -> str:
+        """Model used when a request does not name one."""
+
     @abstractmethod
     async def analyze_image(self, image_data: bytes | list[bytes]) -> T:
         pass

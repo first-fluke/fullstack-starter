@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Sequence
 from typing import Any
+from unittest.mock import Mock
 
 import httpx
 import pytest
 from litestar.testing import TestClient
 
 import src.ai.router as ai_router_module
+import src.lib.ai.agui as agui_module
 from src.lib.ai import (
     DEFAULT_AI_MODELS,
     AGUIMessage,
@@ -40,6 +42,10 @@ class _FakeAIProvider(AIProvider[Any]):
         self._error = error
         self.received_messages: list[ChatMessage] = []
         self.received_kwargs: dict[str, Any] = {}
+
+    @property
+    def model(self) -> str:
+        return "gemini-2.5-flash"
 
     async def analyze_image(self, image_data: bytes | list[bytes]) -> Any:
         raise NotImplementedError
@@ -301,6 +307,7 @@ def test_ai_chat_streams_agui_sse_events(
 ) -> None:
     fake = _FakeAIProvider(["Hello ", "from Litestar"])
     monkeypatch.setattr(ai_router_module, "get_ai_provider", lambda: fake)
+    monkeypatch.setattr(settings, "AI_ALLOWED_MODELS", ["gemini-2.5-pro"])
 
     response = client.post(
         "/api/ai/chat",
@@ -336,11 +343,50 @@ def test_ai_chat_streams_agui_sse_events(
     }
 
 
-def test_ai_chat_emits_run_error_when_stream_fails(
+@pytest.mark.parametrize("forwarded_props", [{}, {"model": "gemini-2.5-flash"}])
+def test_ai_chat_uses_the_configured_model_by_default(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    forwarded_props: dict[str, Any],
+) -> None:
+    fake = _FakeAIProvider(["Hi"])
+    monkeypatch.setattr(ai_router_module, "get_ai_provider", lambda: fake)
+
+    response = client.post(
+        "/api/ai/chat",
+        headers=_auth_headers(),
+        json=_chat_payload(forwarded_props=forwarded_props),
+    )
+
+    assert response.status_code == 200
+    assert fake.received_kwargs["model"] == "gemini-2.5-flash"
+
+
+def test_ai_chat_rejects_a_model_outside_the_allowed_set(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    fake = _FakeAIProvider(error=AIProviderError("upstream timeout"))
+    fake = _FakeAIProvider(["Hi"])
     monkeypatch.setattr(ai_router_module, "get_ai_provider", lambda: fake)
+    monkeypatch.setattr(settings, "AI_ALLOWED_MODELS", ["gemini-2.5-pro"])
+
+    response = client.post(
+        "/api/ai/chat",
+        headers=_auth_headers(),
+        json=_chat_payload(forwarded_props={"model": "gemini-ultra"}),
+    )
+
+    assert response.status_code == 400
+    assert fake.received_messages == []
+
+
+def test_ai_chat_logs_the_provider_error_and_hides_it_from_the_client(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    error = AIProviderError("Gemini API error (400): key test-secret rejected")
+    fake = _FakeAIProvider(error=error)
+    logger = Mock()
+    monkeypatch.setattr(ai_router_module, "get_ai_provider", lambda: fake)
+    monkeypatch.setattr(agui_module, "logger", logger)
 
     response = client.post(
         "/api/ai/chat",
@@ -351,4 +397,7 @@ def test_ai_chat_emits_run_error_when_stream_fails(
     assert response.status_code == 200
     events = _parse_sse_events(response.text)
     assert [event["type"] for event in events] == ["RUN_STARTED", "RUN_ERROR"]
-    assert events[1]["message"] == "upstream timeout"
+    assert events[1]["message"] == "The AI provider could not complete the request"
+    assert "test-secret" not in response.text
+    logger.exception.assert_called_once()
+    assert logger.exception.call_args.kwargs["exc_info"] is error
