@@ -85,20 +85,3 @@ export function oklchToCss(oklch: OklchColor): string {
   }
   return `oklch(${l} ${c} ${h})`;
 }
-
-export function p3ToFlutterColor(p3: P3Color): string {
-  return `Color.from(alpha: ${p3.a.toFixed(3)}, red: ${p3.r.toFixed(4)}, green: ${p3.g.toFixed(4)}, blue: ${p3.b.toFixed(4)}, colorSpace: ColorSpace.displayP3)`;
-}
-
-export function p3ToHex(p3: P3Color): string {
-  const toHex = (v: number) =>
-    Math.round(clamp(v, 0, 1) * 255)
-      .toString(16)
-      .padStart(2, "0");
-
-  const hex = `#${toHex(p3.r)}${toHex(p3.g)}${toHex(p3.b)}`;
-  if (p3.a < 1) {
-    return `${hex}${toHex(p3.a)}`;
-  }
-  return hex;
-}

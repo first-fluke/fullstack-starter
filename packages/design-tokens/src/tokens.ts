@@ -153,14 +153,6 @@ export const tokens = {
   radius: {
     /** Base radius: 10px (--radius: 0.625rem) */
     base: 10,
-    /** Large: base */
-    lg: 10,
-    /** Medium: base - 2px */
-    md: 8,
-    /** Small: base - 4px */
-    sm: 6,
-    /** Extra large: base + 4px */
-    xl: 14,
   },
 
   // ==========================================================================
@@ -173,82 +165,12 @@ export const tokens = {
   },
 
   // ==========================================================================
-  // SPACING (pixels)
-  // ==========================================================================
-  spacing: {
-    "2xl": 32,
-    "3xl": 48,
-    base: 16,
-    lg: 20,
-    md: 12,
-    sm: 8,
-    xl: 24,
-    xs: 4,
-  },
-
-  // ==========================================================================
   // STYLE
   // ==========================================================================
   style: {
-    borderWidth: 1,
     disabledOpacity: 0.5,
     hoverDarken: 0.05,
     hoverLighten: 0.075,
-  },
-
-  // ==========================================================================
-  // TYPOGRAPHY
-  // ==========================================================================
-  typography: {
-    fontFamily: {
-      mono: "Noto Sans Mono",
-      sans: "Noto Sans KR",
-    },
-
-    // Font sizes in pixels (aligned with Tailwind defaults)
-    fontSize: {
-      base: 16,
-      lg: 18,
-      sm: 14,
-      xl: 20,
-      xl2: 24,
-      xl3: 30,
-      xl4: 36,
-      xl5: 48,
-      xl6: 60,
-      xl7: 72,
-      xl8: 96,
-      xs: 12,
-    },
-
-    fontWeight: {
-      black: 900,
-      bold: 700,
-      medium: 500,
-      regular: 400,
-    },
-
-    letterSpacing: {
-      normal: 0,
-      tight: -0.5,
-      wide: 0.8,
-    },
-
-    // Line heights (relative multipliers)
-    lineHeight: {
-      base: 1.5,
-      lg: 1.75,
-      sm: 1.25,
-      xl: 1.75,
-      xl2: 2.0,
-      xl3: 2.25,
-      xl4: 2.5,
-      xl5: 1.0,
-      xl6: 1.0,
-      xl7: 1.0,
-      xl8: 1.0,
-      xs: 1.0,
-    },
   },
 } as const;
 

@@ -1,12 +1,13 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { kebabCase } from "es-toolkit";
 import { type OklchColor, tokens } from "../src/tokens.js";
 import { oklchToCss } from "./oklch-to-p3.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-export const OUTPUT_PATH = resolve(__dirname, "../../../apps/web/src/app/[locale]/tokens.css");
+export const OUTPUT_PATH = resolve(
+  import.meta.dirname,
+  "../../../apps/web/src/app/[locale]/tokens.css"
+);
 
 function generateColorVariables(colors: Record<string, OklchColor>, indent = "  "): string {
   return Object.entries(colors)
@@ -38,17 +39,11 @@ ${generateColorVariables(tokens.color.dark)}
 `;
 }
 
-function main(): void {
-  console.log("📝 Generating CSS tokens...");
-
-  const css = generateCss();
-
-  mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
-  writeFileSync(OUTPUT_PATH, css);
-
+export function writeCss(): void {
+  writeFileSync(OUTPUT_PATH, generateCss());
   console.log(`✅ CSS tokens written to: ${OUTPUT_PATH}`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
+if (import.meta.main) {
+  writeCss();
 }

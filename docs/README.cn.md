@@ -333,8 +333,6 @@ mise tasks --all
 |---------|-------------|
 | `mise //packages/i18n:install` | 安装依赖 |
 | `mise //packages/i18n:build` | 为 Web 和移动端构建 i18n 文件 |
-| `mise //packages/i18n:build:web` | 仅构建 Web 版本 |
-| `mise //packages/i18n:build:mobile` | 仅构建移动端版本 |
 
 </details>
 
@@ -364,12 +362,12 @@ packages/i18n/src/ja.arb  # 日语
 mise i18n:build
 # 生成的文件：
 # - apps/web/src/config/messages/*.json (嵌套 JSON)
-# - apps/mobile/lib/i18n/messages/app_*.arb (Flutter ARB)
+# - apps/mobile/lib/i18n/generated/*.dart (Flutter，直接由 packages/i18n/src/*.arb 生成)
 ```
 
 ## 设计令牌
 
-`packages/design-tokens` 是设计令牌（颜色、间距等）的单一数据源。
+`packages/design-tokens` 是设计令牌（颜色、圆角等）的单一数据源。
 
 ```bash
 # 编辑令牌

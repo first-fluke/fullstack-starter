@@ -1,12 +1,10 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { type OklchColor, tokens } from "../src/tokens.js";
 import { oklchToP3 } from "./oklch-to-p3.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
 export const OUTPUT_PATH = resolve(
-  __dirname,
+  import.meta.dirname,
   "../../../apps/mobile/lib/core/theme/generated_theme.dart"
 );
 
@@ -31,38 +29,27 @@ function oklchToFlutter(oklch: OklchColor): string {
   ].join("\n");
 }
 
-// Infer keys from the light theme token definition
-type TokenKey = keyof typeof tokens.color.light;
-
-interface FColorSchemeMapping {
-  property: string;
-  tokenKey: TokenKey;
-}
-
-const colorSchemeMapping: FColorSchemeMapping[] = [
-  { property: "barrier", tokenKey: "border" },
-  { property: "background", tokenKey: "background" },
-  { property: "foreground", tokenKey: "foreground" },
-  { property: "primary", tokenKey: "primary" },
-  { property: "primaryForeground", tokenKey: "primaryForeground" },
-  { property: "secondary", tokenKey: "secondary" },
-  { property: "secondaryForeground", tokenKey: "secondaryForeground" },
-  { property: "muted", tokenKey: "muted" },
-  { property: "mutedForeground", tokenKey: "mutedForeground" },
-  { property: "destructive", tokenKey: "destructive" },
-  { property: "destructiveForeground", tokenKey: "destructiveForeground" },
-  { property: "error", tokenKey: "destructive" },
-  { property: "errorForeground", tokenKey: "destructiveForeground" },
-  { property: "border", tokenKey: "border" },
-];
+// Forui color name -> design token
+const colorScheme: Record<string, keyof typeof tokens.color.light> = {
+  barrier: "border",
+  background: "background",
+  foreground: "foreground",
+  primary: "primary",
+  primaryForeground: "primaryForeground",
+  secondary: "secondary",
+  secondaryForeground: "secondaryForeground",
+  muted: "muted",
+  mutedForeground: "mutedForeground",
+  destructive: "destructive",
+  destructiveForeground: "destructiveForeground",
+  error: "destructive",
+  errorForeground: "destructiveForeground",
+  border: "border",
+};
 
 function generateColorProperties(colors: Record<string, OklchColor>): string {
-  return colorSchemeMapping
-    .map((mapping) => {
-      const color = colors[mapping.tokenKey];
-      const flutterColor = oklchToFlutter(color);
-      return `    ${mapping.property}: ${flutterColor},`;
-    })
+  return Object.entries(colorScheme)
+    .map(([property, token]) => `    ${property}: ${oklchToFlutter(colors[token])},`)
     .join("\n");
 }
 
@@ -70,12 +57,11 @@ function generateTheme(mode: "light" | "dark"): string {
   const colors = mode === "light" ? tokens.color.light : tokens.color.dark;
   // forui 0.24 dropped every predefined scheme except neutral (the old zinc).
   const baseColors = mode === "light" ? "FColors.neutralLight" : "FColors.neutralDark";
-  const touch = true;
   const themeName = mode === "light" ? "Light" : "Dark";
 
   return `/// The ${mode} Forui theme generated from the design tokens.
 final generated${themeName}Theme = FThemeData(
-  touch: ${touch},
+  touch: true,
   colors: ${baseColors}.copyWith(
 ${generateColorProperties(colors)}
     hoverLighten: ${tokens.style.hoverLighten},
@@ -98,17 +84,11 @@ ${generateTheme("dark")}
 `;
 }
 
-function main(): void {
-  console.log("🎨 Generating Flutter theme...");
-
-  const dart = generateDartFile();
-
-  mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
-  writeFileSync(OUTPUT_PATH, dart);
-
+export function writeFlutterTheme(): void {
+  writeFileSync(OUTPUT_PATH, generateDartFile());
   console.log(`✅ Flutter theme written to: ${OUTPUT_PATH}`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main();
+if (import.meta.main) {
+  writeFlutterTheme();
 }

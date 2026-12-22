@@ -333,8 +333,6 @@ mise tasks --all
 |---------|-----------|
 | `mise //packages/i18n:install` | Instalar dependências |
 | `mise //packages/i18n:build` | Compilar arquivos i18n para web e mobile |
-| `mise //packages/i18n:build:web` | Compilar apenas para web |
-| `mise //packages/i18n:build:mobile` | Compilar apenas para mobile |
 
 </details>
 
@@ -365,12 +363,12 @@ packages/i18n/src/pt.arb  # Português
 mise i18n:build
 # Arquivos gerados:
 # - apps/web/src/config/messages/*.json (JSON Aninhado)
-# - apps/mobile/lib/i18n/messages/app_*.arb (Flutter ARB)
+# - apps/mobile/lib/i18n/generated/*.dart (Flutter, gerado a partir de packages/i18n/src/*.arb)
 ```
 
 ## Design Tokens
 
-O `packages/design-tokens` é a Fonte da Verdade para design tokens (cores, espaçamento, etc.).
+O `packages/design-tokens` é a Fonte da Verdade para design tokens (cores, raio das bordas, etc.).
 
 ```bash
 # Editar tokens
