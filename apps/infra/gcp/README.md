@@ -18,6 +18,10 @@ Before running `terraform apply`, enable the following APIs in your GCP project:
 
 If you use third-party DNS services (Cloudflare, Route53, etc.), you must map your domains at [Cloud Run Domains](https://console.cloud.google.com/run/domains).
 
+## Scheduled jobs
+
+Cloud Scheduler publishes each entry of the `schedules` variable to the Pub/Sub tasks topic. Pub/Sub pushes the payload to `POST /tasks/process` on the worker and sends the message attributes as request headers. The worker's internal key (`WORKER_INTERNAL_KEY`) travels as the `X-Internal-Key` attribute, so anyone who can read the Scheduler jobs or the messages on the tasks and dead-letter topics can read the key.
+
 ## Usage
 
 ```bash

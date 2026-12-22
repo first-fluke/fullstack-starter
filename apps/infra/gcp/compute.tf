@@ -24,6 +24,12 @@ resource "google_cloud_run_v2_service" "api" {
     containers {
       image = local.api_image
 
+      # apps/api/Dockerfile listens on a fixed port. The other two images use the
+      # Cloud Run default, 8080.
+      ports {
+        container_port = 8000
+      }
+
       resources {
         limits = {
           cpu    = var.api_cpu

@@ -1,0 +1,115 @@
+# What the stack hands to the apps. Providers are mocked and every run is a
+# plan, so no credentials are needed.
+
+mock_provider "google" {}
+mock_provider "google-beta" {}
+
+# Computed values are unknown in a plan. These are the ones the assertions need.
+override_resource {
+  target          = google_sql_database_instance.main
+  override_during = plan
+  values          = { private_ip_address = "10.1.0.3" }
+}
+
+override_resource {
+  target          = google_redis_instance.main
+  override_during = plan
+  values          = { host = "10.1.0.4", port = 6379 }
+}
+
+override_resource {
+  target          = google_cloud_run_v2_service.worker
+  override_during = plan
+  values          = { uri = "https://worker.example" }
+}
+
+variables {
+  project_id          = "test-project"
+  github_repository   = "owner/repo"
+  DATABASE_PASSWORD   = "p@ss word"
+  JWT_SECRET          = "jwt-secret"
+  WORKER_INTERNAL_KEY = "internal-key"
+  schedules = {
+    daily = {
+      schedule_expression = "0 3 * * *"
+      payload             = "{\"task_type\":\"analysis\",\"text\":\"daily report\"}"
+    }
+  }
+}
+
+run "dev_with_openai_key" {
+  command = plan
+
+  variables {
+    OPENAI_API_KEY = "openai-key"
+  }
+
+  assert {
+    condition = { for e in google_cloud_run_v2_service.api.template[0].containers[0].env : e.name => e.value if contains(["PROJECT_ENV", "DATABASE_URL", "GCS_BUCKET_NAME"], e.name) } == {
+      PROJECT_ENV     = "staging"
+      DATABASE_URL    = "postgresql+asyncpg://app:p%40ss%20word@10.1.0.3:5432/app"
+      GCS_BUCKET_NAME = "test-project-fullstack-starter-dev-uploads"
+    }
+    error_message = "The API must get its environment, database and bucket under the names it reads."
+  }
+
+  assert {
+    condition = { for e in google_cloud_run_v2_service.worker.template[0].containers[0].env : e.name => e.value } == {
+      PROJECT_ENV         = "staging"
+      WORKER_INTERNAL_KEY = "internal-key"
+    }
+    error_message = "The worker must get its environment and internal key."
+  }
+
+  assert {
+    condition = { for e in google_cloud_run_v2_service.api.template[0].containers[0].env : e.name => e.value if contains(["AI_PROVIDER", "OPENAI_API_KEY"], e.name) } == {
+      AI_PROVIDER    = "openai"
+      OPENAI_API_KEY = "openai-key"
+    }
+    error_message = "The API must use OpenAI when only its key is set."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_service.api.template[0].containers[0].ports[0].container_port == 8000
+    error_message = "Cloud Run must use the port that the API image listens on."
+  }
+
+  assert {
+    condition     = google_pubsub_subscription.worker.push_config[0].push_endpoint == "https://worker.example/tasks/process"
+    error_message = "Pub/Sub must push to a path that the worker serves."
+  }
+
+  assert {
+    condition     = google_pubsub_subscription.worker.push_config[0].no_wrapper[0].write_metadata
+    error_message = "Pub/Sub must send message attributes as request headers."
+  }
+
+  assert {
+    condition     = google_cloud_scheduler_job.main["daily"].pubsub_target[0].attributes["X-Internal-Key"] == "internal-key"
+    error_message = "Scheduled messages must carry the internal key."
+  }
+
+  assert {
+    condition     = google_cloud_scheduler_job.main["daily"].pubsub_target[0].attributes["Content-Type"] == "application/json"
+    error_message = "Scheduled messages must carry the content type."
+  }
+}
+
+run "prod_with_gemini_key" {
+  command = plan
+
+  variables {
+    environment       = "prod"
+    GOOGLE_AI_API_KEY = "gemini-key"
+    OPENAI_API_KEY    = "openai-key"
+  }
+
+  assert {
+    condition = { for e in google_cloud_run_v2_service.api.template[0].containers[0].env : e.name => e.value if contains(["PROJECT_ENV", "AI_PROVIDER", "GEMINI_API_KEY"], e.name) } == {
+      PROJECT_ENV    = "prod"
+      AI_PROVIDER    = "gemini"
+      GEMINI_API_KEY = "gemini-key"
+    }
+    error_message = "Production must run as prod and prefer Gemini when its key is set."
+  }
+}
