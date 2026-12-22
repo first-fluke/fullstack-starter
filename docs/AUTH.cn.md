@@ -64,4 +64,4 @@ REDIS_URL=redis://localhost:6379
 
 Provider callback 为 `https://api.example.com/api/auth/oauth/{provider}/callback`。Web 还从 `/.well-known` 提供 Digital Asset Links 和 AASA；请配置 `MOBILE_ANDROID_PACKAGE_NAME`、`MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS` 和 `MOBILE_APPLE_APP_IDS`。Mobile 使用 `APP_BASE_URL` 和 `fullstackstarter://auth/callback` scheme。已提交的 Android host 已注册 callback activity，iOS 则在 `Runner.entitlements` 中启用 `webcredentials` associated domain。
 
-主要实现位于 `apps/api/src/auth/`、`apps/web/src/lib/auth/auth-client.ts` 和 `apps/mobile/lib/core/auth/providers.dart`。部署前请应用新增 `oauth_identities` 与 `passkey_credentials` 的 Alembic migration。
+主要实现位于 `apps/api/src/auth/`、`apps/web/src/lib/auth/auth-client.ts` 和 `apps/mobile/lib/core/auth/providers.dart`。部署前请应用 Alembic migration；在空数据库上会创建 `users`、`oauth_identities` 与 `passkey_credentials`。

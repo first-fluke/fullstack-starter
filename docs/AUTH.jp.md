@@ -64,4 +64,4 @@ REDIS_URL=redis://localhost:6379
 
 Provider callback は `https://api.example.com/api/auth/oauth/{provider}/callback` です。Web は `/.well-known` から Digital Asset Links と AASA も配信します。`MOBILE_ANDROID_PACKAGE_NAME`、`MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS`、`MOBILE_APPLE_APP_IDS` を設定してください。Mobile は `APP_BASE_URL` と `fullstackstarter://auth/callback` scheme を使用します。コミット済みの Android host には callback activity が登録され、iOS では `Runner.entitlements` に `webcredentials` associated domain が設定されています。
 
-主な実装は `apps/api/src/auth/`、`apps/web/src/lib/auth/auth-client.ts`、`apps/mobile/lib/core/auth/providers.dart` にあります。デプロイ前に `oauth_identities` と `passkey_credentials` を追加する Alembic migration を適用してください。
+主な実装は `apps/api/src/auth/`、`apps/web/src/lib/auth/auth-client.ts`、`apps/mobile/lib/core/auth/providers.dart` にあります。デプロイ前に Alembic migration を適用してください。空のデータベースには `users`、`oauth_identities`、`passkey_credentials` を作成します。
