@@ -1,4 +1,4 @@
-"""Tests for AI providers, factory, AG-UI SSE encoder, and /api/ai/chat."""
+"""Tests for AI providers, AG-UI SSE encoder, and /api/ai/chat."""
 
 from __future__ import annotations
 
@@ -13,24 +13,22 @@ from litestar.testing import TestClient
 
 import src.ai.router as ai_router_module
 import src.lib.ai.agui as agui_module
-from src.lib.ai import (
-    DEFAULT_AI_MODELS,
-    AGUIMessage,
+from src.lib.ai.agui import AGUIMessage, extract_chat_messages
+from src.lib.ai.providers import (
     AIProvider,
     AIProviderConfigurationError,
     AIProviderError,
     ChatMessage,
     GeminiAIProvider,
     OpenAIAIProvider,
-    extract_chat_messages,
     get_ai_provider,
 )
 from src.lib.auth import create_token
 from src.lib.config import settings
 
 
-class _FakeAIProvider(AIProvider[Any]):
-    """In-memory AIProvider stub for deterministic route tests."""
+class _FakeAIProvider:
+    """In-memory ``AIProvider`` stub for deterministic route tests."""
 
     def __init__(
         self,
@@ -38,24 +36,11 @@ class _FakeAIProvider(AIProvider[Any]):
         *,
         error: Exception | None = None,
     ) -> None:
+        self.model = "gemini-2.5-flash"
         self._chunks = chunks or []
         self._error = error
         self.received_messages: list[ChatMessage] = []
         self.received_kwargs: dict[str, Any] = {}
-
-    @property
-    def model(self) -> str:
-        return "gemini-2.5-flash"
-
-    async def analyze_image(self, image_data: bytes | list[bytes]) -> Any:
-        raise NotImplementedError
-
-    async def generate_text(self, prompt: str, **kwargs: Any) -> str:
-        return "".join(self._chunks)
-
-    async def generate_stream(self, prompt: str, **kwargs: Any) -> AsyncIterator[str]:
-        for chunk in self._chunks:
-            yield chunk
 
     async def chat_stream(
         self, messages: Sequence[ChatMessage], **kwargs: Any
@@ -66,11 +51,6 @@ class _FakeAIProvider(AIProvider[Any]):
             yield chunk
         if self._error is not None:
             raise self._error
-
-    async def generate_structured(
-        self, prompt: str, schema: type[Any], **kwargs: Any
-    ) -> Any:
-        raise NotImplementedError
 
 
 def _parse_sse_events(body: str) -> list[dict[str, Any]]:
@@ -139,7 +119,7 @@ def test_factory_resolves_gemini_and_openai_providers(
 
     gemini = get_ai_provider()
     assert isinstance(gemini, GeminiAIProvider)
-    assert gemini.model == DEFAULT_AI_MODELS["gemini"]
+    assert gemini.model == "gemini-2.5-flash"
 
     get_ai_provider.cache_clear()
     monkeypatch.setattr(settings, "AI_PROVIDER", "openai")
@@ -287,7 +267,7 @@ def test_ai_chat_rejects_empty_thread_id_and_empty_messages(
 def test_ai_chat_returns_503_when_provider_not_configured(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def _unconfigured() -> AIProvider[Any]:
+    def _unconfigured() -> AIProvider:
         raise AIProviderConfigurationError("GEMINI_API_KEY is not configured")
 
     monkeypatch.setattr(ai_router_module, "get_ai_provider", _unconfigured)

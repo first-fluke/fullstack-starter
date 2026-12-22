@@ -24,7 +24,7 @@ from sqlalchemy import text
 
 from src.ai.router import router as ai_router
 from src.auth.router import router as auth_router
-from src.lib.ai import aclose_ai_provider
+from src.lib.ai.providers import aclose_ai_provider
 from src.lib.auth import JWEAuthenticationMiddleware, get_current_user
 from src.lib.body_limit import BodySizeLimitMiddleware
 from src.lib.config import settings
