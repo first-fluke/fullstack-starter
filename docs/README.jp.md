@@ -409,6 +409,7 @@ cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 | `API_URL` | Variable | Web イメージのビルドに渡す API の URL |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Firebase サービスアカウント JSON（モバイルデプロイ用） |
 | `FIREBASE_ANDROID_APP_ID` | Secret | Firebase Android アプリ ID |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Secret | Firebase 配布用の [Android リリース署名](../apps/mobile/README.md#android-release-signing) |
 
 ### Firebase（モバイル）
 

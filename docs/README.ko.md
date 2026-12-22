@@ -413,6 +413,7 @@ cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 | `API_URL` | 변수 | 웹 이미지 빌드에 넣는 API 주소 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | 시크릿 | 모바일 배포용 Firebase 서비스 계정 JSON |
 | `FIREBASE_ANDROID_APP_ID` | 시크릿 | Firebase Android 앱 ID |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | 시크릿 | Firebase 배포용 [Android 릴리스 서명](../apps/mobile/README.md#android-release-signing) |
 
 ### Firebase (모바일)
 

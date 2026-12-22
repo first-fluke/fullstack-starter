@@ -410,6 +410,7 @@ Configure estas variables e estes secrets no seu repositório:
 | `API_URL` | Variable | URL da API usada no build da imagem web |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Conta de serviço Firebase JSON (para deploy mobile) |
 | `FIREBASE_ANDROID_APP_ID` | Secret | ID do app Android Firebase |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Secret | [Assinatura de release Android](../apps/mobile/README.md#android-release-signing) para o Firebase App Distribution |
 
 ### Firebase (Mobile)
 
