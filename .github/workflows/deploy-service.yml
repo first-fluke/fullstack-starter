@@ -63,6 +63,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Before the login, so that a run without Google credentials still proves
+      # that the image builds.
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/${{ inputs.service }}/Dockerfile
+          load: true
+          tags: ${{ env.SERVICE_NAME }}
+          # Only the web Dockerfile declares this build argument.
+          build-args: ${{ inputs.service == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.API_URL) || '' }}
+          cache-from: type=gha,scope=fullstack-starter-${{ inputs.service }}
+          cache-to: type=gha,mode=max,scope=fullstack-starter-${{ inputs.service }}
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
@@ -75,20 +92,10 @@ jobs:
       - name: Configure Docker
         run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build and push image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/${{ inputs.service }}/Dockerfile
-          push: true
-          tags: ${{ env.IMAGE }}
-          # Only the web Dockerfile declares this build argument.
-          build-args: ${{ inputs.service == 'web' && format('NEXT_PUBLIC_API_URL={0}', vars.API_URL) || '' }}
-          cache-from: type=gha,scope=fullstack-starter-${{ inputs.service }}
-          cache-to: type=gha,mode=max,scope=fullstack-starter-${{ inputs.service }}
+      - name: Push image
+        run: |
+          docker tag "$SERVICE_NAME" "$IMAGE"
+          docker push "$IMAGE"
 
       - name: Deploy to Cloud Run
         uses: google-github-actions/deploy-cloudrun@v3
