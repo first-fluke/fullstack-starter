@@ -1,12 +1,7 @@
 name: Deploy Web
 
-# Template cost controls (Actions minutes) — copy into product repos:
-# - path filters so unrelated monorepo edits do not rebuild
-# - concurrency cancel-in-progress: only the latest SHA deploys on main
-# - docker/build-push-action GHA layer cache (scope per image)
-# - PR CI lives in review.yml; this workflow is main/deploy only
-# - if web copies monorepo packages in its Dockerfile, add those package
-#   paths explicitly (e.g. packages/design-tokens/**) — never packages/**
+# If web copies monorepo packages in its Dockerfile, add those package
+# paths explicitly (e.g. packages/design-tokens/**) — never packages/**
 
 on:
   push:
@@ -16,6 +11,7 @@ on:
       - "package.json"
       - "bun.lock"
       - ".github/workflows/deploy-web.yml"
+      - ".github/workflows/deploy-service.yml"
   workflow_dispatch:
 
 concurrency:
@@ -27,89 +23,9 @@ permissions:
   id-token: write
   actions: write # docker GHA cache (cache-to: type=gha)
 
-env:
-  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-  REGION: ${{ vars.GCP_REGION }}
-  SERVICE_NAME: fullstack-starter-web
-  WORKLOAD_IDENTITY_PROVIDER: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
-  SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
-  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/fullstack-starter-images/web
-
 jobs:
-  test:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Run linter
-        working-directory: apps/web
-        run: bun run lint
-
-      - name: Run type check
-        working-directory: apps/web
-        run: bun run typecheck
-
-      - name: Run tests
-        working-directory: apps/web
-        run: bun run test
-
-  build-and-deploy:
-    needs: test
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ env.SERVICE_ACCOUNT }}
-
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v3
-
-      - name: Configure Docker
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build and push image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/web/Dockerfile
-          push: true
-          tags: ${{ env.IMAGE }}:${{ github.sha }}
-          build-args: |
-            NEXT_PUBLIC_API_URL=${{ vars.API_URL }}
-          cache-from: type=gha,scope=fullstack-starter-web
-          cache-to: type=gha,mode=max,scope=fullstack-starter-web
-
-      - name: Deploy to Cloud Run
-        uses: google-github-actions/deploy-cloudrun@v3
-        with:
-          service: ${{ env.SERVICE_NAME }}
-          region: ${{ env.REGION }}
-          image: ${{ env.IMAGE }}:${{ github.sha }}
-          flags: |
-            --min-instances=0
-            --max-instances=10
-            --cpu=1
-            --memory=512Mi
-            --allow-unauthenticated
-
-      - name: Show deployment URL
-        run: |
-          URL=$(gcloud run services describe ${{ env.SERVICE_NAME }} --region=${{ env.REGION }} --format='value(status.url)')
-          echo "### Deployed to: $URL" >> $GITHUB_STEP_SUMMARY
+  deploy:
+    uses: ./.github/workflows/deploy-service.yml
+    with:
+      service: web
+      flags: --max-instances=10 --allow-unauthenticated

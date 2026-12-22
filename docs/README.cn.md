@@ -395,16 +395,18 @@ cp apps/infra/gcp/terraform.tfvars.example apps/infra/gcp/terraform.tfvars
 
 ### GitHub Actions Secrets
 
-在您的仓库中设置以下 Secrets：
+在您的仓库中设置以下 Variables 和 Secrets：
 
-| Secret | 说明 |
-|--------|-------------|
-| `GCP_PROJECT_ID` | GCP 项目 ID |
-| `GCP_REGION` | GCP 区域（例如：`asia-northeast3`） |
-| `WORKLOAD_IDENTITY_PROVIDER` | 来自 Terraform 输出 |
-| `GCP_SERVICE_ACCOUNT` | 来自 Terraform 输出 |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase 服务账号 JSON（用于移动端部署） |
-| `FIREBASE_ANDROID_APP_ID` | Firebase Android 应用 ID |
+| 名称 | GitHub 设置 | 说明 |
+|------|------|------|
+| `GCP_PROJECT_ID` | Variable | GCP 项目 ID |
+| `GCP_REGION` | Variable | GCP 区域（例如：`asia-northeast3`） |
+| `GCP_ENVIRONMENT` | Variable | 要部署的 Terraform 栈的 `environment` 值（默认：`dev`） |
+| `WORKLOAD_IDENTITY_PROVIDER` | Variable | 来自 Terraform 输出 |
+| `GCP_SERVICE_ACCOUNT` | Variable | 来自 Terraform 输出 |
+| `API_URL` | Variable | 构建 Web 镜像时使用的 API 地址 |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Firebase 服务账号 JSON（用于移动端部署） |
+| `FIREBASE_ANDROID_APP_ID` | Secret | Firebase Android 应用 ID |
 
 ### Firebase（移动端）
 

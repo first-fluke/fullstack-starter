@@ -406,6 +406,7 @@ To add a variable, declare it in the schema next to its consumer. Add a descript
 | Name | GitHub setting | Used by |
 |------|----------------|---------|
 | `GCP_PROJECT_ID`, `GCP_REGION` | Variables | Cloud Run and Artifact Registry deployment workflows |
+| `GCP_ENVIRONMENT` | Variable | The `environment` value of the Terraform stack to deploy to, defaults to `dev`. Services and images are named `fullstack-starter-<environment>-…` |
 | `WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Variables | Google Cloud OIDC authentication. Use the Terraform outputs |
 | `API_URL` | Variable | Web image build input for `NEXT_PUBLIC_API_URL` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_ANDROID_APP_ID` | Secrets | Firebase App Distribution |
