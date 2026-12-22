@@ -34,7 +34,7 @@ O Facebook pode não retornar um e-mail. Nesse caso, a API cria um placeholder e
 
 ## E-mail, senha e passkeys
 
-- `POST /api/auth/register`: cria um usuário local.
+- `POST /api/auth/register`: cria um usuário local. A senha precisa de pelo menos 8 caracteres e de no máximo 72 bytes em UTF-8, o limite do bcrypt.
 - `POST /api/auth/login`: verifica o e-mail normalizado e o password hash bcrypt.
 - `POST /api/auth/refresh`: rotaciona o refresh token.
 - `POST /api/auth/passkeys/register/options` e `/verify`: registra uma passkey para um usuário autenticado.
@@ -64,4 +64,4 @@ REDIS_URL=redis://localhost:6379
 
 O callback dos providers é `https://api.example.com/api/auth/oauth/{provider}/callback`. O Web também publica Digital Asset Links e AASA em `/.well-known`; configure `MOBILE_ANDROID_PACKAGE_NAME`, `MOBILE_ANDROID_SHA256_CERT_FINGERPRINTS` e `MOBILE_APPLE_APP_IDS`. O Mobile usa `APP_BASE_URL` e o scheme `fullstackstarter://auth/callback`. O Android host versionado já registra a callback activity, e o iOS habilita o associated domain `webcredentials` em `Runner.entitlements`.
 
-A implementação principal está em `apps/api/src/auth/`, `apps/web/src/lib/auth/auth-client.ts` e `apps/mobile/lib/core/auth/providers.dart`. Aplique a migration Alembic que adiciona `oauth_identities` e `passkey_credentials` antes do deploy.
+A implementação principal está em `apps/api/src/auth/`, `apps/web/src/lib/auth/auth-client.ts` e `apps/mobile/lib/core/auth/providers.dart`. Aplique as migrations Alembic antes do deploy; em um banco vazio, elas criam `users`, `oauth_identities` e `passkey_credentials`.

@@ -36,9 +36,9 @@ Facebook may omit email. In that case, the API creates a non-deliverable placeho
 
 ## Email and password
 
-- `POST /api/auth/register` creates a local user and returns tokens.
+- `POST /api/auth/register` creates a local user and returns tokens. The password needs at least 8 characters and at most 72 bytes in UTF-8, the bcrypt limit. Most Korean, Japanese and Chinese characters take 3 bytes.
 - `POST /api/auth/login` verifies the normalized email and bcrypt password hash.
-- `POST /api/auth/refresh` rotates refresh tokens atomically.
+- `POST /api/auth/refresh` rotates refresh tokens atomically. An expired refresh token answers 401.
 - `POST /api/auth/logout` revokes the current access and refresh tokens.
 - `GET /api/auth/me` returns the authenticated user.
 
@@ -76,6 +76,8 @@ JWE_SECRET_KEY=
 REDIS_URL=redis://localhost:6379
 ```
 
+The token encryption key is derived from the whole `JWE_SECRET_KEY`. Changing the value invalidates every issued token, so all users sign in again.
+
 Provider callback URLs are:
 
 ```text
@@ -96,4 +98,4 @@ The web environment also serves Digital Asset Links and AASA from `/.well-known`
 - `apps/web/src/lib/auth/auth-client.ts`: browser login and WebAuthn helpers
 - `apps/mobile/lib/core/auth/providers.dart`: mobile OAuth system-session integration
 
-Apply the Alembic migration that adds `oauth_identities` and `passkey_credentials` before deploying the new API.
+Apply the Alembic migrations before deploying the API. On an empty database they create `users`, `oauth_identities`, and `passkey_credentials`.

@@ -1,3 +1,4 @@
+import hashlib
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -94,6 +95,12 @@ def validate_password_strength(password: str) -> None:
             status_code=HTTP_400_BAD_REQUEST,
             detail="Password must be at least 8 characters long",
         )
+    # bcrypt refuses longer input. The limit is in bytes, not characters.
+    if len(password.encode()) > 72:
+        raise HTTPException(
+            status_code=HTTP_400_BAD_REQUEST,
+            detail="Password must be at most 72 bytes long in UTF-8",
+        )
 
 
 def hash_password(password: str) -> str:
@@ -113,13 +120,9 @@ def verify_password(password: str, password_hash: str | None) -> bool:
 
 
 def _get_jwe_key() -> jwk.JWK:
-    """Get JWK key for JWE encryption/decryption."""
-    key_bytes = settings.JWE_SECRET_KEY.encode("utf-8")
-    if len(key_bytes) < 32:
-        key_bytes = key_bytes.ljust(32, b"\0")
-    elif len(key_bytes) > 32:
-        key_bytes = key_bytes[:32]
-    return jwk.JWK(kty="oct", k=jwk.base64url_encode(key_bytes))
+    """Derive the 256-bit JWE key from the whole secret, whatever its length."""
+    digest = hashlib.sha256(settings.JWE_SECRET_KEY.encode()).digest()
+    return jwk.JWK(kty="oct", k=jwk.base64url_encode(digest))
 
 
 def create_access_token(user_id: str) -> str:

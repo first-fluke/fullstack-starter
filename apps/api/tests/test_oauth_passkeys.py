@@ -7,9 +7,11 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
+from email_validator import EmailUndeliverableError
 from litestar.testing import TestClient
 
 import src.auth.oauth_service as oauth_module
+import src.lib.email_validation as email_validation_module
 import src.lib.rate_limit as rate_limit_module
 from src.auth.ephemeral_store import ephemeral_auth_store
 from src.lib.config import settings
@@ -258,6 +260,12 @@ def test_facebook_uses_versioned_flow_without_pkce(
 def test_facebook_callback_accepts_profile_without_email(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The placeholder domain does not exist, and sign-up must not check it."""
+
+    def _undeliverable(*_args: object, **_kwargs: object) -> object:
+        raise EmailUndeliverableError("The domain name does not exist.")
+
+    monkeypatch.setattr(email_validation_module, "validate_email", _undeliverable)
     _configure_facebook(monkeypatch)
     monkeypatch.setattr(httpx, "AsyncClient", lambda **_kwargs: _FakeFacebookClient())
     start = client.get(

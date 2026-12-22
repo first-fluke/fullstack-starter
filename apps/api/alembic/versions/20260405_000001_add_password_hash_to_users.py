@@ -1,7 +1,7 @@
 """add password hash column to users
 
 Revision ID: 20260405_000001
-Revises:
+Revises: 20260404_000000
 Create Date: 2026-04-05 01:00:01
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "20260405_000001"
-down_revision: str | None = None
+down_revision: str | None = "20260404_000000"
 branch_labels: Sequence[str] | None = None
 depends_on: Sequence[str] | None = None
 

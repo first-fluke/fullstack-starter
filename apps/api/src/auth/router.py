@@ -175,9 +175,15 @@ class AuthController(Controller):
                 detail="Invalid token type",
             )
 
+        remaining_ttl = payload.exp - int(datetime.now(UTC).timestamp())
+        if remaining_ttl <= 0:
+            raise HTTPException(
+                status_code=HTTP_401_UNAUTHORIZED,
+                detail="Token expired",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
         # Atomically claim the refresh token — first caller wins, replays are rejected.
-        now_ts = int(datetime.now(UTC).timestamp())
-        remaining_ttl = max(0, payload.exp - now_ts)
         claimed = await revoke_if_not_revoked(payload.jti, remaining_ttl)
         if not claimed:
             raise HTTPException(
