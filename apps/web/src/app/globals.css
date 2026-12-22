@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Generated design tokens. Variables defined below keep precedence over them. */
+@import "./[locale]/tokens.css";
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;

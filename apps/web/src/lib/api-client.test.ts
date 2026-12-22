@@ -34,8 +34,7 @@ const refreshResponse: AxiosResponse = {
 
 const adapter = vi.fn<AxiosAdapter>();
 
-// "<url> <Authorization>" captured when each request is sent. The interceptor later mutates
-// the same config object, so the configs kept in adapter.mock.calls cannot be read afterwards.
+// "<url> <Authorization>" captured when each request is sent.
 const sentRequests: string[] = [];
 
 function respond(config: InternalAxiosRequestConfig, status: number): Promise<AxiosResponse> {
@@ -72,6 +71,10 @@ describe("apiClient response interceptor", () => {
     sentRequests.length = 0;
     vi.mocked(getAccessToken).mockReturnValue(null);
     vi.mocked(getRefreshToken).mockReturnValue("stored-refresh");
+    vi.mocked(setTokens).mockImplementation((tokens) => {
+      vi.mocked(getAccessToken).mockReturnValue(tokens.access_token);
+      vi.mocked(getRefreshToken).mockReturnValue(tokens.refresh_token);
+    });
     vi.spyOn(axios, "post").mockResolvedValue(refreshResponse);
     adapter.mockImplementation(respondUnauthorizedUntilBearer);
     apiClient.defaults.adapter = adapter;
@@ -104,13 +107,13 @@ describe("apiClient response interceptor", () => {
     expect(axios.post).not.toHaveBeenCalled();
   });
 
-  it("clears tokens and redirects to login when no refresh token is stored", async () => {
+  it("clears tokens and stays on the page when no refresh token is stored", async () => {
     vi.mocked(getRefreshToken).mockReturnValue(null);
 
     await expect(apiClient.get("/items")).rejects.toMatchObject({ response: { status: 401 } });
 
     expect(clearTokens).toHaveBeenCalledOnce();
-    expect(window.location.href).toBe("/login");
+    expect(window.location.href).toBe("http://localhost:3000/dashboard");
     expect(axios.post).not.toHaveBeenCalled();
   });
 
@@ -127,14 +130,14 @@ describe("apiClient response interceptor", () => {
     expect(clearTokens).not.toHaveBeenCalled();
   });
 
-  it("clears tokens and redirects to login when the refresh request fails", async () => {
+  it("clears tokens and stays on the page when the refresh request fails", async () => {
     const refreshError = new Error("refresh failed");
     vi.mocked(axios.post).mockRejectedValue(refreshError);
 
     await expect(apiClient.get("/items")).rejects.toBe(refreshError);
 
     expect(clearTokens).toHaveBeenCalledOnce();
-    expect(window.location.href).toBe("/login");
+    expect(window.location.href).toBe("http://localhost:3000/dashboard");
     expect(setTokens).not.toHaveBeenCalled();
     expect(adapter).toHaveBeenCalledOnce();
   });
@@ -162,5 +165,56 @@ describe("apiClient response interceptor", () => {
       "/first Bearer new-access",
       "/second Bearer new-access",
     ]);
+  });
+
+  it("retries only once when the request still gets a 401 after the refresh", async () => {
+    adapter.mockImplementation((config) => respond(config, 401));
+
+    await expect(apiClient.get("/items")).rejects.toMatchObject({ response: { status: 401 } });
+
+    expect(axios.post).toHaveBeenCalledOnce();
+    expect(sentRequests).toEqual(["/items anonymous", "/items Bearer new-access"]);
+  });
+
+  it("rejects every waiting request when the shared refresh fails", async () => {
+    const refreshError = new Error("refresh failed");
+    let rejectRefresh: (error: Error) => void = () => undefined;
+    vi.mocked(axios.post).mockReturnValue(
+      new Promise<AxiosResponse>((_resolve, reject) => {
+        rejectRefresh = reject;
+      })
+    );
+
+    const settled = Promise.allSettled([apiClient.get("/first"), apiClient.get("/second")]);
+    await vi.waitFor(() => expect(getRefreshToken).toHaveBeenCalledTimes(2));
+    rejectRefresh(refreshError);
+
+    expect(await settled).toEqual([
+      { status: "rejected", reason: refreshError },
+      { status: "rejected", reason: refreshError },
+    ]);
+    expect(axios.post).toHaveBeenCalledOnce();
+    expect(clearTokens).toHaveBeenCalledOnce();
+  });
+
+  it("starts a new refresh after an earlier one failed", async () => {
+    vi.mocked(axios.post).mockRejectedValueOnce(new Error("refresh failed"));
+    await expect(apiClient.get("/items")).rejects.toThrow("refresh failed");
+
+    const response = await apiClient.get("/items");
+
+    expect(response.status).toBe(200);
+    expect(axios.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not store refreshed tokens after the user signed out", async () => {
+    vi.mocked(axios.post).mockImplementation(() => {
+      vi.mocked(getRefreshToken).mockReturnValue(null);
+      return Promise.resolve(refreshResponse);
+    });
+
+    await expect(apiClient.get("/items")).rejects.toMatchObject({ response: { status: 401 } });
+
+    expect(setTokens).not.toHaveBeenCalled();
   });
 });

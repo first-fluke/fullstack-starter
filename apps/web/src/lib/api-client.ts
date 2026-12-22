@@ -12,62 +12,18 @@ export const apiClient = axios.create({
 
 type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
 
-let isRefreshing = false;
-let refreshSubscribers: ((token: string) => void)[] = [];
+let refreshing: Promise<void> | undefined;
 
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb);
-}
-
-function onRefreshed(token: string) {
-  refreshSubscribers.forEach((cb: (token: string) => void) => {
-    cb(token);
-  });
-  refreshSubscribers = [];
-}
-
-function setBearerToken(request: RetryableRequest, token: string) {
-  if (request.headers) {
-    request.headers.Authorization = `Bearer ${token}`;
-  }
-}
-
-function clearTokensAndRedirectToLogin() {
-  clearTokens();
-  if (typeof window !== "undefined") {
-    window.location.href = "/login";
-  }
-}
-
-function retryAfterRefresh(originalRequest: RetryableRequest) {
-  return new Promise((resolve) => {
-    subscribeTokenRefresh((token: string) => {
-      setBearerToken(originalRequest, token);
-      resolve(apiClient(originalRequest));
-    });
-  });
-}
-
-async function refreshAndRetry(originalRequest: RetryableRequest, refreshToken: string) {
-  isRefreshing = true;
-
+async function refreshTokens(refreshToken: string): Promise<void> {
   try {
-    const response = await axios.post(`${ENV.NEXT_PUBLIC_API_URL}/api/auth/refresh`, {
+    const { data } = await axios.post(`${ENV.NEXT_PUBLIC_API_URL}/api/auth/refresh`, {
       refresh_token: refreshToken,
     });
-
-    const newAccessToken = response.data.access_token;
-    setTokens(response.data);
-    onRefreshed(newAccessToken);
-    isRefreshing = false;
-
-    setBearerToken(originalRequest, newAccessToken);
-
-    return apiClient(originalRequest);
-  } catch (refreshError) {
-    isRefreshing = false;
-    clearTokensAndRedirectToLogin();
-    return Promise.reject(refreshError);
+    // Do not sign the user back in if they signed out in the meantime.
+    if (getRefreshToken() === refreshToken) setTokens(data);
+  } catch (error) {
+    clearTokens(); // useSession() listens for this and reports the signed-out state.
+    throw error;
   }
 }
 
@@ -79,26 +35,21 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest: RetryableRequest | undefined = error.config;
+apiClient.interceptors.response.use(undefined, async (error) => {
+  const request: RetryableRequest | undefined = error.config;
+  if (error.response?.status !== 401 || !request || request._retry) throw error;
 
-    if (error.response?.status !== 401 || !originalRequest || originalRequest._retry) {
-      return Promise.reject(error);
-    }
-
-    const refreshToken = getRefreshToken();
-
-    if (!refreshToken) {
-      clearTokensAndRedirectToLogin();
-      return Promise.reject(error);
-    }
-
-    if (isRefreshing) {
-      return retryAfterRefresh(originalRequest);
-    }
-
-    return refreshAndRetry(originalRequest, refreshToken);
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    clearTokens();
+    throw error;
   }
-);
+
+  request._retry = true;
+  // Requests that fail together share one refresh.
+  refreshing ??= refreshTokens(refreshToken).finally(() => {
+    refreshing = undefined;
+  });
+  await refreshing;
+  return apiClient(request);
+});
