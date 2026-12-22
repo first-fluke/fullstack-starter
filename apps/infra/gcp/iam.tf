@@ -35,6 +35,13 @@ resource "google_project_iam_member" "main" {
   member  = "serviceAccount:${google_service_account.main[each.value[0]].email}"
 }
 
+# The API signs download URLs for the uploads bucket with its own identity
+resource "google_service_account_iam_member" "api_sign_urls" {
+  service_account_id = google_service_account.main["api"].name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.main["api"].email}"
+}
+
 # Vertex AI Service Identity
 # This creates the Vertex AI Service Agent for the project
 resource "google_project_service_identity" "vertex_ai" {

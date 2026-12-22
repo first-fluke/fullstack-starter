@@ -50,6 +50,13 @@ resource "google_storage_bucket_iam_member" "vm_uploads_user" {
   member = "serviceAccount:${google_service_account.vm.email}"
 }
 
+# The API signs download URLs for the uploads bucket with its own identity
+resource "google_service_account_iam_member" "vm_sign_urls" {
+  service_account_id = google_service_account.vm.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.vm.email}"
+}
+
 # Operators: IAP tunnel + OS Login (sudo) on this instance only
 resource "google_iap_tunnel_instance_iam_member" "operator" {
   for_each = var.operator_members

@@ -19,12 +19,6 @@ def _clear_cache() -> Iterator[None]:
     get_storage_provider.cache_clear()
 
 
-def test_unimplemented_backend_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(settings, "STORAGE_BACKEND", "minio")
-    with pytest.raises(NotImplementedError):
-        get_storage_provider()
-
-
 def test_azure_backend_returns_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
     pytest.importorskip("azure.storage.blob")
     from src.lib.storage.azure import AzureBlobStorageProvider

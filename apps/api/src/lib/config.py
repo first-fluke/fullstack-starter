@@ -112,6 +112,8 @@ class Settings(BaseSettings):
     # Storage settings (optional)
     STORAGE_BACKEND: Literal["gcs", "s3", "minio", "azure"] = "minio"
     GCS_BUCKET_NAME: str | None = None
+    # Bucket of the s3 and minio backends
+    STORAGE_BUCKET: str | None = None
     MINIO_ENDPOINT: str = "localhost:9000"
     MINIO_ACCESS_KEY: str = "minioadmin"
     MINIO_SECRET_KEY: str = "minioadmin"  # noqa: S105
