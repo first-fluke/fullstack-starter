@@ -31,7 +31,10 @@ lockfile = true
 
 [hooks]
 # Git hooks are defined in hk.pkl. `mise install` installs or repairs them.
-postinstall = '''
+[hooks.postinstall]
+# The script is POSIX sh, and mise runs hooks through cmd.exe on Windows.
+shell = "sh -o errexit -c"
+run = '''
   git rev-parse --git-dir >/dev/null 2>&1 && command -v hk >/dev/null || exit 0
   # Older versions of this file wrote their own hooks. Git would run them next to hk's.
   hooks=$(git rev-parse --git-common-dir)/hooks
@@ -46,7 +49,9 @@ node = "26"
 python = "3.15"
 bun = "latest"
 uv = "latest"
-flutter = "3.50.3"
+# Windows installs the official archive: the asdf plugin that mise.lock pins for Flutter cannot run there.
+flutter = { version = "3.50.3", os = ["linux", "macos"] }
+"http:flutter" = { version = "3.50.3", os = ["windows"], url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_{{ version }}-stable.zip", checksum = "sha256:83e0f5179acbef95a2f01db609753820296834fb7b4e15907a425726fb9963b3" }
 terraform = "1"
 hadolint = "latest"
 hk = "2.16.0"
