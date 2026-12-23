@@ -25,6 +25,8 @@ exec terraform "$usage_command" "$@"
 [tasks.check]
 description = "Static checks for one stack (same as CI): terraform fmt + validate, ansible syntax + lint"
 usage = 'arg "<stack>"'
+# The script is POSIX sh, and mise runs tasks through cmd.exe on Windows.
+shell = "sh -o errexit -c"
 run = '''
 cd "$usage_stack"
 terraform fmt -check -recursive
