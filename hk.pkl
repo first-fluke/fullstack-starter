@@ -3,8 +3,10 @@ amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.
 /// Git hooks. Pre-commit lints only the apps touched by staged files and does
 /// not rewrite them. Pre-push runs the app suites in order. A failed suite
 /// blocks the push. Passes are cached by content in scripts/pre-push.sh.
-
-local noGitEnv = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE"
+///
+/// hk runs `check` through cmd.exe on Windows and `sh` elsewhere, so every
+/// command here has to mean the same in both: no `./` or script paths as the
+/// program, double quotes only, and `clean_git_env` instead of `env -u`.
 
 hooks {
   ["pre-commit"] {
@@ -21,7 +23,8 @@ hooks {
       }
       ["mobile"] {
         glob = "apps/mobile/**"
-        check = "\(noGitEnv) mise //apps/mobile:lint"
+        clean_git_env = true
+        check = "mise //apps/mobile:lint"
       }
       ["design-tokens"] {
         glob = List("packages/design-tokens/**", "apps/web/src/app/[locale]/tokens.css", "apps/mobile/lib/core/theme/generated_theme.dart")
@@ -47,7 +50,7 @@ hooks {
   ["commit-msg"] {
     steps {
       ["commitlint"] {
-        check = "./node_modules/.bin/commitlint --edit {{commit_msg_file}}"
+        check = "bun run commitlint --edit {{commit_msg_file}}"
       }
     }
   }
@@ -56,23 +59,24 @@ hooks {
     stash = "none"
     steps {
       ["branch"] {
-        check = "./node_modules/.bin/validate-branch"
+        check = "bun run validate-branch"
       }
       ["api"] {
         depends = "branch"
-        check = "scripts/pre-push.sh 'apps/api packages/core' mise //apps/api:test"
+        check = #"bash scripts/pre-push.sh "apps/api packages/core" mise //apps/api:test"#
       }
       ["web"] {
         depends = "api"
-        check = "scripts/pre-push.sh 'apps/web packages' sh -c 'mise //packages/design-tokens:test && mise //packages/i18n:test && mise //apps/web:test'"
+        check = #"bash scripts/pre-push.sh "apps/web packages" sh -c "mise //packages/design-tokens:test && mise //packages/i18n:test && mise //apps/web:test""#
       }
       ["worker"] {
         depends = "web"
-        check = "scripts/pre-push.sh 'apps/worker packages/core' mise //apps/worker:test"
+        check = #"bash scripts/pre-push.sh "apps/worker packages/core" mise //apps/worker:test"#
       }
       ["mobile"] {
         depends = "worker"
-        check = "scripts/pre-push.sh 'apps/mobile packages' \(noGitEnv) mise //apps/mobile:test"
+        clean_git_env = true
+        check = #"bash scripts/pre-push.sh "apps/mobile packages" mise //apps/mobile:test"#
       }
     }
   }
