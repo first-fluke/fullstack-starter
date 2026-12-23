@@ -34,10 +34,6 @@ checksum = "sha256:3c081c73865e7a3453a9d514cc2ba3d699880621bcf67bb17241ff5194cb1
 url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-windows-x64-baseline.zip"
 url_api = "https://api.github.com/repos/oven-sh/bun/releases/assets/766783865"
 
-[[tools.flutter]]
-version = "3.50.3-stable"
-backend = "asdf:flutter"
-
 [[tools."github:Infisical/cli"]]
 version = "0.45.21"
 backend = "github:Infisical/cli"
@@ -172,6 +168,26 @@ signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 [[tools."http:flutter"]]
 version = "3.50.3"
 backend = "http:flutter"
+
+[tools."http:flutter"."platforms.linux-x64"]
+checksum = "sha256:2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz"
+
+[tools."http:flutter"."platforms.linux-x64-baseline"]
+checksum = "sha256:2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz"
+
+[tools."http:flutter"."platforms.linux-x64-musl"]
+checksum = "sha256:2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz"
+
+[tools."http:flutter"."platforms.linux-x64-musl-baseline"]
+checksum = "sha256:2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz"
+
+[tools."http:flutter"."platforms.macos-arm64"]
+checksum = "sha256:2a6c9fef5472d4edf8ca56ac32ba9b09220146c10e07ca219cd4b7d65cb981ae"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.50.3-stable.zip"
 
 [tools."http:flutter"."platforms.windows-x64"]
 checksum = "sha256:83e0f5179acbef95a2f01db609753820296834fb7b4e15907a425726fb9963b3"
