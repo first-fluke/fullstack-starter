@@ -125,6 +125,14 @@ checksum = "sha256:490bf2fe9746f50843066825d7b3e0d0cd66b7d9f84d3bcba74fb3d66e271
 url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-aarch64-apple-darwin.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 
+[[tools."http:flutter"]]
+version = "3.50.3"
+backend = "http:flutter"
+
+[tools."http:flutter"."platforms.windows-x64"]
+checksum = "sha256:83e0f5179acbef95a2f01db609753820296834fb7b4e15907a425726fb9963b3"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.3-stable.zip"
+
 [[tools.node]]
 version = "26.15.1"
 backend = "core:node"
