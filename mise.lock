@@ -24,6 +24,16 @@ url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64
 checksum = "sha256:b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10"
 url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip"
 
+[tools.bun."platforms.windows-x64"]
+checksum = "sha256:815ab45ec7f549abf87e6869584b506eab088e24225683957b7e150b47d6de30"
+url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-windows-x64.zip"
+url_api = "https://api.github.com/repos/oven-sh/bun/releases/assets/766783153"
+
+[tools.bun."platforms.windows-x64-baseline"]
+checksum = "sha256:3c081c73865e7a3453a9d514cc2ba3d699880621bcf67bb17241ff5194cb1d4b"
+url = "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-windows-x64-baseline.zip"
+url_api = "https://api.github.com/repos/oven-sh/bun/releases/assets/766783865"
+
 [[tools.flutter]]
 version = "3.50.3-stable"
 backend = "asdf:flutter"
@@ -62,6 +72,18 @@ checksum_source = "mise-versions"
 url = "https://github.com/Infisical/cli/releases/download/v0.45.21/cli_0.45.21_darwin_arm64.tar.gz"
 url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/863148280"
 
+[tools."github:Infisical/cli"."platforms.windows-x64"]
+checksum = "sha256:f4bb72d7dd77706a26502206fe9a4744d978eee2600c43c825f674f8f3f6a809"
+checksum_source = "mise-versions"
+url = "https://github.com/Infisical/cli/releases/download/v0.45.21/cli_0.45.21_windows_amd64.zip"
+url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/863165115"
+
+[tools."github:Infisical/cli"."platforms.windows-x64-baseline"]
+checksum = "sha256:f4bb72d7dd77706a26502206fe9a4744d978eee2600c43c825f674f8f3f6a809"
+checksum_source = "mise-versions"
+url = "https://github.com/Infisical/cli/releases/download/v0.45.21/cli_0.45.21_windows_amd64.zip"
+url_api = "https://api.github.com/repos/Infisical/cli/releases/assets/863165115"
+
 [[tools.hadolint]]
 version = "2.16.1"
 backend = "aqua:hadolint/hadolint"
@@ -96,6 +118,18 @@ url = "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-m
 url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/845529327"
 provenance = "github-attestations"
 
+[tools.hadolint."platforms.windows-x64"]
+checksum = "sha256:5a6143afe4def7cab2d0f7deb1038171ee16095c2a020df648fdb75d541301da"
+url = "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-windows-x86_64.exe"
+url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/845529332"
+provenance = "github-attestations"
+
+[tools.hadolint."platforms.windows-x64-baseline"]
+checksum = "sha256:5a6143afe4def7cab2d0f7deb1038171ee16095c2a020df648fdb75d541301da"
+url = "https://github.com/hadolint/hadolint/releases/download/v2.16.1/hadolint-windows-x86_64.exe"
+url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/845529332"
+provenance = "github-attestations"
+
 [[tools.hk]]
 version = "2.16.0"
 backend = "packslip:github.com/jdx/hk"
@@ -125,11 +159,25 @@ checksum = "sha256:490bf2fe9746f50843066825d7b3e0d0cd66b7d9f84d3bcba74fb3d66e271
 url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-aarch64-apple-darwin.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
 
+[tools.hk."platforms.windows-x64"]
+checksum = "sha256:5b2f5ec85f960d9c25ee066a54b18351fa92e46cb6ed46f4fad21d68caa10bd0"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-pc-windows-msvc.zip"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
+[tools.hk."platforms.windows-x64-baseline"]
+checksum = "sha256:5b2f5ec85f960d9c25ee066a54b18351fa92e46cb6ed46f4fad21d68caa10bd0"
+url = "https://github.com/jdx/hk/releases/download/v2.16.0/hk-x86_64-pc-windows-msvc.zip"
+signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
+
 [[tools."http:flutter"]]
 version = "3.50.3"
 backend = "http:flutter"
 
 [tools."http:flutter"."platforms.windows-x64"]
+checksum = "sha256:83e0f5179acbef95a2f01db609753820296834fb7b4e15907a425726fb9963b3"
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.3-stable.zip"
+
+[tools."http:flutter"."platforms.windows-x64-baseline"]
 checksum = "sha256:83e0f5179acbef95a2f01db609753820296834fb7b4e15907a425726fb9963b3"
 url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.3-stable.zip"
 
@@ -156,6 +204,14 @@ url = "https://unofficial-builds.nodejs.org/download/release/v26.15.1/node-v26.1
 [tools.node."platforms.macos-arm64"]
 checksum = "sha256:61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
+
+[tools.node."platforms.windows-x64"]
+checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
+
+[tools.node."platforms.windows-x64-baseline"]
+checksum = "sha256:d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e"
+url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip"
 
 [[tools.python]]
 version = "3.15.3"
@@ -186,6 +242,16 @@ checksum = "sha256:de308fcaed7217c60ca3c0c4cf8afc1f77c07fc929432100beb77b28b33d0
 url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.15.3+20261211-aarch64-apple-darwin-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
+[tools.python."platforms.windows-x64"]
+checksum = "sha256:54093039080d089b12c3f769ce81cbe7f5b1508de1b228acd9f336d5d41d01ae"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
+[tools.python."platforms.windows-x64-baseline"]
+checksum = "sha256:54093039080d089b12c3f769ce81cbe7f5b1508de1b228acd9f336d5d41d01ae"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz"
+provenance = "github-attestations"
+
 [[tools.terraform]]
 version = "1.17.3"
 backend = "aqua:hashicorp/terraform"
@@ -209,6 +275,14 @@ url = "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_am
 [tools.terraform."platforms.macos-arm64"]
 checksum = "sha256:1ec818694f4905a016f34daf131ea6e8a058d1c8fb031eca3b63a19d1f22d184"
 url = "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_darwin_arm64.zip"
+
+[tools.terraform."platforms.windows-x64"]
+checksum = "sha256:21755094fca331f6e29c07f8cb43fbf2827416ed35798eea32fcf6dade10b1b9"
+url = "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_windows_amd64.zip"
+
+[tools.terraform."platforms.windows-x64-baseline"]
+checksum = "sha256:21755094fca331f6e29c07f8cb43fbf2827416ed35798eea32fcf6dade10b1b9"
+url = "https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_windows_amd64.zip"
 
 [[tools.uv]]
 version = "0.13.15"
@@ -242,4 +316,16 @@ provenance = "github-attestations"
 checksum = "sha256:fd5de59c5e2bb987ee79ecfc4176973a0ad0befa8a8833e2dbf09a17678a6c21"
 url = "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/869648064"
+provenance = "github-attestations"
+
+[tools.uv."platforms.windows-x64"]
+checksum = "sha256:acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/869648563"
+provenance = "github-attestations"
+
+[tools.uv."platforms.windows-x64-baseline"]
+checksum = "sha256:acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/869648563"
 provenance = "github-attestations"
