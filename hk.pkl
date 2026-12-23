@@ -27,7 +27,8 @@ hooks {
         check = "mise //apps/mobile:lint"
       }
       ["design-tokens"] {
-        glob = List("packages/design-tokens/**", "apps/web/src/app/[locale]/tokens.css", "apps/mobile/lib/core/theme/generated_theme.dart")
+        // `[locale]` is a directory name; unescaped, a glob reads it as a character class.
+        glob = List("packages/design-tokens/**", "apps/web/src/app/[[]locale[]]/tokens.css", "apps/mobile/lib/core/theme/generated_theme.dart")
         check = "mise //packages/design-tokens:lint && mise //packages/design-tokens:test"
       }
       ["i18n"] {
