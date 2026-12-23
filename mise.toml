@@ -49,13 +49,24 @@ node = "26"
 python = "3.15"
 bun = "latest"
 uv = "latest"
-# Windows installs the official archive: the asdf plugin that mise.lock pins for Flutter cannot run there.
-flutter = { version = "3.50.3", os = ["linux", "macos"] }
-"http:flutter" = { version = "3.50.3", os = ["windows"], url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_{{ version }}-stable.zip", checksum = "sha256:83e0f5179acbef95a2f01db609753820296834fb7b4e15907a425726fb9963b3" }
 terraform = "1"
 hadolint = "latest"
 hk = "2.16.0"
 "github:Infisical/cli" = "latest"
+
+# Flutter's official archives. `mise lock` takes their checksums from Flutter's release lists.
+# The short name `flutter` would depend on mise's own registry, where a change can break the install.
+[tools."http:flutter"]
+version = "3.50.3"
+os = ["linux/x64", "macos", "windows"] # There is no archive for Linux on Arm.
+url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/{{ os() }}/flutter_{{ os() }}_{{ version }}-stable.zip"
+checksum_url = "https://storage.googleapis.com/flutter_infra_release/releases/releases_{{ os() }}.json"
+checksum_expr = '"sha256:" + filter(fromJSON(body).releases, { #.archive endsWith filename })[0].sha256'
+
+# The two archives whose names do not follow `url`.
+[tools."http:flutter".platforms]
+linux-x64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_{{ version }}-stable.tar.xz" }
+macos-arm64 = { url = "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_{{ version }}-stable.zip" }
 
 [tasks]
 "db:migrate" = { depends = ["//apps/api:migrate"], description = "Run database migrations" }
