@@ -1,35 +1,43 @@
-"""Test-smell audit for Vitest (TS/JS), pytest and Dart tests, run inside Serena's REPL.
+"""Test-smell audit for Vitest (TS/JS), pytest and Dart tests.
 
-Load it from `serena_repl` (no import machinery, so no bytecode is written
-next to the skill) and pass the REPL's `s` object at call time:
+With the program `oma-code` it is a script:
+
+    python3 <skill dir>/resources/test-smell-audit.py --base origin/main   # test files changed against a ref
+    python3 <skill dir>/resources/test-smell-audit.py                      # every test file
+
+With Serena it runs inside the REPL. Load it from `serena_repl` (no import
+machinery, so no bytecode is written next to the skill) and pass the REPL's `s`
+object at call time:
 
     tsa = {"__name__": "oma_test_smell_audit"}
     exec(compile(open("<skill dir>/resources/test-smell-audit.py", encoding="utf-8").read(), "test-smell-audit.py", "exec"), tsa)
-    tsa["audit_json"](s, base="origin/main")   # test files changed against a ref
-    tsa["audit_json"](s)                       # every test file
+    tsa["audit_json"](s, base="origin/main")
+    tsa["audit_json"](s)
 
-Only the documented REPL facades are used: `s.fs.read_file`, `s.fs.find_file`,
-`s.shell.execute_shell_command` (git, changed-files mode only),
-`s.lsp.find_declaration`, `s.lsp.find_referencing_symbols` and
-`s.lsp.find_symbol`. Standard library only; nothing under test is imported or
-executed, and no file is written.
+Standard library only; nothing under test is imported or executed, and no file
+is written.
 
 Smells: general-fixture, eager-test, lazy-test, dependent-test, verbose-test,
 overcommented-test, complex-snapshot. Structure (tests, hooks, fixtures,
 comments, snapshots) is read from the source; which callee is production code,
-and whether two sites name the same declaration, is answered by the language
-server. Dart files (`*_test.dart`, package:test and flutter_test) get the same
+and whether two sites name the same declaration, is answered by `oma-code` or by
+Serena's language server. Dart files (`*_test.dart`, package:test and flutter_test) get the same
 seven and, because no Dart lint reports them, `DART_SMELLS` as well. `DEFAULT_OPTIONS` lists every threshold. A finding is fixed in the
 test code: there is no option that hides or downgrades one.
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
 import bisect
 import io
 import json
+import os
+import posixpath
 import re
+import shutil
+import subprocess
 import sys
 import tokenize
 
@@ -105,6 +113,15 @@ class _Unresolved(Exception):
     """The language server was needed and gave no usable answer."""
 
 
+class _Open(_Unresolved):
+    """A place that `oma-code` cannot decide, with its reason."""
+
+    def __init__(self, left_open):
+        self.place = tuple(left_open.get(key) for key in ("path", "line", "column"))
+        self.why = left_open["why"]
+        super().__init__("%s (%s)" % (left_open["message"], ":".join(str(part) for part in self.place[:2] if part)))
+
+
 class _ParseError(Exception):
     pass
 
@@ -148,94 +165,306 @@ def _options(overrides):
     return options
 
 
-class _Lsp:
-    """Budgeted, cached access to the `s.lsp` facade."""
+class _Serena:
+    """The code of a project through the object `s` of Serena's REPL.
 
-    def __init__(self, s, limit):
+    Only documented facades are used: `s.fs.read_file`, `s.fs.find_file`,
+    `s.shell.execute_shell_command` (git, changed-files mode only),
+    `s.lsp.find_declaration`, `s.lsp.find_referencing_symbols` and
+    `s.lsp.find_symbol`.
+    """
+
+    def __init__(self, s):
         self.s = s
+
+    def ask_missed(self):
+        """Nothing is ever missed: every answer comes at once."""
+        return False
+
+    def read(self, path):
+        return self.s.fs.read_file(path).text
+
+    def find(self, masks, root):
+        return [path for mask in masks for path in self.s.fs.find_file(mask, root, skip_ignored_files=True)]
+
+    def run(self, command, root):
+        if not hasattr(self.s, "shell"):
+            raise AuditError("the shell facade is unavailable; pass files=[...] instead of base")
+        output = self.s.shell.execute_shell_command(command, cwd=None if root == "." else root, capture_stderr=True)
+        return output.return_code, output.stdout, output.stderr
+
+    def _find_declaration(self, path, line, col, name):
+        regex = r"\A(?:[^\n]*\n){%d}[^\n]{%d}(%s)" % (line, col, re.escape(name))
+        return self.s.lsp.find_declaration(path, regex)
+
+    def declaration(self, path, line, col, name):
+        found = self._find_declaration(path, line, col, name)
+        symbol = getattr(found, "symbol", found)
+        if symbol is None or not getattr(symbol, "relative_path", None):
+            return None
+        return {
+            "path": symbol.relative_path.replace("\\", "/"),
+            "name_path": symbol.get_name_path(),
+            "kind": symbol.symbol_kind_name,
+            "line": symbol.line,
+        }
+
+    def reference_lines(self, declaration):
+        path = declaration["path"]
+        lines = set()
+        for reference in self.s.lsp.find_referencing_symbols(declaration["name_path"], path).references:
+            where = getattr(reference.symbol, "relative_path", None)
+            if where is None or where.replace("\\", "/") == path:
+                lines.add(reference.line)
+        return sorted(lines)
+
+    def resolves_imports(self, path, line, col, name):
+        try:
+            self._find_declaration(path, line, col, name)
+        except ValueError as error:
+            # Serena refuses a declaration outside the workspace and says so; an import
+            # the server could not resolve leaves no declaration to refuse.
+            return "outside" in str(error)
+        return True
+
+    def has_symbol(self, name_path, path):
+        return len(self.s.lsp.find_symbol("/" + name_path.lstrip("/"), relative_path=path)) > 0
+
+
+# How the rules below name the kinds of `oma-code` that have another name there. Every type
+# counts as a class: whoever calls one builds an object.
+_CODE_KINDS = {"mixin": "Class", "extensionType": "Class", "type": "Class", "extension": "Namespace"}
+
+
+class OmaCode:
+    """The code of a project through the program `oma-code`.
+
+    Every question starts the program and a compiler, so nothing is asked one by one. What is
+    not known yet counts as "no declaration" and is noted, `ask_missed` asks for all of it in
+    one go, and the audit runs again. The last run misses nothing: its result is the same as if
+    every answer had come at once.
+    """
+
+    MOST_PLACES = 1000  # in one question
+    SECONDS = 300  # for one question
+
+    def __init__(self, project, program):
+        self.project = project
+        self.program = program
+        self._texts = {}
+        self._missed = {}  # places in the order in which the audit asked for them
+        self._places = {}  # (path, line, column) -> where that name is declared, or why nobody knows
+        self._outlines = {}  # path -> what the file declares and what is open in it, or the error
+
+    def read(self, path):
+        inside = os.path.normpath(path)
+        if os.path.isabs(inside) or inside.split(os.sep)[0] == os.pardir:
+            raise ValueError("%s is outside of the project" % path)
+        with open(os.path.join(self.project, inside), encoding="utf-8-sig", errors="replace") as file:
+            return file.read()
+
+    def _lines(self, path):
+        if path not in self._texts:
+            self._texts[path] = self.read(path).split("\n")
+        return self._texts[path]
+
+    def find(self, masks, root):
+        try:
+            reply = self._ask({"operation": "files", "globs": list(masks), "paths": [] if root == "." else [root]})
+        except RuntimeError as error:
+            raise AuditError("cannot list the test files: %s" % error) from None
+        if reply["status"] != "complete":
+            raise AuditError("cannot list all test files: %s" % "; ".join(place["message"] for place in reply["open"][:3]))
+        return reply["result"]
+
+    def run(self, command, root):
+        try:
+            done = subprocess.run(command.split(), cwd=os.path.join(self.project, root), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        except OSError as error:
+            raise AuditError("cannot run git: %s" % error) from None
+        return done.returncode, done.stdout.decode("utf-8", "replace"), done.stderr.decode("utf-8", "replace")
+
+    def _reply(self, question):
+        command = [self.program, "ask", "--project", self.project, "--timeout", str(self.SECONDS)]
+        try:
+            done = subprocess.run(command, input=json.dumps(question).encode("utf-8"), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if done.returncode == 0:
+                return json.loads(done.stdout.decode("utf-8"))
+        except (OSError, ValueError) as error:
+            raise RuntimeError("oma-code gave no reply: %s" % error) from None
+        said = done.stderr.decode("utf-8", "replace").strip()
+        raise RuntimeError("oma-code gave no reply: %s" % (said or "exit code %d" % done.returncode))
+
+    def _ask(self, question):
+        reply = self._reply(question)
+        if reply["status"] == "refused":
+            raise RuntimeError(reply["message"])
+        return reply
+
+    def _ask_items(self, question):
+        """What the reply has and what it leaves open, or the error."""
+        try:
+            reply = self._ask(question)
+        except RuntimeError as error:
+            return error
+        if reply["status"] == "complete":
+            return reply["result"], []
+        # Where no name stands nothing is declared, and that is an answer.
+        return reply["partial"], [_Open(place) for place in reply["open"] if place["why"] != "noName"]
+
+    def ask_missed(self):
+        """Ask for everything the last run of the audit missed; False when it missed nothing."""
+        missed, self._missed = list(self._missed), {}
+        languages = {}  # a language without its compiler must not spoil the answers for the others
+        for place in missed:
+            languages.setdefault(re.search(r"(?:\.(?:py|dart))?$", place[0]).group(), []).append(place)
+        for places in languages.values():
+            for start in range(0, len(places), self.MOST_PLACES):
+                self._ask_places(places[start : start + self.MOST_PLACES])
+        return bool(missed)
+
+    def _ask_places(self, places):
+        asked = [{"path": path, "line": line, "column": column} for path, line, column in places]
+        answer = self._ask_items({"operation": "definitions", "places": asked})
+        if isinstance(answer, RuntimeError):
+            self._places.update(dict.fromkeys(places, answer))
+            return
+        reasons = {left_open.place: left_open for left_open in answer[1]}
+        for place, found in zip(places, answer[0]):
+            # Without a line the whole file is open.
+            self._places[place] = found or reasons.get(place) or reasons.get((place[0], None, None)) or []
+            for path in sorted(set(item["path"] for item in found)):
+                if path not in self._outlines and not os.path.isabs(path) and not SKIPPED_DIR.search(path):
+                    self._outlines[path] = self._ask_items({"operation": "symbols", "path": path})
+
+    def _declared(self, path, line, col, name):
+        """Where the identifier at 0-based (line, col) is declared; None while that is not known yet."""
+        text = self._lines(path)[line]
+        if not text.startswith(name, col):
+            col = len(text.encode("utf-8")[:col].decode("utf-8", "ignore"))  # `ast` counts bytes
+            if not text.startswith(name, col):
+                raise LookupError("no %s at %s:%d:%d" % (name, path, line + 1, col + 1))
+        place = (path, line + 1, col + 1)
+        if place not in self._places:
+            self._missed[place] = True
+            return None
+        return self._known(self._places[place])
+
+    @staticmethod
+    def _known(answer):
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def _symbol(self, item, name):
+        path, line, column = item["path"], item["line"], item["column"]
+        outline, left_open = self._known(self._outlines.get(path, ([], [])))
+        found = {"path": path, "line": line - 1, "column": column - 1}
+        for symbol in outline:
+            if (symbol["line"], symbol["column"]) == (line, column):
+                kind = symbol["kind"]
+                return dict(found, name_path=symbol["name"], kind=_CODE_KINDS.get(kind, kind[:1].upper() + kind[1:]))
+        if left_open:
+            raise left_open[0]
+        # What a function declares inside is in no outline.
+        around = [symbol["name"] for symbol in outline if symbol["startLine"] <= line <= symbol["endLine"]]
+        return dict(found, name_path="/".join(around[-1:] + [name]), kind="Variable")
+
+    def declaration(self, path, line, col, name):
+        found = self._declared(path, line, col, name) or []
+        symbols = [self._symbol(item, name) for item in found if not os.path.isabs(item["path"])]
+        # Of several take a source before a package, and what has this name before what has not:
+        # the class before the constructor that a call of it runs.
+        return min(
+            symbols,
+            key=lambda symbol: (bool(SKIPPED_DIR.search(symbol["path"])), symbol["name_path"].rsplit("/", 1)[-1] != name),
+            default=None,
+        )
+
+    def reference_lines(self, declaration):
+        """In the file that declares it, a variable is used where its name stands and means it."""
+        path, name = declaration["path"], declaration["name_path"].rsplit("/", 1)[-1]
+        own = (path, declaration["line"] + 1, declaration["column"] + 1)
+        # After a dot stands a member, and after three dots a variable that is spread.
+        word = re.compile(r"(?:(?<![\w.])|(?<=\.\.\.))%s(?!\w)" % re.escape(name))
+        lines = set()
+        for line, text in enumerate(self._lines(path)):
+            for match in word.finditer(text):
+                found = self._declared(path, line, match.start(), name) or []
+                if any((item["path"], item["line"], item["column"]) == own for item in found):
+                    lines.add(line)
+        return sorted(lines)
+
+    def resolves_imports(self, path, line, col, name):
+        try:
+            return self._declared(path, line, col, name) != []
+        except _Open as left_open:
+            if left_open.why == "missing":  # the package is not installed
+                return False
+            raise
+
+    def has_symbol(self, name_path, path):
+        outline, left_open = self._known(self._outlines.get(path, ([], [])))
+        found = any(symbol["name"] == name_path for symbol in outline)
+        if left_open and not found:
+            raise left_open[0]
+        return found
+
+
+class _Lsp:
+    """Budgeted, cached access to what `code` knows about symbols."""
+
+    def __init__(self, code, limit):
+        self.code = code
         self.limit = limit
         self.calls = 0
         self.failures = []
         self._cache = {}
 
     def _request(self, key, run):
-        if key in self._cache:
-            return self._cache[key]
-        if self.calls >= self.limit:
-            raise _Unresolved("language-server budget (max_lsp_calls=%d) is used up" % self.limit)
-        self.calls += 1
-        try:
-            value = run()
-        except (ValueError, KeyError, LookupError):
-            # Serena raises ValueError when the server has no declaration in the workspace.
-            value = None
-        except Exception as error:  # server down, timeout: the answer is unknown, not "no"
-            message = "%s: %s" % (type(error).__name__, str(error)[:200])
-            if message not in self.failures:
-                self.failures.append(message)
-            raise _Unresolved("language server failed: " + message)
-        self._cache[key] = value
+        if key not in self._cache:
+            if self.calls >= self.limit:
+                raise _Unresolved("language-server budget (max_lsp_calls=%d) is used up" % self.limit)
+            self.calls += 1
+            try:
+                self._cache[key] = run()
+            except (ValueError, KeyError, LookupError):
+                # Serena raises ValueError when the server has no declaration in the workspace.
+                self._cache[key] = None
+            except _Open as left_open:
+                self._cache[key] = left_open
+            except Exception as error:  # server down, timeout: the answer is unknown, not "no"
+                message = "%s: %s" % (type(error).__name__, str(error)[:200])
+                if message not in self.failures:
+                    self.failures.append(message)
+                raise _Unresolved("language server failed: " + message)
+        value = self._cache[key]
+        if isinstance(value, _Open):
+            raise value
         return value
 
     def declaration(self, path, line, col, name):
         """Declaration of the identifier at 0-based (line, col), or None."""
+        return self._request(("decl", path, line, col, name), lambda: self.code.declaration(path, line, col, name))
 
-        def run():
-            regex = r"\A(?:[^\n]*\n){%d}[^\n]{%d}(%s)" % (line, col, re.escape(name))
-            found = self.s.lsp.find_declaration(path, regex)
-            symbol = getattr(found, "symbol", found)
-            if symbol is None or not getattr(symbol, "relative_path", None):
-                return None
-            return {
-                "path": symbol.relative_path.replace("\\", "/"),
-                "name_path": symbol.get_name_path(),
-                "kind": symbol.symbol_kind_name,
-                "line": symbol.line,
-            }
-
-        return self._request(("decl", path, line, col, name), run)
-
-    def reference_lines(self, name_path, path):
-        """0-based lines in `path` that reference the symbol, or None."""
-
-        def run():
-            found = self.s.lsp.find_referencing_symbols(name_path, path)
-            lines = set()
-            for reference in found.references:
-                where = getattr(reference.symbol, "relative_path", None)
-                if where is None or where.replace("\\", "/") == path:
-                    lines.add(reference.line)
-            return sorted(lines)
-
-        return self._request(("refs", path, name_path), run)
+    def reference_lines(self, declaration):
+        """0-based lines that reference a symbol, in the file that declares it, or None."""
+        key = ("refs", declaration["path"], declaration["name_path"], declaration["line"])
+        return self._request(key, lambda: self.code.reference_lines(declaration))
 
     def resolves_imports(self, path, line, col, name):
-        """False when the server has no declaration at all for `name`, which an imported package declares."""
-
-        def run():
-            regex = r"\A(?:[^\n]*\n){%d}[^\n]{%d}(%s)" % (line, col, re.escape(name))
-            try:
-                self.s.lsp.find_declaration(path, regex)
-            except ValueError as error:
-                # Serena refuses a declaration outside the workspace and says so; an import
-                # the server could not resolve leaves no declaration to refuse.
-                return "outside" in str(error)
-            return True
-
-        return self._request(("imports", path), run) is not False
+        """False when there is no declaration at all for `name`, which an imported package declares."""
+        return self._request(("imports", path), lambda: self.code.resolves_imports(path, line, col, name)) is not False
 
     def has_symbol(self, name_path, path):
-        def run():
-            return len(self.s.lsp.find_symbol("/" + name_path.lstrip("/"), relative_path=path)) > 0
-
-        return bool(self._request(("sym", path, name_path), run))
+        return bool(self._request(("sym", path, name_path), lambda: self.code.has_symbol(name_path, path)))
 
 
 class _Context:
-    def __init__(self, s, options):
-        self.s = s
+    def __init__(self, code, options):
+        self.code = code
         self.options = options
-        self.lsp = _Lsp(s, options["max_lsp_calls"])
+        self.lsp = _Lsp(code, options["max_lsp_calls"])
         self.support = [re.compile(pattern) for pattern in options["test_support_patterns"]]
         self.findings = []
         self.unresolved = []
@@ -246,7 +475,7 @@ class _Context:
         """File text, or None when it does not exist."""
         if path not in self._texts:
             try:
-                self._texts[path] = self.s.fs.read_file(path).text
+                self._texts[path] = self.code.read(path)
             except (OSError, ValueError):
                 self._texts[path] = None
         return self._texts[path]
@@ -378,23 +607,55 @@ def _snapshot_check(ctx, framework, path, test, kind, lines, depth, extra):
     ctx.add("complex-snapshot", framework, path, test, "%s snapshot has %s" % (kind, " and ".join(over)), evidence)
 
 
-def _call_checks(ctx, framework, path, tests, facts_of):
+def _open_ones(callables):
+    return [name for name in callables if isinstance(name, _Open)]
+
+
+def _without(resolve, left_open):
+    """The same answers, as if this callable were not production code."""
+
+    def answer(*call):
+        found = resolve(*call)
+        return None if found is left_open else found
+
+    return answer
+
+
+def _call_checks(ctx, framework, path, tests, resolve, facts_of):
     """eager-test and lazy-test from per-test call facts.
 
-    `facts_of(test)` returns {"checked": {callable: [lines]}, "all": {...},
-    "fingerprint": hashable, "scope": hashable} and may raise _Unresolved.
+    `facts_of(test, resolve)` returns {"checked": {callable: [lines]}, "all": {...},
+    "fingerprint": hashable, "scope": hashable} and may raise _Unresolved. A callable
+    that `oma-code` leaves open is there as its _Open.
     """
     options = ctx.options
+    kind = "all" if options["eager_count_unasserted_calls"] else "checked"
+    limit = options["eager_max_checked_calls"]
+
+    def may_be_eager(test):
+        """An open callable counts, or what stands behind it counts instead. Of several
+        nobody tries every combination."""
+        answers = resolve
+        while True:
+            counted = facts_of(test, answers)[kind]
+            left_open = _open_ones(counted)
+            if len(counted) > limit or len(left_open) > 1:
+                return True
+            if not left_open:
+                return False
+            answers = _without(answers, left_open[0])
+
     groups = {}
     for test in tests:
         try:
-            facts = facts_of(test)
+            facts = facts_of(test, resolve)
         except _Unresolved as error:
             ctx.unresolve("eager-test", path, test["symbol"], str(error))
             ctx.unresolve("lazy-test", path, test["symbol"], str(error))
             continue
-        counted = facts["all"] if options["eager_count_unasserted_calls"] else facts["checked"]
-        if len(counted) > options["eager_max_checked_calls"]:
+        left_open = _open_ones(facts[kind])
+        counted = dict((name, lines) for name, lines in facts[kind].items() if name not in left_open)
+        if len(counted) > limit:
             ctx.add(
                 "eager-test",
                 framework,
@@ -404,20 +665,28 @@ def _call_checks(ctx, framework, path, tests, facts_of):
                 % (
                     "calls" if options["eager_count_unasserted_calls"] else "checks",
                     len(counted),
-                    options["eager_max_checked_calls"],
+                    limit,
                 ),
                 {
                     "callables": [{"callable": name, "lines": sorted(set(lines))} for name, lines in sorted(counted.items())],
-                    "limit": options["eager_max_checked_calls"],
+                    "limit": limit,
                     "counted": "all production calls" if options["eager_count_unasserted_calls"] else "asserted production calls",
                 },
             )
-        if len(facts["checked"]) == 1:
-            callable_name = next(iter(facts["checked"]))
-            groups.setdefault((facts["scope"], callable_name, facts["fingerprint"]), []).append(test)
-    for (_scope, callable_name, _fingerprint), members in groups.items():
+        elif left_open and may_be_eager(test):
+            ctx.unresolve("eager-test", path, test["symbol"], str(left_open[0]))
+        checked = tuple(facts["checked"])
+        if checked and len(checked) - len(_open_ones(checked)) <= 1:
+            groups.setdefault((facts["scope"], checked, facts["fingerprint"]), []).append(test)
+    for (_scope, checked, _fingerprint), members in groups.items():
         if len(members) < options["lazy_min_tests"]:
             continue
+        left_open = _open_ones(checked)
+        if left_open:
+            for member in members:
+                ctx.unresolve("lazy-test", path, member["symbol"], str(left_open[0]))
+            continue
+        callable_name = checked[0]
         ctx.add(
             "lazy-test",
             framework,
@@ -1261,7 +1530,7 @@ class _Js(object):
 
     def facts(self, rng, suite, resolve, stack=()):
         """Production-call facts for the code in token range `rng`."""
-        key = (rng[0], rng[1])
+        key = (rng[0], rng[1], resolve)
         if key in self._facts:
             return self._facts[key]
         a, b = rng
@@ -1391,12 +1660,15 @@ class _Js(object):
 
 
 def _js_resolver(ctx, js):
-    cache = {}
+    cache, left_open = {}, {}
 
     def resolve(key, site):
         if key not in cache:
             tok = js.toks[site["i"]]
-            declaration = ctx.lsp.declaration(js.path, tok.line, tok.col, tok.text)
+            try:
+                declaration = ctx.lsp.declaration(js.path, tok.line, tok.col, tok.text)
+            except _Open as error:
+                return left_open.setdefault(key, error)  # another call of it may be decided
             if declaration and declaration["kind"] in js.NON_CALLABLE_KINDS:
                 declaration = None
             cache[key] = ctx.production(declaration)
@@ -1506,7 +1778,7 @@ def _js_confirm_unused(ctx, js, field, tests):
     declaration = ctx.lsp.declaration(js.path, tok.line, tok.col, tok.text)
     lines = None
     if declaration and declaration["path"] == js.path and js.named(declaration, tok.text):
-        lines = ctx.lsp.reference_lines(declaration["name_path"], js.path)
+        lines = ctx.lsp.reference_lines(declaration)
     if lines is None:
         field["resolution"] = "source"
         return
@@ -1749,7 +2021,7 @@ def _audit_js(ctx, path, text):
     _size_checks(ctx, "vitest", path, js.tests)
     _js_snapshots(ctx, js)
     resolve = _js_resolver(ctx, js)
-    _call_checks(ctx, "vitest", path, js.tests, lambda test: js.facts(test["body"], test["suite"], resolve))
+    _call_checks(ctx, "vitest", path, js.tests, resolve, lambda test, resolve: js.facts(test["body"], test["suite"], resolve))
     _js_general_fixture(ctx, js)
     _js_factory_fixture(ctx, js)
     _js_dependent(ctx, js)
@@ -2066,25 +2338,35 @@ def _py_position(call):
 
 
 def _py_resolver(ctx, py):
-    cache = {}
+    cache, left_open = {}, {}
 
-    def resolve(key, call, fallback):
-        if key in cache:
-            return cache[key]
-        line, col, name = _py_position(call)
-        declaration = ctx.lsp.declaration(py.path, line, col, name)
-        result = ctx.production(declaration)
+    def production(call, fallback):
+        reason = None
+        try:
+            declaration = ctx.lsp.declaration(py.path, *_py_position(call))
+        except _Open as error:
+            declaration, reason = None, error
         if declaration is None and fallback is not None and isinstance(call.func, ast.Attribute):
             # An untyped fixture or attribute hides the receiver's type from the server;
             # the constructor that produced it is still resolvable.
-            producer_line, producer_col, producer_name = _py_position(fallback)
-            owner = ctx.lsp.declaration(py.path, producer_line, producer_col, producer_name)
-            if owner and owner["kind"] == "Class" and ctx.role(owner["path"]) == "production":
+            owner = ctx.lsp.declaration(py.path, *_py_position(fallback))
+            if owner and owner["kind"] == "Class":
+                if ctx.role(owner["path"]) != "production":
+                    return None
                 member = owner["name_path"] + "/" + call.func.attr
                 if ctx.lsp.has_symbol(member, owner["path"]):
-                    result = "%s::%s" % (owner["path"], member)
-        cache[key] = result
-        return result
+                    return "%s::%s" % (owner["path"], member)
+        if reason:
+            raise reason
+        return ctx.production(declaration)
+
+    def resolve(key, call, fallback):
+        if key not in cache:
+            try:
+                cache[key] = production(call, fallback)
+            except _Open as error:
+                return left_open.setdefault(key, error)  # another call of it may be decided
+        return cache[key]
 
     return resolve
 
@@ -2506,13 +2788,13 @@ def _audit_python(ctx, path, text):
     resolve = _py_resolver(ctx, py)
     memo = {}
 
-    def facts_of(test):
-        facts = dict(_py_facts(py, test["node"], test["cls"], resolve, memo))
+    def facts_of(test, resolve):
+        facts = dict(_py_facts(py, test["node"], test["cls"], resolve, memo.setdefault(resolve, {})))
         decorators = tuple(ast.dump(decorator) for decorator in test["node"].decorator_list)
         facts["scope"] = (test["cls"].name if test["cls"] else "", tuple(sorted(test["fixtures"])), decorators)
         return facts
 
-    _call_checks(ctx, "pytest", path, py.tests, facts_of)
+    _call_checks(ctx, "pytest", path, py.tests, resolve, facts_of)
     _py_general_fixture(ctx, py)
     _py_dependent(ctx, py)
 
@@ -3915,7 +4197,7 @@ def _audit_dart(ctx, path, text):
             ctx.unresolve(smell, path, "(every test)", dart.unresolved_imports)
     else:
         resolve = _js_resolver(ctx, dart)
-        _call_checks(ctx, framework, path, dart.tests, lambda test: dart.facts(test["body"], test["suite"], resolve))
+        _call_checks(ctx, framework, path, dart.tests, resolve, lambda test, resolve: dart.facts(test["body"], test["suite"], resolve))
     _js_general_fixture(ctx, dart)
     _dart_factory_fixture(ctx, dart)
     _js_dependent(ctx, dart)
@@ -3927,33 +4209,29 @@ def _audit_dart(ctx, path, text):
 # --------------------------------------------------------------------------
 
 
-def _git_lines(s, root, command):
-    output = s.shell.execute_shell_command(command, cwd=None if root == "." else root, capture_stderr=True)
-    if output.return_code != 0:
-        raise AuditError("git failed (%s): %s" % (command, (output.stderr or output.stdout or "").strip()[:300]))
-    return [line.strip() for line in output.stdout.splitlines() if line.strip()]
+def _git_lines(code, root, command):
+    status, output, errors = code.run(command, root)
+    if status != 0:
+        raise AuditError("git failed (%s): %s" % (command, (errors or output or "").strip()[:300]))
+    return [line.strip() for line in output.splitlines() if line.strip()]
 
 
-def changed_test_files(s, base, root="."):
+def changed_test_files(code, base, root="."):
     """Test files changed since the merge base with `base`, plus uncommitted and untracked ones."""
     if not isinstance(base, str) or not _SAFE_REF.match(base):
         raise AuditError("base must be a plain git ref, got %r" % (base,))
-    if not hasattr(s, "shell"):
-        raise AuditError("the shell facade is unavailable; pass files=[...] instead of base")
-    merge_base = _git_lines(s, root, "git merge-base %s HEAD" % base)
+    merge_base = _git_lines(code, root, "git merge-base %s HEAD" % base)
     if not merge_base:
         raise AuditError("no merge base between %s and HEAD" % base)
-    names = _git_lines(s, root, "git -c core.quotePath=false diff --name-only --diff-filter=d --relative %s" % merge_base[0])
-    names += _git_lines(s, root, "git -c core.quotePath=false ls-files --others --exclude-standard")
+    names = _git_lines(code, root, "git -c core.quotePath=false diff --name-only --diff-filter=d --relative %s" % merge_base[0])
+    names += _git_lines(code, root, "git -c core.quotePath=false ls-files --others --exclude-standard")
     return sorted(set(name for name in names if language_of(name)))
 
 
-def all_test_files(s, root="."):
-    """Every test file Serena does not ignore under `root` (paths relative to `root`)."""
-    found = set()
-    for mask in ("*.test.*", "*.spec.*", "test_*.py", "*_test.py", "*_test.dart"):
-        for path in s.fs.find_file(mask, root, skip_ignored_files=True):
-            found.add(path.replace("\\", "/"))
+def all_test_files(code, root="."):
+    """Every test file under `root` that the project does not ignore (paths relative to `root`)."""
+    masks = ("*.test.*", "*.spec.*", "test_*.py", "*_test.py", "*_test.dart")
+    found = set(path.replace("\\", "/") for path in code.find(masks, root))
     prefix = "" if root in (".", "") else root.strip("/") + "/"
     out = []
     for path in sorted(found):
@@ -3963,25 +4241,8 @@ def all_test_files(s, root="."):
     return out
 
 
-def audit(s, files=None, base=None, root=".", options=None):
-    """Audit test files and return the result as a dict.
-
-    `files`: explicit test files, relative to `root`. `base`: a git ref; audits
-    the test files changed against it. Neither: every test file under `root`.
-    `root`: directory of the checkout, relative to Serena's project root.
-    """
-    effective = _options(options)
-    if files is not None and base is not None:
-        raise AuditError("pass files or base, not both")
-    root = (root or ".").replace("\\", "/").strip("/") or "."
-    prefix = "" if root == "." else root + "/"
-    if files is not None:
-        mode, selected = "files", sorted(set(path.replace("\\", "/") for path in files))
-    elif base is not None:
-        mode, selected = "changed", changed_test_files(s, base, root)
-    else:
-        mode, selected = "full", all_test_files(s, root)
-    ctx = _Context(s, effective)
+def _audit_files(code, options, prefix, selected):
+    ctx = _Context(code, options)
     checked, unchecked = [], []
     for relative in selected:
         path = prefix + relative
@@ -4010,6 +4271,33 @@ def audit(s, files=None, base=None, root=".", options=None):
             unchecked.append({"file": path, "reason": "analysis failed: %s: %s" % (type(error).__name__, error)})
             continue
         checked.append(path)
+    return ctx, checked, unchecked
+
+
+def audit(s, files=None, base=None, root=".", options=None):
+    """Audit test files and return the result as a dict.
+
+    `s`: the object of Serena's REPL, or an `OmaCode`. `files`: explicit test files,
+    relative to `root`. `base`: a git ref; audits the test files changed against it.
+    Neither: every test file under `root`. `root`: directory of the checkout,
+    relative to the root of the project.
+    """
+    effective = _options(options)
+    if files is not None and base is not None:
+        raise AuditError("pass files or base, not both")
+    code = s if isinstance(s, OmaCode) else _Serena(s)
+    root = posixpath.normpath((root or ".").replace("\\", "/").strip("/"))
+    prefix = "" if root == "." else root + "/"
+    if files is not None:
+        mode, selected = "files", sorted(set(posixpath.normpath(path.replace("\\", "/")) for path in files))
+    elif base is not None:
+        mode, selected = "changed", changed_test_files(code, base, root)
+    else:
+        mode, selected = "full", all_test_files(code, root)
+    while True:
+        ctx, checked, unchecked = _audit_files(code, effective, prefix, selected)
+        if not code.ask_missed():
+            break
     findings = sorted(ctx.findings, key=lambda item: (item["file"], item["line"], item["smell"], item["symbol"]))
     by_smell = dict((smell, 0) for smell in SMELLS)
     for finding in findings:
@@ -4033,3 +4321,35 @@ def audit(s, files=None, base=None, root=".", options=None):
 def audit_json(s, files=None, base=None, root=".", options=None):
     """`audit` rendered as JSON text, which the REPL returns unchanged."""
     return json.dumps(audit(s, files=files, base=base, root=root, options=options), indent=2, sort_keys=True, ensure_ascii=False)
+
+
+def _project(folder):
+    """The repository around a folder, as `oma-code` finds it; without one the folder itself."""
+    above = folder
+    while not os.path.exists(os.path.join(above, ".git")):
+        if os.path.dirname(above) == above:
+            return folder
+        above = os.path.dirname(above)
+    return above
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Finds test smells in Vitest, pytest and Dart tests and prints them as JSON.")
+    parser.add_argument("files", nargs="*", help="test files, relative to --root (default: every test file)")
+    parser.add_argument("--base", metavar="REF", help="only the test files changed against this Git ref")
+    parser.add_argument("--root", default=".", metavar="FOLDER", help="a checkout or package below the root of the project")
+    parser.add_argument("--options", type=json.loads, metavar="JSON", help="what counts as each smell, like '{\"verbose_max_lines\": 40}'")
+    asked = parser.parse_args()
+    try:
+        program = os.environ.get("OMA_CODE_BIN") or shutil.which("oma-code")
+        if not program:
+            raise AuditError("the program `oma-code` is not on the PATH, and OMA_CODE_BIN does not name it")
+        code = OmaCode(_project(os.getcwd()), program)
+        found = audit_json(code, files=asked.files or None, base=asked.base, root=asked.root, options=asked.options)
+    except AuditError as error:
+        sys.exit("test-smell-audit: %s" % error)
+    sys.stdout.buffer.write(found.encode("utf-8") + b"\n")
+
+
+if __name__ == "__main__":
+    main()
