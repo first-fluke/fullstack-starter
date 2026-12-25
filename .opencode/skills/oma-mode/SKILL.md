@@ -1,1 +1,0 @@
-../../../.agents/workflows/oma-mode.md

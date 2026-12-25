@@ -60,7 +60,7 @@ agents:
 
 # Added by oma update — new config keys (template defaults; edit freely)
 providers:
-  code_intelligence: serena
+  code_intelligence: oma-code
 mcp:
   devtools_browsers:
     - aside

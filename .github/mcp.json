@@ -9,6 +9,16 @@
       "tools": [
         "*"
       ]
+    },
+    "oma-code": {
+      "type": "local",
+      "command": "oma-code",
+      "args": [
+        "mcp"
+      ],
+      "tools": [
+        "*"
+      ]
     }
   }
 }

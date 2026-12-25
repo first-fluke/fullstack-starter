@@ -11,6 +11,14 @@
         "mcp"
       ],
       "enabled": true
+    },
+    "oma-code": {
+      "type": "local",
+      "command": [
+        "oma-code",
+        "mcp"
+      ],
+      "enabled": true
     }
   }
 }
