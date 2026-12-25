@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.31.1](https://github.com/first-fluke/fullstack-starter/compare/v2.31.0...v2.31.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **root:** install flutter from the official archive on windows ([#154](https://github.com/first-fluke/fullstack-starter/issues/154)) ([4af4b8a](https://github.com/first-fluke/fullstack-starter/commit/4af4b8a02618daa35203eadc79d2d9feae84be4c))
+* **root:** install flutter from the official archives on macos and linux ([#159](https://github.com/first-fluke/fullstack-starter/issues/159)) ([6138323](https://github.com/first-fluke/fullstack-starter/commit/6138323710aa24cdfb615370a7d300a36e11f233))
+* **root:** lock the pinned node version so mise install leaves a clean tree ([#148](https://github.com/first-fluke/fullstack-starter/issues/148)) ([63b199d](https://github.com/first-fluke/fullstack-starter/commit/63b199dc5c76510ff60d202d6eea57b46893583a))
+* **root:** lock windows downloads so mise install leaves a clean tree ([#156](https://github.com/first-fluke/fullstack-starter/issues/156)) ([808226a](https://github.com/first-fluke/fullstack-starter/commit/808226a6388caf4966dd3d5722c2e3852cb43092))
+* **root:** match web tokens.css in the design-tokens hook step ([#155](https://github.com/first-fluke/fullstack-starter/issues/155)) ([07f45cd](https://github.com/first-fluke/fullstack-starter/commit/07f45cdc694ed83b513370acc2f9220f86adb570))
+* **root:** run the hk git hooks on windows ([#153](https://github.com/first-fluke/fullstack-starter/issues/153)) ([bc2553d](https://github.com/first-fluke/fullstack-starter/commit/bc2553d857574838e78644e5dc699aa81c20c07c))
+
 ## [2.31.0](https://github.com/first-fluke/fullstack-starter/compare/v2.30.1...v2.31.0) (2026-12-22)
 
 
