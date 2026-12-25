@@ -34,7 +34,7 @@
             "type": "command",
             "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
             "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
-            "timeout": 26
+            "timeout": 28
           }
         ],
         "matcher": "Bash|apply_patch|Edit|Write"

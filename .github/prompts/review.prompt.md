@@ -1,9 +1,9 @@
 ---
-description: Full QA review pipeline covering security audit (OWASP Top 10), performance analysis, accessibility check (WCAG 2.2 AA), and code quality review
+description: QA review of a change, a branch, a pull request or a whole project for security (OWASP Top 10), performance, accessibility (WCAG 2.2 AA) and code quality
 mode: agent
 ---
 <!-- oma:generated -->
 
 Read and follow [.agents/workflows/review.md](../../.agents/workflows/review.md) step by step.
 
-<!-- oma:wrapper-sha256=a39018fc8348e7de3a6eacd00e6a1ffbc4c70935efb66deb0add9bb3b99f6ffa -->
+<!-- oma:wrapper-sha256=fa3b80fe42d56dc10c740ea35ce9d77ca36d95234d41b8861c306beaf9d89983 -->

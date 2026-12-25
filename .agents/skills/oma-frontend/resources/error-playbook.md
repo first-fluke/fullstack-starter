@@ -5,20 +5,6 @@ Use the relevant recovery steps. If required information or authority is missing
 
 ---
 
-## False Positive: `proxy.ts` flagged as dead code or `middleware.ts` demanded
-
-<!-- oma-docs:ignore-start -->
-**Symptoms**: Reviewer claims `src/proxy.ts` won't be picked up, demands rename to `src/middleware.ts`, or flags the auth gate as not wired.
-<!-- oma-docs:ignore-end -->
-
-1. Check the installed Next.js version and the project's request interception convention.
-2. For a project using the Next.js 16+ proxy convention, inspect `proxy.ts` in the root or `src/` and its `proxy` export.
-3. Verify location, configuration, and relevant tests. A framework entry point need not have application imports.
-4. Correct a finding based only on an outdated filename assumption; retain any wiring or authorization defect supported by evidence.
-5. Reference: https://nextjs.org/docs/messages/middleware-to-proxy
-
----
-
 ## TypeScript Compilation Error
 
 **Symptoms**: `TS2322`, `TS2345`, `Type X is not assignable to type Y`
@@ -53,7 +39,7 @@ Use the relevant recovery steps. If required information or authority is missing
 3. Determine: test outdated or implementation wrong?
    - Test expects old behavior → update test
    - Component bug → fix component
-4. Re-run the specific test: `npx vitest run path/to/test.ts`
+4. Re-run the specific test (`npx vitest run path/to/test.ts`) only when the user or the active workflow asked for test runs; otherwise name it in your result
 5. **After 3 failures**: Try a different approach. Record in progress
 
 ---
@@ -65,9 +51,9 @@ Use the relevant recovery steps. If required information or authority is missing
 1. Find the component that renders differently on server vs client
 2. Common causes:
    - `Date.now()` or `Math.random()` in render
-   - Browser-only APIs (`window`, `localStorage`) without `useEffect`
+   - Browser-only APIs (`window`, `localStorage`) read while rendering
    - Conditional rendering based on client-only state
-3. Fix: keep the server and first client render identical, then set browser-only state in `useEffect`; use a narrowly scoped `dynamic(..., { ssr: false })` boundary when rendering must be client-only
+3. Fix: keep the server and first client render identical. Read browser-only values with `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`; use a narrowly scoped `dynamic(..., { ssr: false })` boundary (in a Client Component) when rendering must be client-only
 4. If third-party component: wrap with `dynamic(() => import(...), { ssr: false })`
 
 ---
@@ -96,29 +82,6 @@ Use the relevant recovery steps. If required information or authority is missing
 
 ---
 
-## Rate Limit / Quota Error (LLM runtime)
+## Rate Limit, Workflow State, Repeated Failures
 
-**Symptoms**: `429`, `RESOURCE_EXHAUSTED`, `rate limit exceeded` (any vendor runtime: Claude, Codex, etc.)
-
-1. Identify the source. An expected rate-limit response from the application under review is a test result, not an agent-provider quota failure.
-2. For provider quota exhaustion, stop affected provider calls and record the unavailable checks; continue independent authorized work when possible.
-3. Preserve injected session/task/run IDs and the claim path. Save progress/results under the configured memory base using the task/run-scoped names in `../../_shared/runtime/memory-protocol.md`.
-4. Use a valid claim status (`partial`, `blocked`, or `failed`) with the actual cause and unresolved work per `../../_shared/runtime/result-contract.md`; do not invent a `quota_exceeded` status.
-
----
-
-## Workflow State Unavailable
-
-Follow `../../_shared/runtime/memory-protocol.md`; state storage is independent of the code-intelligence provider.
-
-1. Use the injected progress/result paths and session/task identity.
-2. If a file operation fails, retry once when the failure may be transient.
-3. Preserve work and report the failed path and error to the coordinator. Do not silently redirect artifacts to `/tmp` or mark a missing result as completed.
-4. For read-only tasks, return the result through the runtime's response channel as required by the dispatch contract.
-
----
-
-## General Principles
-
-- **After 3 failures**: If same approach fails 3 times, must try a different method
-- **Out of scope**: If you find backend issues, only record in result; do not modify directly
+Follow `../../_shared/core/runtime-errors.md`.

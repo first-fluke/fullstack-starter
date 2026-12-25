@@ -76,39 +76,88 @@ module.exports = {
 
 ## Local hooks
 
-Resolve the actual Git hooks directory so linked worktrees work. Preflight every
-destination before writing anything; keep existing hooks and integrate them
-through the project's chosen hook manager.
+A project that has a hook manager (husky, lefthook, the pre-commit framework, hk)
+keeps it: add the tasks below to its configuration. Without one, offer hk. When the
+user wants no further tool, write plain hook files.
+
+### hk
+
+[hk](https://hk.jdx.dev) sets up all hooks from one file and runs the steps of a hook
+in parallel. Pin it with `mise use --pin hk` and let every `mise install` install the
+hooks:
+
+```toml
+[hooks]
+postinstall = "hk install --mise"
+```
+
+```pkl
+// hk.pkl. `hk:` is the schema of the installed version, for hk newer than 2.14.
+amends "hk:/Config.pkl"
+
+hooks {
+  ["commit-msg"] {
+    steps {
+      // OMA's own check. Leave it out in a project without .githooks/commit-msg.
+      ["co-author-guard"] { check = "sh .githooks/commit-msg {{commit_msg_file}}" }
+      ["commitlint"] { check = "mise run git:commit-msg -- {{commit_msg_file}}" }
+    }
+  }
+  ["pre-commit"] {
+    steps {
+      ["lint"] { check = "mise run git:pre-commit" }
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["validate"] { check = "mise run git:pre-push" }
+    }
+  }
+}
+```
+
+- `hk validate` checks the file. `depends = "<step>"` puts steps in an order.
+- Write `hooks`, not top-level `steps`: with those, hk stashes unstaged work during a
+  commit, also what other agents are editing in the same folder.
+- Before Git 2.54, `core.hooksPath` hides the hooks that hk writes, and OMA sets it to
+  `.githooks`. Run `git config --unset core.hooksPath` once the `co-author-guard` step
+  is in the file.
+- Without JavaScript tooling, hk can check the message itself, and no Node is needed:
+  `import "hk:/Builtins.pkl"` and `["message"] = Builtins.check_conventional_commit`.
+
+### Plain hook files
+
+Resolve the actual Git hooks directory so linked worktrees work. The block below
+rewrites its own hooks on every `mise install`, so a changed command reaches
+everybody. Any other hook stays as it is and is named in a warning: add the command
+to it.
 
 ```toml
 [hooks]
 postinstall = '''
-  hook_dir=$(git rev-parse --git-path hooks) || exit 1
-  for name in commit-msg pre-commit pre-push; do
-    if [ -e "$hook_dir/$name" ]; then
-      echo "Existing hook: $hook_dir/$name; integrate it instead of overwriting." >&2
-      exit 1
+  dir=$(git rev-parse --git-path hooks) || exit 1
+  mark="# installed by mise.toml"
+  put() {
+    if [ -e "$1" ] && ! grep -qF "$mark" "$1"; then
+      echo "Existing hook: $1; integrate it instead of overwriting." >&2
+      return 0
     fi
-  done
-  mkdir -p "$hook_dir"
-  cat > "$hook_dir/commit-msg" <<'EOF'
-#!/bin/sh
-exec mise run git:commit-msg -- "$1"
-EOF
-  cat > "$hook_dir/pre-commit" <<'EOF'
-#!/bin/sh
-exec mise run git:pre-commit
-EOF
-  cat > "$hook_dir/pre-push" <<'EOF'
-#!/bin/sh
-exec mise run git:pre-push
-EOF
-  chmod +x "$hook_dir/commit-msg" "$hook_dir/pre-commit" "$hook_dir/pre-push"
+    mkdir -p "$(dirname "$1")"
+    printf '#!/bin/sh\n%s\nexec %s\n' "$mark" "$2" > "$1"
+    chmod +x "$1"
+  }
+  msg="$dir/commit-msg"
+  # OMA's hook also runs every executable file in commit-msg.d.
+  if grep -qs "Managed by oh-my-agent" "$msg"; then msg="$dir/commit-msg.d/commitlint"; fi
+  put "$msg" 'mise run git:commit-msg -- "$1"'
+  put "$dir/pre-commit" 'mise run git:pre-commit'
+  put "$dir/pre-push" 'mise run git:pre-push'
 '''
 ```
 
-A linked worktree can share these hooks with other worktrees. If the project uses
-core.hooksPath, use its existing installation process instead.
+A linked worktree can share these hooks with other worktrees. If a hook manager set
+core.hooksPath, use its installation process instead. OMA sets it to `.githooks`,
+which this block handles.
 
 ## Test boundaries
 
@@ -205,10 +254,11 @@ conservative checks rather than report an empty affected set.
 
 ## CI
 
-Use full history and an explicit comparison base. App checks run on pushes and
-PRs, use the complete branch comparison, and fall back to all applicable apps if
-the base is missing, zero or unavailable. Commit messages are validated by the
-local `commit-msg` hook.
+Use full history and an explicit comparison base. App checks run on every
+PR and once more after the merge, not on each push to a branch, which would check
+the commits of a PR twice. They use the complete branch comparison and fall back to
+all applicable apps if the base is missing, zero or unavailable. Commit messages are
+validated by the local `commit-msg` hook.
 
 Configure runtime/dependency provisioning using the repository's existing CI
 setup before validation. This example expects locked dependencies to be installed.
@@ -217,17 +267,20 @@ separate, non-required job.
 
 ```yaml
 name: CI
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main] # the default branch
 permissions:
   contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       # Insert the existing project dependency/cache setup here.
       - name: Check affected apps
         env:

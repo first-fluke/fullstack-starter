@@ -11,13 +11,15 @@ vendors:
     output_format: "json"
     auto_approve_flag: "--dangerously-skip-permissions"
     model_flag: "--model"
-    default_model: "sonnet"
+    # No default_model: without a preset or `agents:` override, Claude Code
+    # starts on the user's own default model.
     # JSON output parsing
     response_jq: ".result"
     isolation_method: "flags"
 
   # Codex runs in its workspace-write sandbox. oma also enables network and
-  # grants the project root, the OMA state home (~/.oma), and existing
+  # grants the project root, its .agents/results and .agents/state (Codex keeps
+  # the rest of .agents read-only), the OMA state home (~/.oma), and existing
   # package-manager caches. This file is replaced by `oma update`; choose
   # another mode durably with OMA_CODEX_SANDBOX=read-only|workspace-write|
   # danger-full-access (danger-full-access = no sandbox, no approvals).
@@ -66,6 +68,7 @@ vendors:
     isolation_method: "directory"
 
   # Cursor Agent headless CLI: `cursor agent -p …` (--print). Prompt is positional.
+  # OMA starts `cursor-agent -p …` when `cursor` is not on PATH.
   # Models: run `cursor agent models` (legacy fallback: `cursor agent --list-models`).
   # `auto` lets Cursor route to an available model (quota-friendly); pin to a specific
   # id (e.g. composer-2.5, composer-2.5-fast) for reproducibility.

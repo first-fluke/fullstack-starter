@@ -5,10 +5,10 @@ Use the task's scope, existing project conventions, and acceptance criteria. Fol
 
 ## Step 1: Analyze
 - Read the task requirements carefully
-- Read `DESIGN.md` if present at the project root; treat Section 9 (Agent Prompt Guide) as authoritative component spec
+- Read `DESIGN.md` if present at the project root; treat its front-matter tokens and Agent Prompt Guide as the authoritative component spec
 - Identify which components, pages, and hooks are needed
-- Inspect existing structure and relevant symbols via `../../_shared/core/code-intelligence.md`; if the configured provider is unavailable, use native search only for paths outside this project or ignored paths
-- Review existing patterns: reference search for `Button` through the configured provider to understand usage conventions. Native search is only for paths outside this project or ignored paths.
+- Inspect existing structure and relevant symbols as `../../_shared/core/code-intelligence.md` says
+- Review existing patterns: reference search for `Button` to understand usage conventions
 - List assumptions; ask if unclear
 
 ## Step 2: Plan
@@ -36,12 +36,10 @@ Use the task's scope, existing project conventions, and acceptance criteria. Fol
 ## Step 4: Verify
 Select the checks relevant to the change. Run commands only when the user or the active workflow requires it; report the rest as not verified.
 - Check applicable items in `resources/checklist.md`
-- Use `../../_shared/core/common-checklist.md` only for cross-domain verification
 - Check TypeScript strict mode: no errors
 - For `tdd` tasks, append the `TDD_EVIDENCE` block (test command, RED, GREEN) to the result file per `../../_shared/core/test-approach.md`
 - Verify responsive design at the task's target breakpoints (checklist §Styling)
 - Test keyboard navigation and screen reader compatibility
-- For a new or substantially changed admin console, dashboard, SaaS product UI, or internal tool, follow the [recommended product-interface review](../../oma-design/resources/product-interface-review.md). Record its outcome as `resources/checklist.md` describes.
 
 ## On Error
 See `resources/error-playbook.md` for recovery steps.

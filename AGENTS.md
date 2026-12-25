@@ -6,11 +6,20 @@ Follow `.agents/skills/_shared/core/execution-policy.md` for authorization, clar
 
 - **SSOT**: Do not modify `.agents/` definitions (skills, workflows, rules, agents, config) directly. Run outputs under `.agents/results/` and `.agents/state/` are generated artifacts and may be written.
 - **Response language**: The user's prompt language wins; use `language` in `.agents/oma-config.yaml` only when the prompt carries no language signal, then English.
-- **Skills**: Read the relevant `.agents/skills/{name}/SKILL.md` when needed.
+- **Skills**: Before you start a task, open the `SKILL.md` of the skill that owns it (`.agents/skills/{name}/`), even when the user names none:
+  - a crash or wrong behavior: `oma-debug`
+  - commit, push, merge, branches: `oma-scm`
+  - look over changes, or check them before a release: `oma-qa`
+  - server code: `oma-backend`
+  - web pages: `oma-frontend`
+  - restructuring: `oma-refactor`
+  - docs: `oma-docs`
+  - what customers say, trends, competitors: `oma-market`
+  - other work: the table in `.agents/skills/_shared/core/skill-routing.md`
 - **Subagents**:
   - claude: Same-vendor native dispatch via Claude Code Agent tool with `.claude/agents/{name}.md`; cross-vendor fallback via `oma agent spawn`
-  - codex: Same-vendor native dispatch via Codex custom agents in `.codex/agents/{name}.toml`; cross-vendor fallback via `oma agent spawn`. A role file without `model` runs on your model: spawn `docs-curator` and `research-explorer` with the fastest model the spawn tool lists as available, and leave `model` unset otherwise. Never invent a model name. When available, call `close_agent` after collecting the completed agent's result and finishing any follow-up with it.
-  - cursor: `@agent-name` (defined in `.cursor/agents/`)
+  - codex: Same-vendor native dispatch via Codex custom agents in `.codex/agents/{name}.toml`; cross-vendor fallback via `oma agent spawn`. A native agent has your permissions: start a reviewer, who must not edit, with `oma agent spawn {agent} {prompt} {sessionId} --vendor codex --read-only`. A role file without `model` runs on your model: spawn `docs-curator` and `research-explorer` with the fastest model the spawn tool lists as available, and leave `model` unset otherwise. Never invent a model name. When available, call `close_agent` after collecting the completed agent's result and finishing any follow-up with it.
+  - cursor: Same-vendor native dispatch via the `Task` tool with `subagent_type: {name}` (roles in `.cursor/agents/`, for Grok Build 2 in `.grok/agents/`); cross-vendor fallback via `oma agent spawn`. `qa-reviewer` and `research-explorer` in `.cursor/agents/` can write nothing: run `oma agent begin` for them before they start. When the answer comes, save its report in `.agents/results/`, write the JSON after `OMA_RESULT_JSON:` to the claim path, and run `oma agent finish`.
   - qoder: Use Qoder's native Agent tool for same-vendor subagents; cross-vendor fallback via `oma agent spawn`
   - qwen: Same-vendor native dispatch via Qwen Code subagents in `.qwen/agents/{name}.md`; cross-vendor fallback via `oma agent spawn`
   - pi: pi has no native subagent API; use `oma agent spawn {agent} {prompt} {sessionId} --vendor pi` for CLI subprocess dispatch
@@ -21,12 +30,13 @@ Follow `.agents/skills/_shared/core/execution-policy.md` for authorization, clar
 
 ## Completion
 
-- Prioritize completing the outcome the user wants. Finish approved-scope changes, verification, and delivery autonomously.
+- Prioritize completing the outcome the user wants. Finish approved-scope changes and delivery autonomously.
 - Preserve existing functionality, permissions, and accessibility. Do not reduce or restrict anything unrequested for the sake of least privilege, safety, or cleanup.
 - Do not add unrequested limitations, disclaimers, warnings, or approval steps to code, docs, products, or answers.
 - When you find a concrete problem, find a way to solve it and proceed. Do not stop work or shrink the goal because of speculative risk.
 - Do not repeatedly ask about already-approved work or ordinary implementation choices. Ask only when a user decision is genuinely required.
-- Perform the verification the change requires, and proceed to completion once it passes. Do not keep adding verification or review.
+- Run tests, type checks, linters or builds only when the user or the active workflow asks for them. Otherwise say what was not verified.
+- Do not keep adding verification or review.
 - Report centered on the completed result and the evidence confirming it. State actual failures or incomplete required work briefly and accurately.
 
 ## Per-Agent Dispatch
@@ -39,7 +49,7 @@ Use Serena v2 REPL for code search and discovery. Get a session ID from `initial
 
 ## Workflows
 
-Run workflows only when explicitly requested or detected by a hook; never self-initiate. Read and follow `.agents/workflows/{name}.md`. Continue active workflows until complete or explicitly cancelled.
+Run workflows only when explicitly requested or detected by a hook; never self-initiate. Read and follow `.agents/workflows/{name}.md`. Continue active workflows until complete or explicitly cancelled. After a context compaction, first read again the file of the workflow or skill that you are following, and the files it tells you to read.
 
 ## Project Rules
 

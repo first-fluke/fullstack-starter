@@ -12,21 +12,22 @@ requirement in a workflow or skill.
    session. Project-root tracking and exclude maintenance belong to
    `oma install` / `oma update`; if the provider reports the repository as
    untracked, tell the user to run `oma update`.
-4. If the provider is unavailable, has no applicable tool, or times out, use
-   native search only for paths outside this project or ignored paths, and
-   list repository paths via `git ls-files` with scoped file reads (`Read` or
-   non-recursive single-file `grep -n`). Do not retry timed-out MCP calls or
-   search project source with recursive native tools as a substitute. When
-   `$OMA_HOME/state/code-intelligence-unavailable.json` marks a daemon failure
-   (or `OMA_CODE_INTELLIGENCE_UNAVAILABLE=1` is set), the PreToolUse guard
-   automatically fails open so the session is not deadlocked. Record the
-   fallback and its limits in the result.
+4. While the provider answers, use native search only for paths outside this
+   project or ignored paths. If it is unavailable, has no applicable tool, or
+   times out, do not retry the call: search project source with native tools
+   (`rg`, `grep -rn`) as soon as the PreToolUse guard lets them through. The
+   guard opens when `$OMA_HOME/state/code-intelligence-unavailable.json` marks a
+   daemon failure, or with `OMA_CODE_INTELLIGENCE_UNAVAILABLE=1`. While it is
+   closed, list repository paths via `git ls-files` and read single files
+   (`Read` or non-recursive `grep -n`). Record the fallback and its limits in
+   the result, and go back to the provider when it answers again.
 5. The `code-intelligence-guard` PreToolUse hook enforces this contract while a
    provider is configured (`providers.code_intelligence_guard: block`, the
    default): native `Grep` / `Glob` and recursive shell search (`rg`, `grep -r`,
    `find -name`, `git grep`) are denied and the reason names the provider tool
-   to use. Searches whose entire scope is a confirmed exclusion or outside the
-   project already pass. The hook does not name a bypass for project source.
+   to use. A filter on a pipe (`… | rg x`) and a search of named files pass, and
+   so do searches whose entire scope is a confirmed exclusion or outside the
+   project. The hook does not name a bypass for project source.
 
 The fallback is valid evidence when it covers the requested scope; it is not a
 reason to stop independent work or to silently switch to another provider.

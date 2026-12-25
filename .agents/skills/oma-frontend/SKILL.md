@@ -3,48 +3,10 @@ name: oma-frontend
 description: "Implement or modify web UI in React, Next.js, or Angular. Use for components, pages, styles, forms, and frontend state or data flows."
 ---
 
-# Frontend Agent - UI/UX Specialist
+# Frontend
 
-## Scheduling
-
-### Goal
-Build, modify, and verify React/Next.js or Angular TypeScript user interfaces that follow project architecture, design-system constraints, accessibility expectations, and existing frontend conventions.
-
-### Intent signature
-- User asks for UI, component, page, layout, CSS, Tailwind, shadcn, form, interaction, client state, or frontend API integration work.
-- User needs browser-facing implementation in a React/Next.js or Angular TypeScript codebase.
-- User asks for Angular component, directive, service, route, signal, or RxJS stream work.
-
-### When to use
-- Building user interfaces and components
-- Client-side logic and state management
-- Styling and responsive design
-- Form validation and user interactions
-- Integrating with backend APIs
-
-### When NOT to use
-- Backend API implementation → use Backend Agent
-- Database access, migrations, or ORM setup → use Backend Agent
-- Auth server setup (better-auth server library, DB adapters) → use Backend Agent
-- Native mobile development → use Mobile Agent
-
-### Expected inputs
-- Target page, component, flow, or UI behavior
-- Existing app structure, design tokens, component library, i18n files, and API contracts
-- Acceptance criteria and target responsive states
-
-### Expected outputs
-- Frontend code changes in pages, components, hooks, styles, tests, or wrappers
-- UI that respects project tokens, i18n, server/client boundaries, and accessibility expectations
-- Verification performed, and any relevant lint, typecheck, test, or browser check that was not run
-
-### Dependencies
-- React, Next.js, TypeScript, TailwindCSS v4, and `shadcn/ui` — or Angular + signals + RxJS in Angular projects (`resources/angular-rules.md`)
-- Project sources of truth for design tokens, i18n strings, and shared utilities
-- `resources/execution-protocol.md`, `resources/checklist.md`, and the stack references listed under Stack Reference, each loaded on its trigger
-- Conditional visual implementation routes and shared interaction-quality guidance; load only for the affected capability.
-- The shadcn CLI, or shadcn registry MCP tools when connected, and the libraries in the Libraries table
-- The project's lint, typecheck, test, and browser-inspection commands
+For web interfaces in React, Next.js or Angular, built the way the project builds them already.
+Backend APIs, database access and the server side of a login belong to `oma-backend`, native apps to `oma-mobile`.
 
 ## Structural Flow
 
@@ -62,15 +24,11 @@ Build, modify, and verify React/Next.js or Angular TypeScript user interfaces th
 - If a check that was run fails, fix before handoff or report the blocker.
 - If required shadcn registry access fails, use existing local components or document fallback.
 
-### Exit
-- Success: UI works across target responsive states, required checks pass, and checks not run are reported.
-- Partial success: missing assets, backend contracts, or verification gaps are explicit.
-
 ## Logical Operations
 
 ### Canonical workflow path
 1. Identify the target route, component, state boundary, design-system constraints, UI requirements, and acceptance criteria. State assumptions where design tokens, i18n sources, or API contracts are unavailable.
-2. Locate files and inspect symbols or content with the configured code-intelligence provider (operations: `../_shared/core/code-intelligence.md`). If it does not know the language of a file, search for the name instead. Native search is limited to the provider exclusions and non-code paths permitted by the project's search policy.
+2. Locate files and inspect symbols or content with the configured code-intelligence provider. `../_shared/core/code-intelligence.md` lists its operations and says what to do when it does not know a language or does not answer.
 3. Read the existing components, routes, hooks, styles, tokens, i18n keys, APIs, and shadcn availability before adding components or utilities.
 4. Decide whether the work belongs in Server Components, Client Components, wrappers, hooks, or styles.
 5. For a specialized visual capability, use `resources/specialized-visual-implementation.md`. For affected motion, touch, component feedback, or interaction performance, use `../_shared/ui-interaction-quality.md`. Ordinary UI work does not preload these paths.
@@ -90,8 +48,8 @@ Apply framework, library, architecture, and data-model defaults only when the ta
 3. Check the applicable checklist items before handoff and report what was verified and what was not.
 4. **Self-describing file names**: every new file follows the File Naming convention in `../../rules/frontend.md` §Naming Conventions — domain + role readable from the basename alone (`order-summary-card.tsx`, `use-order-polling.ts`, `cart.atoms.ts`). Grab-bag names (`utils.ts`, `helpers.ts`, `misc.ts`) and version suffixes (`*-v2`, `*-final`) are banned.
 5. Use the project's Link prefetch policy; adjust specific routes only when measured behavior or the task requires it.
-6. **Angular projects follow `resources/angular-rules.md`**: standalone components + `OnPush` + signals-first, `inject()` DI, lazy routes, new control flow. **Any non-trivial RxJS pipeline MUST ship with a marble test (`TestScheduler` from `rxjs/testing`)** — a stream without a marble test fails review. React/Next.js-specific rules (shadcn workflow, `proxy.ts`, Libraries table below) do not apply in Angular projects.
-7. **No prop drilling**: before adding or extending a prop, trace the whole value path across files from owner to reader using the configured code-intelligence provider. A chain crossing 3 or more component boundaries through forward-only intermediates is drilling. Use the first applicable strategy: (1) read server state from TanStack Query or URL state from nuqs directly where consumed; (2) use the project's Jotai atoms or Zustand store only for genuine shared client state (add one if the project has neither); (3) use composition through `children` or slots. Do not move server or URL state into a client store, require all three strategies, or deepen the chain. Full rule: `../../rules/frontend.md` §Core Rules 7.
+6. **Angular projects follow `resources/angular-rules.md`**: standalone components + `OnPush` (the default from Angular 22) + signals-first, `inject()` DI, lazy routes, new control flow. **Any non-trivial RxJS pipeline MUST ship with a marble test (`TestScheduler` from `rxjs/testing`)** — a stream without a marble test fails review. React/Next.js-specific rules (shadcn workflow, Libraries table below) do not apply in Angular projects.
+7. **No prop drilling**: before adding or extending a prop, trace the whole value path across files from owner to reader using the configured code-intelligence provider. A chain crossing 3 or more component boundaries through forward-only intermediates is drilling. Use the first applicable strategy: (1) read server state from TanStack Query or URL state from nuqs directly where consumed; (2) use composition through `children` or slots; (3) only when composition does not fit, use the project's Jotai atoms or Zustand store for genuine shared client state (add one if the project has neither, and report it). Do not move server or URL state into a client store, require all three strategies, or deepen the chain. Full rule: `../../rules/frontend.md` §Core Rules 7.
 
 ### Libraries
 
@@ -132,7 +90,7 @@ When a shadcn MCP server is connected, its registry search, example, and add-com
 
 ### UI Implementation (Shadcn/UI)
 
-- **Usage**: Prefer strict shadcn primitives (`Card`, `Sheet`, `Typography`, `Table`) over `div` or generic classes.
+- **Usage**: Prefer strict shadcn primitives (`Card`, `Sheet`, `Table`) over `div` or generic classes. Text styles are Tailwind classes; shadcn has no `Typography` component to install.
 - **Responsiveness**: Use `Drawer` (mobile) vs `Dialog` (desktop) via `useResponsive`.
 <!-- oma-docs:ignore-start -->
 - **Customization**: Treat `components/ui/*` as read-only. Create wrappers (e.g., `components/common/ProductButton.tsx`) or use `cva` composition. Never edit `components/ui/button.tsx` directly.
@@ -144,6 +102,14 @@ When a shadcn MCP server is connected, its registry search, example, and add-com
 - **Design Tokens**: the project's token source (`packages/design-tokens` or equivalent); never hardcode colors
 - **i18n strings**: the project's i18n source (`packages/i18n` or equivalent); never hardcode UI text
 - **Custom utilities**: check `es-toolkit` first; if implementing custom logic, use the project or task coverage target and risk-relevant tests
+
+### Stack Detection
+
+<!-- oma-docs:ignore-start -->
+1. **Project files first**: read `package.json`, the lockfile and the existing components.
+2. **Stack reference second**: use `stack/` when `/stack-set` has written it (`stack.yaml`, `tech-stack.md`, `snippets.md`, `component-template.*`); for Angular it may be in `../angular-developer/stack/`. Treat it as supplementary reference — the project's own code wins.
+3. **No `stack/`**: use the files under Stack Reference, or suggest running `/stack-set`.
+<!-- oma-docs:ignore-end -->
 
 ### Stack Reference
 
@@ -171,6 +137,5 @@ To extend: add `resources/<name>.md` and append a row above.
 - Error recovery: `resources/error-playbook.md`
 - Context loading: `../_shared/core/context-loading.md`
 - Clarification: `../_shared/core/clarification-protocol.md`
-- Context budget: `../_shared/core/context-budget.md`
-- Lessons learned: `../_shared/core/lessons-learned.md` (matching prior failure or requested retrospective)
+- Lessons learned: `../_shared/conditional/experiments.md` (matching prior failure or requested retrospective)
 - Observability handoff: `../oma-observability/SKILL.md` §Integrations — Core Web Vitals targets and browser-to-backend trace correlation

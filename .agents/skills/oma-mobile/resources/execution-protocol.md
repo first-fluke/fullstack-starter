@@ -5,15 +5,15 @@ Use the task's scope, existing project conventions, and acceptance criteria. Fol
 
 ## Step 1: Analyze
 - Read the task requirements carefully
-- Identify target platform: check for `Package.swift` (Swift iOS), `settings.gradle.kts` + `com.android.application` plugin (Kotlin Android), `pubspec.yaml` (Flutter), or `package.json` + `react-native` dep (React Native)
+- Identify target platform: check for `*.xcodeproj`, `*.xcworkspace` or `Package.swift` with neither `pubspec.yaml` nor `react-native` (Swift iOS), `settings.gradle.kts` + `com.android.application` plugin (Kotlin Android), `pubspec.yaml` (Flutter), or `package.json` + `react-native` dep (React Native)
 <!-- oma-docs:ignore-start -->
 - Resolve the stack reference: when this skill has a `stack/` directory (written by `/stack-set`), use `stack/stack.yaml`, `stack/tech-stack.md`, and `stack/snippets.md`; otherwise use the detected platform's `variants/<platform>/` files
-- **If Swift (Package.swift detected)**: identify which `Features/` modules are affected; check for `Core/Networking/openapi.yaml`
+- **If Swift**: identify which `Features/` modules are affected; check for `Core/Networking/openapi.yaml`
 <!-- oma-docs:ignore-end -->
 - **If Kotlin Android**: identify which `ui/<feature>` slices are affected; read the `openApiGenerate {}` block in `app/build.gradle.kts` for the spec path and generated packages; find the Hilt module that constructs the generated `*Api` (Ktor engine lives there, not in repositories)
 - **If Flutter**: identify screens, widgets, and Riverpod/Bloc providers
 - **If React Native**: identify screens, query/mutation hooks (`src/features/*/queries.ts`), Zustand stores, and navigation types
-- Explore existing code through the configured `code_intelligence` capability. If it is unavailable or times out, do not native-search feature roots. Native search is only for paths outside this project or ignored paths; record that limit.
+- Explore existing code as `../../_shared/core/code-intelligence.md` says
 - Determine platform-specific requirements (iOS HIG vs Material Design 3)
 - List assumptions; ask if unclear
 
@@ -43,7 +43,6 @@ Use the task's scope, existing project conventions, and acceptance criteria. Fol
 <!-- oma-docs:ignore-start -->
 - Select the relevant checks (the `verify:` commands in `stack/stack.yaml` when present, otherwise the variant's); run them only when the user or the active workflow requires it, and report what was not verified
 <!-- oma-docs:ignore-end -->
-- Use `../../_shared/core/common-checklist.md` only for cross-domain verification
 - For `tdd` tasks, append the `TDD_EVIDENCE` block (test command, RED, GREEN) to the result file per `../../_shared/core/test-approach.md`
 - Verify supported target platforms; native Swift iOS does not require Android checks and native Kotlin Android does not require iOS checks. Respect the build policy when selecting tests (Gradle test tasks compile Kotlin).
 - Verify 60fps performance (no jank)

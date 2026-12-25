@@ -23,7 +23,7 @@ Each `variants/{platform}/` directory contains:
   reads the project manifest at `../stack/stack.yaml`, not this file.
 <!-- oma-docs:ignore-end -->
 - **`tech-stack.md`** — human-readable narrative reference (`stack.yaml` wins on
-  conflict).
+  conflict). It opens with `## Guardrails`: the platform rules `SKILL.md` sends to.
 - **`snippets.md`** — numbered code patterns, including the data/repository
   layer and the repository-layer response cache when required.
 
@@ -45,8 +45,9 @@ in the variant, not in `resources/`.
 <!-- oma-docs:ignore-start -->
 Use the project's `../stack/` directory when it exists: `/stack-set` writes it
 from the detected codebase, seeded from the matching variant (adapt, never
-blind-copy). Otherwise detect the platform from the project manifest
-(`Package.swift`, `settings.gradle.kts` + `com.android.application`,
-`pubspec.yaml`, `package.json` + `react-native`) and read the matching
-`variants/{platform}/` directly.
+blind-copy). Otherwise detect the platform from the project files
+(`*.xcodeproj` / `*.xcworkspace` / `Package.swift` without Flutter or React
+Native, `settings.gradle.kts` + `com.android.application`, `pubspec.yaml`,
+`package.json` + `react-native`) and read the matching `variants/{platform}/`
+directly.
 <!-- oma-docs:ignore-end -->

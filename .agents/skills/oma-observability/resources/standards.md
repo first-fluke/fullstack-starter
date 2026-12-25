@@ -11,7 +11,7 @@ This file defines the normative standards baseline for the `oma-observability` s
 
 Other files cite this document for these rules. Load it when one of these questions is in play.
 
-**Version currency (the only such statement in this skill):** no file pins an OpenTelemetry spec, semconv, or tool version. Attribute names and tiers below follow the semantic-conventions registry as written here; resolve the live registry (<https://opentelemetry.io/docs/specs/semconv/>) and the deployed SDK and Collector versions at use time, and treat a mismatch as a finding. Resolve tool and chart versions at use time as well.
+**Version currency (the only such statement in this skill):** no file pins an OpenTelemetry spec, semconv, or tool version, except `signals/llm.md`, because the `gen_ai.*` names change between releases. Attribute names and tiers below follow the semantic-conventions registry as written here; resolve the live registry (<https://opentelemetry.io/docs/specs/semconv/>) and the deployed SDK and Collector versions at use time, and treat a mismatch as a finding. Resolve tool and chart versions at use time as well.
 
 ---
 
@@ -44,7 +44,7 @@ Key constraints:
 
 W3C Trace Context defines the `traceparent` and `tracestate` HTTP headers that establish a distributed trace across service boundaries. Level 1 is the production-stable baseline. Check the Level 2 document's current maturity before depending on its additions.
 
-Mandatory propagation rule: every outbound HTTP/gRPC call MUST forward `traceparent`. Stripping it silently is an anti-pattern.
+Mandatory propagation rule: every HTTP/gRPC call between your own services MUST forward `traceparent`; an external vendor gets it only when it is on the allowlist (`boundaries/cross-application.md` §9). Behind a service that strips it, a new trace starts, and nobody can follow the request; assert the header in an integration test.
 
 Vendor header compatibility reference (informative; the full matrix is in `boundaries/cross-application.md`):
 - AWS X-Ray: `X-Amzn-Trace-Id`; bridge via the OTel X-Ray propagator
@@ -74,15 +74,15 @@ Source: <https://opentelemetry.io/docs/specs/semconv/general/attribute-requireme
 
 | Tier | Groups | Production use |
 |------|--------|----------------|
-| Stable | `service.*`, `host.*`, `cloud.*`, `k8s.*` (core), `http.*`, `db.*` (core), `rpc.*` (core spans and metrics), `network.*` (core), `error.*`, `deployment.environment.name` | Yes, without caveat |
+| Stable | `service.*`, `k8s.*` (core), `http.*`, `db.*` (core), `rpc.*` (core spans and metrics), `network.*` (core), `error.*`, `deployment.environment.name` | Yes, without caveat |
 | Release Candidate (RC) | `feature_flag.*` (evaluation event) | Yes, expect minor changes |
-| Development | `messaging.*`, `db.client.connection.*` metrics, `tls.*`, `network.connection.type` / `.subtype`, profiles (OTEP 0239) | Test environments; production use requires change-tolerance; not for production SLOs |
+| Development | `host.*`, `cloud.*`, `messaging.*`, `db.client.connection.*` metrics, `tls.*`, `network.connection.type` / `.subtype`, `gen_ai.*`, profiles (OTEP 0239) | Names may change: production use requires change-tolerance; not for production SLOs |
 
 Notes:
 - `network.*` core attributes (e.g., `network.protocol.name`, `network.transport`) are Stable. `network.connection.type` and `network.connection.subtype` are Development.
 - `tls.*` attributes are Development. For TLS deep inspection, use Wireshark or vendor-specific TLS tooling rather than OTel attributes.
 - The OTel profiling signal ([OTEP 0239](https://github.com/open-telemetry/oteps/blob/main/text/profiles/0239-profiles-data-model.md)) is Development. Parca and Pyroscope run in production on their own formats. Mark any profiling-related SLOs as experimental.
-- `gen_ai.*` is out of scope for this skill (LLM ops; see `SKILL.md` "When NOT to use").
+- `gen_ai.*` has a repository of its own, `open-telemetry/semantic-conventions-genai`. Names and rules: `signals/llm.md`.
 
 Attribute names this skill uses for commonly renamed concepts:
 
@@ -156,9 +156,9 @@ span.start_time <= span.end_time
 
 A parent span may end before an asynchronous child completes; the OTel Trace API explicitly allows children to continue after their parent ends. Parent/child interval containment is not a validity invariant or clock-drift detector. Investigate suspicious cross-host ordering using measured clock offsets and the actual synchronous/asynchronous operation semantics. See `resources/meta-observability.md` Section B and <https://opentelemetry.io/docs/specs/otel/trace/api/>.
 
-### Anti-pattern
+### Monitoring
 
-NTP drift left unmonitored is catalogued in `resources/anti-patterns.md` §H: waterfall charts appear causally wrong, leading engineers to chase phantom race conditions. Monitor node-level NTP offset alongside Collector health.
+Monitor the clock offset of every node (`resources/meta-observability.md` Section B). Without it, waterfall charts look causally wrong, and engineers chase race conditions that do not exist.
 
 ---
 

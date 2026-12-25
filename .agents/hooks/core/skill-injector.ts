@@ -35,7 +35,14 @@ const MAX_SKILLS = 3;
 // ── Config Loading ────────────────────────────────────────────
 
 interface SkillsTriggerConfig {
-  skills?: Record<string, { keywords: Record<string, string[]> }>;
+  skills?: Record<
+    string,
+    {
+      keywords: Record<string, string[]>;
+      /** Phrases in which a trigger of the skill means something else. */
+      exceptIn?: string[];
+    }
+  >;
 }
 
 /**
@@ -49,16 +56,19 @@ const TRIGGERS = embeddedTriggers as unknown as SkillsTriggerConfig;
 /**
  * Boundaries depend only on the trigger itself (same rule as
  * keyword-detector): ASCII triggers need word boundaries, triggers containing
- * non-ASCII text match as substrings. The configured response language must
- * not strip boundaries — `language: ko` used to make "work" match "network".
+ * non-ASCII text match as substrings, but not in the middle of an ASCII word
+ * ("api 만들어줘"). The configured response language must not strip
+ * boundaries — `language: ko` used to make "work" match "network".
  */
 export function buildTriggerPatterns(triggers: string[]): RegExp[] {
   return triggers.map((kw) => {
     const escaped = escapeRegex(kw).replace(/\s+/g, "\\s+");
-    if (/[^\p{ASCII}]/u.test(kw)) {
-      return new RegExp(escaped, "i");
-    }
-    return new RegExp(`\\b${escaped}\\b`, "i");
+    // No word boundary stands before or after a sign: ".deepsec" follows a
+    // space, and "TypeError:" ends in one.
+    const left = /^\w/.test(kw) ? "\\b" : "";
+    const ascii = !/[^\p{ASCII}]/u.test(kw);
+    const right = ascii && /\w$/.test(kw) ? "\\b" : "";
+    return new RegExp(`${left}${escaped}${right}`, "i");
   });
 }
 
@@ -146,11 +156,12 @@ export interface SkillMatch {
 interface CompiledSkillTriggers {
   triggers: string[];
   patterns: RegExp[];
+  exceptIn: RegExp[];
 }
 
 // Compiled per config object and skill name. The embedded config is a single
 // shared object, so every prompt after the first reuses the compiled regexes
-// (none use the `g` flag, so test() is stateless).
+// (matchAll works on a copy, so the `g` flag keeps no state in them).
 const compiledSkillCache = new WeakMap<
   SkillsTriggerConfig,
   Map<string, CompiledSkillTriggers | null>
@@ -172,11 +183,70 @@ function compiledTriggersFor(
   if (jsonEntry) {
     const triggers = collectLangEntries(jsonEntry.keywords);
     if (triggers.length > 0) {
-      compiled = { triggers, patterns: buildTriggerPatterns(triggers) };
+      const everywhere = (phrases: string[]) =>
+        buildTriggerPatterns(phrases).map(
+          (pattern) => new RegExp(pattern, "gi"),
+        );
+      compiled = {
+        triggers,
+        patterns: everywhere(triggers),
+        exceptIn: everywhere(jsonEntry.exceptIn ?? []),
+      };
     }
   }
   perConfig.set(skillName, compiled);
   return compiled;
+}
+
+interface TriggerPlace {
+  skill: SkillEntry;
+  trigger: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * The places of all triggers in the prompt, without those inside a longer one:
+ * "커밋 전에 린트" asks oma-dev-workflow, not the "커밋" of oma-scm. A trigger
+ * that overlaps a phrase with another meaning does not count: "도커 이미지
+ * 만들어" asks for no picture.
+ */
+function triggerPlaces(
+  prompt: string,
+  skills: SkillEntry[],
+  config: SkillsTriggerConfig,
+): TriggerPlace[] {
+  const places: TriggerPlace[] = [];
+  for (const skill of skills) {
+    const compiled = compiledTriggersFor(config, skill.name);
+    if (!compiled) continue;
+    const excepted = compiled.exceptIn.flatMap((pattern) =>
+      [...prompt.matchAll(pattern)].map((match) => ({
+        start: match.index,
+        end: match.index + match[0].length,
+      })),
+    );
+    compiled.patterns.forEach((pattern, i) => {
+      const trigger = compiled.triggers[i] ?? "";
+      for (const match of prompt.matchAll(pattern)) {
+        const start = match.index;
+        const end = start + match[0].length;
+        if (excepted.some((other) => start < other.end && end > other.start))
+          continue;
+        places.push({ skill, trigger, start, end });
+      }
+    });
+  }
+
+  places.sort((a, b) => a.start - b.start || b.end - a.end);
+  let outer = { start: -1, end: -1 };
+  return places.filter((place) => {
+    const inside =
+      place.end <= outer.end &&
+      (place.start > outer.start || place.end < outer.end);
+    if (!inside) outer = place;
+    return !inside;
+  });
 }
 
 export function matchSkills(
@@ -184,39 +254,31 @@ export function matchSkills(
   skills: SkillEntry[],
   config: SkillsTriggerConfig,
 ): SkillMatch[] {
-  const matches: SkillMatch[] = [];
-
-  for (const skill of skills) {
-    const compiled = compiledTriggersFor(config, skill.name);
-    if (!compiled) continue;
-
-    const { triggers: allTriggers, patterns } = compiled;
-    const matched: string[] = [];
-    let score = 0;
-
-    for (let i = 0; i < patterns.length; i++) {
-      const pattern = patterns[i];
-      const trigger = allTriggers[i];
-      if (pattern && trigger && pattern.test(prompt)) {
-        matched.push(trigger);
-        score += 10;
-      }
-    }
-
-    if (score > 0) {
-      matches.push({
-        name: skill.name,
-        relPath: skill.relPath,
-        score,
-        matchedTriggers: matched,
-      });
-    }
+  const matches = new Map<string, SkillMatch>();
+  for (const { skill, trigger } of triggerPlaces(prompt, skills, config)) {
+    const { name, relPath } = skill;
+    const match = matches.get(name) ?? {
+      name,
+      relPath,
+      score: 0,
+      matchedTriggers: [],
+    };
+    matches.set(name, match);
+    if (match.matchedTriggers.includes(trigger)) continue;
+    match.score += 10;
+    match.matchedTriggers.push(trigger);
   }
 
-  matches.sort((a, b) =>
-    b.score !== a.score ? b.score - a.score : a.name.localeCompare(b.name),
-  );
-  return matches.slice(0, MAX_SKILLS);
+  const longest = (match: SkillMatch) =>
+    Math.max(...match.matchedTriggers.map((trigger) => trigger.length));
+  return [...matches.values()]
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        longest(b) - longest(a) ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, MAX_SKILLS);
 }
 
 // ── Workflow Guard ────────────────────────────────────────────

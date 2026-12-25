@@ -94,7 +94,7 @@ Antigravity가 자동으로 요청을 스킬에 매칭시킵니다. 스킬을 �
 - "3 strikes" 에스컬레이션 규칙의 에러 복구 플레이북
 - 구조화된 다단계 분석을 위한 추론 템플릿
 - Flash/Pro 모델 등급별 컨텍스트 예산 관리
-- `verify.sh`를 통한 자동 검증
+- `oma verify agent`를 통한 자동 검증
 - 크로스 세션 교훈 누적 시스템
 
 ### Agent Manager UI

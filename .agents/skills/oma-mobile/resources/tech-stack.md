@@ -4,7 +4,8 @@ Per-platform tech stacks live under `variants/{platform}/`, mirroring
 `oma-backend/variants/`. Each variant owns its own `stack.yaml`,
 `tech-stack.md`, and `snippets.md`. This file holds only the cross-platform
 index and the shared response-cache contract; the cross-platform rules
-themselves are the SKILL.md guardrails.
+themselves are the SKILL.md guardrails, and the rules of one platform are under
+`## Guardrails` in its `tech-stack.md`.
 
 ## Platform Variants
 
@@ -18,8 +19,9 @@ themselves are the SKILL.md guardrails.
 Stack selection: when the skill has a `stack/` directory, it is the project's
 stack — `/stack-set` generates it from the detected codebase, seeded from the
 matching variant, and `oma verify agent mobile` reads its `stack.yaml`. Without
-`stack/`, detect the platform from project files (`Package.swift` /
-`settings.gradle.kts` + `com.android.application` / `pubspec.yaml` /
+`stack/`, detect the platform from project files (`*.xcodeproj` /
+`*.xcworkspace` / `Package.swift` without Flutter or React Native,
+`settings.gradle.kts` + `com.android.application`, `pubspec.yaml`,
 `package.json` + `react-native`) and read the matching variant directly.
 
 ## Stack at a glance
@@ -29,7 +31,7 @@ matching variant, and `oma verify agent mobile` reads its `stack.yaml`. Without
 | Language | Swift 6+ | Kotlin 2.2.10+ | Dart 3.13+ | TypeScript (strict) |
 | UI | SwiftUI | Jetpack Compose / Material 3 | Flutter / Material 3 | React Native |
 | State | Observation (`@MainActor @Observable`) | `ViewModel` + `StateFlow` (Hilt) | Riverpod 3 | Zustand 5 (client) + TanStack Query 5 (server) |
-| Navigation | NavigationStack | Navigation Compose (type-safe routes) | GoRouter 17 | React Navigation v7 |
+| Navigation | NavigationStack | Navigation Compose (type-safe routes) | GoRouter 18 | React Navigation v7 |
 | HTTP transport | URLSession | Ktor Client (OkHttp engine; MockEngine in tests) | Dio | Axios |
 | API/data layer | swift-openapi-generator | openapi-generator `kotlin`/`jvm-ktor` | Repository (Dio) | TanStack Query + `api/` |
 | Response cache (when required) | hyperoslo/Cache | Room repository | Drift offline-first repo | TanStack Query |
@@ -49,6 +51,8 @@ same philosophy across platforms, different idiomatic tooling:
 - **Invalidate on write**: every create/update/delete drops the affected cache
   keys so the next read repopulates.
 - Cache key = operation + params (never URLs); explicit TTL (never infinite).
+- **One account per cache**: the account id is part of the cache key or of the database file name.
+  On logout, drop the cache and the token in memory before the next sign-in.
 - The cache is for transient, server-owned data only. Durable user-owned data
   and secrets stay in the platform's durable store / secure store.
 

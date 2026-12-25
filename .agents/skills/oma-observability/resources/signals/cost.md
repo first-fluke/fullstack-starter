@@ -2,7 +2,7 @@
 
 ## 1. Scope & Boundary
 
-Cost is the 6th signal in the `oma-observability` skill. It sits alongside metrics, logs, traces, profiles, audit, and privacy in the 4 × 4 × 7 coverage matrix.
+Cost is a signal of its own, next to metrics, logs, traces, profiles, audit, and privacy.
 
 **In scope:**
 - Cost as a telemetry signal: metric surface (OpenCost Prometheus exposition), attribution rules, and unit economics
@@ -14,7 +14,7 @@ Cost is the 6th signal in the `oma-observability` skill. It sits alongside metri
 
 **Out of scope:**
 - Full FinOps strategy: procurement, Reserved Instances / Savings Plans, commitment analysis, contract negotiation; see [FinOps Foundation framework](https://www.finops.org/framework/)
-- LLM token-cost observability (prompt versioning, evals, model routing economics); see Langfuse, Arize Phoenix, LangSmith
+- Tokens of language models: see `llm.md`. Prompt versions, evaluations, and the choice of a model: see Langfuse, Arize Phoenix, LangSmith
 - Cluster cost optimization (rightsizing, spot orchestration): see Kubecost commercial tier or CloudZero
 
 **Distinct boundary with `../boundaries/multi-tenant.md §Cost Attribution`:** that file uses cost as a _routing signal_ (tenant chargeback, showback, residency). This file defines cost as a _telemetry signal_; what to collect, how to attribute it, and how to store it. Read both for tenant chargeback work.
@@ -122,7 +122,7 @@ The following query requires a separately implemented monotonic `workload_cost_u
 ```promql
 sum(rate(workload_cost_usd_total{workload="checkout-api"}[1h]))
   /
-sum(rate(http_requests_total{job="checkout-api"}[1h]))
+sum(rate(http_server_request_duration_seconds_count{job="checkout-api"}[1h]))
 ```
 
 Both rates are per second, so the result is USD/request; do not multiply only one side by 3600. An hourly cost gauge must instead be divided by requests/hour.
@@ -211,9 +211,8 @@ Selection guidance (OpenCost, Kubecost, CloudZero, Vantage, and others) is in `.
 | Topic | File |
 |-------|------|
 | Tenant cost chargeback and routing | `../boundaries/multi-tenant.md §Cost Attribution` |
-| Canary cost delta and A/B comparison | `../boundaries/release.md` |
+| Canary cost delta: cost per request of both `service.version`s during the rollout | `../boundaries/release.md` |
 | Cardinality guardrails and top-N cap | `../meta-observability.md` (Section C) |
 | Retention matrix (all signals) | `../meta-observability.md` (Section D) |
 | Cost dashboard RBAC | `privacy.md §11 Backend Access Control (RBAC on Observability Data)` |
 | Vendor selection (FinOps category) | `../vendor-categories.md` category (f) |
-| Coverage matrix with cost column | `../matrix.md` |

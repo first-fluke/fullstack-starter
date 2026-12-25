@@ -103,10 +103,8 @@ Writes `.agents/results/plan-{sessionId}.json`, the task/run-scoped report, and 
 - Error recovery: `resources/error-playbook.md` (ambiguous requirements, unknown codebase, dependency cycle, or unclear stack choice)
 - Task schema: `resources/task-template.json`
 - Ultrawork PLAN gate and review guides: `.agents/workflows/ultrawork/resources/phase-gates.md`, `.agents/workflows/ultrawork/resources/multi-review-protocol.md` (when this skill runs inside the ultrawork workflow, which owns those gates)
-- Human-readable tracker: when running inside the `/plan` workflow, also generate `docs/plans/work/{NNN}-{name}.md` per `.agents/workflows/plan.md`
+- Tracker of a medium or complex plan, and the tech debt tracker: `resources/tracker-template.md`
 - API contract template (SSOT): `../_shared/core/api-contracts/template.md`; write generated contracts to `.agents/results/api-contracts/` (run artifact) or `docs/plans/contracts/` (durable spec)
 - Context loading: `../_shared/core/context-loading.md`
-- Planning depth: `../_shared/core/difficulty-guide.md` (unresolved scope or dependencies)
 - Clarification: `../_shared/core/clarification-protocol.md`
-- Context budget: `../_shared/core/context-budget.md`
-- Lessons learned: `../_shared/core/lessons-learned.md` (matching prior failure or requested retrospective)
+- Lessons learned: `../_shared/conditional/experiments.md` (matching prior failure or requested retrospective)

@@ -86,10 +86,11 @@ Build policy for every scenario below: commands that compile, bundle, or reinsta
 
 **Symptoms**: Compile errors such as `cannot find type 'Client' in scope` or `use of unresolved identifier 'Operations'`; the generator plugin appears not to have run.
 
-1. Confirm the build plugin is attached in `Package.swift`:
-   - The target must list `.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")` under its `plugins:` key.
+1. Confirm the build plugin is attached:
+   - SwiftPM target: it lists `.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")` under its `plugins:` key in `Package.swift`.
+   - Xcode target: Build Phases lists `OpenAPIGenerator` under Run Build Tool Plug-ins, and Compile Sources lists both YAML files.
    - The target's dependencies must include `OpenAPIRuntime` and `OpenAPIURLSession`.
-2. Confirm `openapi-generator-config.yaml` exists **in the same directory** as `openapi.yaml` (`Core/Networking/`). Without this file the plugin silently skips generation.
+2. Confirm `openapi-generator-config.yaml` exists **in the same directory** as `openapi.yaml` (`Core/Networking/`). Without it the build stops with an error that names the missing config file: read the build log first.
 3. Check that both config files are inside the target's declared source directory (the directory that contains the `.target` in `Package.swift`). Files outside the source root are invisible to the build plugin.
 4. A full regeneration needs a clean build (`swift package clean && swift build`, or Product → Clean Build Folder in Xcode — derived data caching sometimes hides generation failures). Run it only when the user asked for a build; otherwise report it as the remaining step.
 
@@ -135,19 +136,6 @@ Build policy for every scenario below: commands that compile, bundle, or reinsta
 
 ---
 
-## Rate Limit / Quota Error (LLM runtime)
+## Rate Limit, Workflow State, Repeated Failures
 
-**Symptoms**: `429`, `RESOURCE_EXHAUSTED`, `rate limit exceeded` (any vendor runtime: Claude, Codex, etc.)
-
-1. Identify the source. An expected rate-limit response from the application under review is a test result, not an agent-provider quota failure.
-2. For provider quota exhaustion, stop affected provider calls and record the unavailable checks; continue independent authorized work when possible.
-3. Preserve injected session/task/run IDs and the claim path. Save progress/results under the configured memory base using the task/run-scoped names in `../../_shared/runtime/memory-protocol.md`.
-4. Use a valid claim status (`partial`, `blocked`, or `failed`) with the actual cause and unresolved work per `../../_shared/runtime/result-contract.md`; do not invent a `quota_exceeded` status.
-
----
-
-## General Principles
-
-- **After 3 failures**: If same approach fails 3 times, must try a different method
-- **Blocked**: when progress depends on a missing fact, credential, device, or authority, save the current state and report `blocked` with what is needed
-- **Out of scope**: Backend/frontend issues; only record in result
+Follow `../../_shared/core/runtime-errors.md`.

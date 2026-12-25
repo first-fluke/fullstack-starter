@@ -28,6 +28,7 @@ checks that could not run as verification gaps, not passes or defect findings.
 - [ ] Path traversal: File paths validated
 - [ ] LDAP injection: LDAP queries parameterized
 - [ ] XML injection: XML parsing secure
+- [ ] Deserialization: data from outside never reaches a parser that can create objects or run code (`pickle`, `yaml.load`)
 - [ ] Email validation (proper regex/library)
 - [ ] URL validation (allowlist for external requests)
 
@@ -47,6 +48,7 @@ checks that could not run as verification gaps, not passes or defect findings.
 - [ ] API keys/tokens NOT in source code
 - [ ] API compatibility/versioning follows the affected contract's evolution policy
 - [ ] Proper error handling (no stack traces exposed)
+- [ ] Sign-ins, refused access and admin actions are logged, so that an attack can be seen and traced
 
 ### Dependencies
 - [ ] No high/critical vulnerabilities reported by the stack's dependency audit (e.g. `npm audit`, `pip-audit`)
@@ -59,6 +61,7 @@ checks that could not run as verification gaps, not passes or defect findings.
 ## Performance Checklist
 
 - [ ] Every reported number comes from before/after runs under the same recorded conditions, and the delta is attributable to the change under review; otherwise report it as unverified
+- [ ] No memory leaks: listeners, timers, subscriptions and caches end or stay bounded
 
 ### Backend Performance
 - [ ] Affected API latency meets the declared SLO at representative load
@@ -79,12 +82,12 @@ checks that could not run as verification gaps, not passes or defect findings.
 - [ ] Images lazy loaded (loading="lazy")
 - [ ] Fonts optimized (font-display: swap)
 - [ ] No render-blocking resources
+- [ ] No needless re-renders where they can be felt
 - [ ] Service worker for caching (optional)
 
 ### Mobile Performance
 - [ ] Size and startup time meet the supported platform/device budgets
 - [ ] Scrolling and interaction meet the adopted frame-time targets
-- [ ] No memory leaks
 - [ ] Battery usage minimal
 - [ ] Offline support (if required)
 
@@ -100,6 +103,7 @@ Check the changed UI against the WCAG 2.2 AA success criteria the project target
 - [ ] Forms: labels, required-field indication, and error messages are programmatically associated
 - [ ] Structure: page language set, semantic HTML first, ARIA roles/labels only where needed and valid
 - [ ] Motion and timing: moving content can be paused; no content flashes more than 3 times per second
+- [ ] New in 2.2: buttons and links are at least 24×24 px or spaced apart (2.5.8); dragging also works with clicks (2.5.7); a sticky header or footer does not hide the focused element (2.4.11); help is in the same place on every page (3.2.6); nothing is typed twice in one process (3.3.7); login needs no puzzle and allows pasting (3.3.8)
 
 ---
 
@@ -115,7 +119,7 @@ Check the changed UI against the WCAG 2.2 AA success criteria the project target
 - [ ] Tests assert observable behavior; list tests that only pad coverage, pin implementation details, or are mostly mocks as cleanup candidates (report, do not delete)
 - [ ] Test duration and feedback time meet the project's check/CI budget
 - [ ] No flaky tests
-- [ ] Vitest, pytest and Dart tests in scope pass the test-smell audit (`test-smell-audit.md`) with no findings, unchecked files or unresolved candidates; findings are fixed in the tests, not suppressed
+- [ ] Vitest, pytest and Dart tests in scope went through the test-smell audit (`test-smell-audit.md`): each finding is fixed in the test or left with a reason, none is suppressed, and no file is unchecked or candidate unresolved
 
 ### Integration Tests
 - [ ] All API endpoints tested
@@ -154,11 +158,13 @@ Check the changed UI against the WCAG 2.2 AA success criteria the project target
 - [ ] Dependency injection used
 - [ ] Data-access boundaries match the existing backend architecture
 - [ ] Component composition (frontend)
-- [ ] No prop drilling (frontend): trace the whole value path across files from owner to reader; a chain crossing 3 or more component boundaries through forward-only intermediates is a finding. Check the first applicable remedy: direct TanStack Query / nuqs reads, Jotai / Zustand only for genuine shared client state, then `children` / slot composition; do not move server/URL state into a client store or require all three (`../../../rules/frontend.md` §Core Rules 7)
+- [ ] No prop drilling (frontend): trace the whole value path across files from owner to reader; a chain crossing 3 or more component boundaries through forward-only intermediates is a finding. Check the first applicable remedy: direct TanStack Query / nuqs reads, then `children` / slot composition, and Jotai / Zustand only when composition does not fit and the state is genuine shared client state; do not move server/URL state into a client store or require all three (`../../../rules/frontend.md` §Core Rules 7)
 
 ### Code Metrics
 - [ ] Complexity, size, and nesting meet project rules and allow the affected behavior to be understood and verified
-- [ ] Meaningful variable names
+- [ ] Meaningful variable names, in the style of the code around them
+- [ ] TypeScript: the strictness of the project holds; no new `any`, cast or suppressed error hides a type problem
+- [ ] Public APIs that changed are documented where the project documents them
 
 ### Error Handling
 - [ ] Async failures reach the appropriate handler; no swallowed errors or unhandled rejections
@@ -170,8 +176,9 @@ Check the changed UI against the WCAG 2.2 AA success criteria the project target
 
 ### Diff Hygiene
 - [ ] No debug output, commented-out code, or leftover feature flags in the diff
+- [ ] No stub or new TODO stands where required behavior belongs
 - [ ] New comments do not restate what the code does
-- [ ] No unused exports or dead branches introduced
+- [ ] No unused imports, variables or exports and no dead branches introduced
 
 ---
 
@@ -182,11 +189,11 @@ Check the changed UI against the WCAG 2.2 AA success criteria the project target
 - Data loss bugs
 - Application crashes
 - Complete feature breakage
+- Missing login or permission checks on protected data or actions
 
 ### HIGH (Fix Before Launch)
 - Confirmed performance failures that violate a launch requirement or block a core workflow
 - Major accessibility violations
-- Missing auth checks
 - Broken core functionality
 
 ### MEDIUM (Fix in Sprint)
@@ -207,7 +214,7 @@ Check the changed UI against the WCAG 2.2 AA success criteria the project target
 
 - Choose available automated checks that match the stack, changed scope, and target; do not require unrelated tools or unrequested builds
 - Use configured code intelligence or the documented native fallback for code analysis patterns
-- Browser verification tooling and server selection follow `execution-protocol.md` Step 2.5. The Chrome-specific calls below are examples only; use the selected server's equivalents and report unverified UI checks.
+- Browser verification tooling and server selection follow `execution-protocol.md` Step 2.5; report unverified UI checks.
 - Standards mapping (ISO/IEC 25010, ISO/IEC 29119) follows `iso-quality.md` when requested.
 - Document all findings with file:line references
 - Provide remediation code examples
@@ -222,13 +229,13 @@ Run only applicable, authorized runtime checks on an available target. A static
 document/configuration review does not require starting or building an app.
 
 - [ ] Application starts without errors
-- [ ] All modified endpoints return expected status codes; verify with `list_network_requests()`
-- [ ] Form submissions produce correct database state; verify with `fill_form()` + `list_network_requests()`
-- [ ] Error states render user-friendly messages (not stack traces); verify with `take_snapshot()` on error paths
-- [ ] Empty/loading/error UI states all handled; verify with `navigate_page()` to empty state routes + `take_snapshot()`
-- [ ] Interactive elements respond to input (not display-only); verify with `click(uid)` + `take_snapshot()` before/after
-- [ ] Auth flows work end-to-end (register → login → protected route → logout); verify with sequential `fill()` + `click()` + `list_network_requests()`
-- [ ] Rate limiting / throttling triggers at configured thresholds; verify with rapid `evaluate_script(fetch)` calls
-- [ ] File upload/download actually transfers data (not stubbed); verify with `upload_file(uid, filePath)` + response check
-- [ ] Pagination returns correct pages (not always page 1); verify with `click()` page 2 + `take_snapshot()` to confirm different content
-- [ ] Zero JS console errors on critical paths; verify with `list_console_messages(types: ["error"])`
+- [ ] All modified endpoints return expected status codes
+- [ ] Form submissions produce correct database state
+- [ ] Error states render user-friendly messages (not stack traces)
+- [ ] Empty/loading/error UI states all handled
+- [ ] Interactive elements respond to input (not display-only)
+- [ ] Auth flows work end-to-end (register → login → protected route → logout)
+- [ ] Rate limiting / throttling triggers at configured thresholds
+- [ ] File upload/download actually transfers data (not stubbed)
+- [ ] Pagination returns correct pages (not always page 1)
+- [ ] Zero JS console errors on critical paths

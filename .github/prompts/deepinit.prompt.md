@@ -1,9 +1,9 @@
 ---
-description: Initialize project harness with AGENTS.md as table of contents, ARCHITECTURE.md as domain map, and a structured docs/ knowledge base
+description: Write the AGENTS.md a project needs (commands, decisions with their reasons, what is forbidden), and other harness documents when asked
 mode: agent
 ---
 <!-- oma:generated -->
 
 Read and follow [.agents/workflows/deepinit.md](../../.agents/workflows/deepinit.md) step by step.
 
-<!-- oma:wrapper-sha256=ed7d2b2c6ddfe9541606baa32a3ae0c6cc2fb455ee96ac0f9d482a66d9883190 -->
+<!-- oma:wrapper-sha256=9138a27f9cdbf53a2d99303d63c9e545ba726bc0be81661c551b33e158594d62 -->

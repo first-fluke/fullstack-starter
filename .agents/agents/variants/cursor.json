@@ -4,8 +4,12 @@
   "destDir": ".cursor/agents",
   "modelDefault": "inherit",
   "toolsDefault": [],
-  "protocolPath": ".agents/skills/_shared/runtime/execution-protocols/cursor.md",
   "agents": {
+    "engineer": {
+      "extra": {
+        "is_background": true
+      }
+    },
     "backend-engineer": {
       "extra": {
         "is_background": true
@@ -35,6 +39,7 @@
         "is_background": true
       }
     },
+    "judge": {},
     "tf-infra-engineer": {
       "extra": {
         "is_background": true

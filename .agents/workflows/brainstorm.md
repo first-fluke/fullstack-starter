@@ -4,20 +4,16 @@ description: Design-first ideation workflow that explores user intent, clarifies
 disable-model-invocation: true
 ---
 
-- Follow `.agents/skills/_shared/core/execution-policy.md` for authorization, clarification, verification, and completion. Execute required steps on the selected path in dependency order; apply documented branch and skip conditions.
+- Read `.agents/skills/oma-brainstorm/SKILL.md` first, when the skill is installed. Its guardrails hold in every step.
 - **Do NOT write any code.** This workflow produces a design document, not implementation.
-- Follow `.agents/skills/_shared/core/code-intelligence.md`: discover the configured provider’s tools; use native search only for paths outside this project or ignored paths when unavailable or timed out. Do not install a provider or track a repository automatically.
-- Use native file tools and `.agents/skills/_shared/runtime/memory-protocol.md` for durable coordination state; code-intelligence memory tools are not required.
-
----
-
-> **Vendor note:** This workflow executes inline (no subagent spawning), with one exception: the Step 5 blind-review escalation path may spawn fresh-context reviewer subagents for high-stakes designs. All vendors otherwise use their native code analysis and file tools.
+- `.agents/skills/_shared/core/execution-policy.md` says what needs an authorization.
+- This session does the work. The reviewers of Step 5 are the only agents that it starts.
 
 ---
 
 ## L1 Decision Events
 
-Emit required L1 decisions by calling `oma state emit` directly, as documented in the `Emitting Decisions` section of `.agents/skills/_shared/runtime/event-spec.md`.
+Emit required L1 decisions by calling `oma state emit` directly, as documented in the `Emitting Decisions` section of `.agents/skills/_shared/runtime/event-spec.md`. `{sessionId}` is the ID that the caller passed; otherwise generate one for this run, in `YYYYMMDD-HHmmss` format.
 
 ---
 
@@ -112,11 +108,10 @@ Questions that help choose: {1–2 optional prompts for the user}
 
 Apply `.agents/skills/_shared/core/execution-policy.md`: proceed when the requested work or decision is already authorized; ask only for a material missing decision or new authorization.
 
-Once the option is resolved from the user request, delegated choice, or a clarification, emit and verify the required option-selection decision. Record how the choice was authorized:
+Once the option is resolved from the user request, delegated choice, or a clarification, emit the required option-selection decision. Record how the choice was authorized:
 
 ```bash
-oma state emit "decision.made" '{"subject":"brainstorm.option-selection","instanceId":"<design topic and option revision>","decision":"<selected approach, mechanism, and scoped goal>","rationale":"<comparison evidence and existing instruction, delegated choice, or actual user selection>","evidence":["<option comparison or design artifact path>"]}'
-oma state verify --workflow brainstorm --checkpoint option-selection --instance "<design topic and option revision>"
+oma state emit "decision.made" '{"subject":"brainstorm.option-selection","instanceId":"<design topic and option revision>","decision":"<selected approach, mechanism, and scoped goal>","rationale":"<comparison evidence and existing instruction, delegated choice, or actual user selection>","evidence":["<option comparison or design artifact path>"]}' --session-id {sessionId}
 ```
 
 ---
@@ -135,42 +130,13 @@ Invite feedback on material decisions; reuse existing authorization under the ex
 
 ## Step 5: Blind Review Round
 
-Before saving the design, run an independent critique round to surface suppressed issues.
+Review the design before you save it. Skip this only for a trivially small design: one or two files and little at stake.
 
-Groupthink and authority bias hide real gaps. A blind round, where each perspective critiques independently without seeing others' feedback, surfaces issues the consensus round would have buried.
-
-**Procedure:**
-
-1. **Select relevant reviewer lenses in proportion to scope and risk**. Examples:
-   - Software skill: backend, frontend, devops, security, QA, CTO, end-user, docs-writer
-   - Infra skill: network, system, security, finops, SRE, compliance, CTO
-   - Customize to the feature's stakeholder map.
-
-2. **Independent critique**: each lens checks the Step 4 design without reference to other lenses' feedback. Report concrete supported gaps, including missing items, overlaps, or implementation risks; do not invent criticisms to fill a quota.
-
-3. **Consolidate and dedupe** into a unique issue list. Classify:
-   - **Tier 1**: critical gap, must resolve before save
-   - **Tier 2**: enhancement, should resolve or explicitly defer
-   - **Tier 3**: nice-to-have, defer to next version
-
-4. **Check for suppressed compromises**: revisit each Step 2–4 decision where a concern was raised but the design moved forward anyway (a clarification answered with an unvalidated assumption, a section approved with reservations, a tradeoff accepted under time pressure). Verify each was resolved on principle (regulatory, consumer, architectural) rather than waved through; restore any principled objection that was dropped.
-
-5. **Resolve Tier 1 issues** by updating Step 4 design with either new sections in existing files, new files, or explicit out-of-scope declarations.
-
-6. **Present the resolved design**, noting changes from the critique. Apply the execution policy before Step 6; ask only for unresolved material decisions or new authorization.
-
-**Blind fidelity — inline vs. delegated:**
-
-The default inline lenses run in *this* session, so the model that authored the Step 4 design is also critiquing it. That satisfies the "lenses don't see each other's feedback" requirement, but it does **not** remove authorship bias — the reviewer knows every rationale and approval that produced the design and tends to rationalize rather than challenge. That is a *lower-grade* blind review, acceptable for most designs.
-
-**Escalation (high-stakes designs only):** when the design is architecturally significant, hard to reverse, or security-/compliance-sensitive, delegate the critique to **fresh-context reviewer subagents** instead of inline lenses, so each reviewer sees only the design artifact — not the conversation history, rationale, or approval flow that carries the author's bias.
-
-- Resolve `target_vendor_for_agent` per agent, then dispatch each reviewer lens using the standard per-agent path: native subagent when `target_vendor_for_agent === current_runtime_vendor`, otherwise `oma agent spawn {agent_id} {prompt_file} {session_id} --task-id {task.id} -w {workspace}`.
-- Pass **only the Step 4 design document** (and minimal domain constraints) in the prompt file. Do **not** include the clarification Q&A, prior reservations or accepted compromises, or user approvals — that context is exactly what a blind reviewer must not see.
-- Suggested reviewer agents: `qa-reviewer`, `architecture-reviewer`, plus domain lenses from the stakeholder map in point 1.
-- Consolidate their findings back through points 3-6 above.
-
-Skip only if the design is trivially small (1-2 files, low stakes). Otherwise the inline round is mandatory; the escalation path is recommended for high-stakes designs.
+1. Choose the viewpoints that fit the scope and the risk, for example security, operations and the end user.
+2. Give each viewpoint to a new reviewer (`qa-reviewer` or `architecture-reviewer`), started as `.agents/skills/_shared/core/dispatch.md` says. The isolation contract in `.agents/workflows/ultrawork/resources/multi-review-protocol.md` applies, with the viewpoint in place of a guide section: the reviewer gets the design and the limits it has to meet, never this conversation, your reasons or the approvals. It reports gaps it can support and invents none to fill a list. If no reviewer can be started, check the viewpoints here one by one and say so.
+3. Merge the findings. Repair what is critical before you save. For each of the rest, write down: now, later or not at all.
+4. Look again at every point of Steps 2 to 4 where a concern was raised and the design went on anyway. Settle it on its merits (rules, users, architecture) or put the objection back.
+5. Show the repaired design and what changed. Ask only about material decisions or authorization that are still open.
 
 ---
 

@@ -23,26 +23,30 @@ import {
 } from "./code-fingerprint.ts";
 import { UNKNOWN_SESSION_ID } from "./constants.ts";
 import {
-  DEACTIVATION_PHRASES,
   deactivateAllPersistentModes,
+  hasSessionEnded,
   normalizeForMatching,
+  recordSessionEnd,
   stripSystemEchoes,
 } from "./keyword-detector.ts";
+import { hasOpenSubagents } from "./open-subagents.ts";
+import { isOrcaSession } from "./orca-session.ts";
 import embeddedTriggers from "./triggers.json" with { type: "json" };
 import type {
   HandlerCtx,
   HandlerResult,
   HookInput,
+  ModeGoal,
   ModeState,
 } from "./types.ts";
+import type { MissingDecision } from "./workflow-decisions.ts";
+import { DEACTIVATION_PHRASES } from "./workflow-stop.ts";
 
 const MAX_REINFORCEMENTS = 5;
-const STALE_HOURS = 2;
 
 /**
- * Persistent state older than this belongs to a session that is gone. A live
- * session's own Stop releases its workflow after STALE_HOURS, so a file this
- * old is an orphan (crashed or closed session, pre-fix `-unknown` files).
+ * A workflow without a user message or a Stop for this long is an orphan: its
+ * session crashed or was closed.
  */
 const ORPHAN_STATE_HOURS = 24;
 
@@ -57,6 +61,14 @@ const ORPHAN_STATE_HOURS = 24;
  * PreToolUse permission layer. Never widen this to free-form strings.
  */
 const GATE_KEYWORDS = new Set(["typecheck", "test", "lint"]);
+
+/**
+ * Gates the hook itself proposes as proof of finished work, in this order. A
+ * test suite runs only when the user or a workflow asks for it.
+ */
+const PROOF_GATES = ["typecheck", "lint"];
+
+const ABANDON_HINT = `To abandon instead, ask the user to say "workflow done".`;
 
 /**
  * Hard cap on a gate run. The Stop budget chain, smallest to largest, keeps a
@@ -329,10 +341,97 @@ async function emitGateEvent(
   }
 }
 
+/** The end that the agent declared with `oma goal set --end`, or null. */
+function declaredEnd(state: ModeState): NonNullable<ModeGoal["end"]> | null {
+  const end = state.goal?.end;
+  return (end?.status === "partial" || end?.status === "failed") &&
+    typeof end.reason === "string"
+    ? end
+    : null;
+}
+
+/** The decisions that the run has not recorded; none when that is unreadable. */
+async function unrecordedDecisions(
+  projectDir: string,
+  workflow: string,
+  sid: string | undefined,
+  completed: boolean,
+): Promise<MissingDecision[]> {
+  if (!sid) return [];
+  try {
+    const { missingDecisions } = await import("./workflow-decisions.ts");
+    return missingDecisions({ projectDir, sid, workflow, completed });
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The block that asks for the decisions that the run has not recorded, or null.
+ * It comes once: a step that did not take place has none. What is missing at the
+ * next stop as well goes into the session record.
+ */
+async function askForDecisions(
+  projectDir: string,
+  sessionId: string,
+  workflow: string,
+  state: ModeState,
+  completed: boolean,
+): Promise<HandlerResult | null> {
+  const { omaSid: sid } = state;
+  const missing = await unrecordedDecisions(
+    projectDir,
+    workflow,
+    sid,
+    completed,
+  );
+  const [first] = missing;
+  if (!sid || !first) return null;
+
+  if (!state.decisionsAsked) {
+    state.decisionsAsked = true;
+    saveModeState(projectDir, workflow, sessionId, state);
+    return {
+      type: "block",
+      reason: [
+        `[OMA PERSISTENT MODE: ${workflow.toUpperCase()}]`,
+        `Not recorded before the end of /${workflow}:`,
+        ...missing.map(
+          ({ subject, instanceId }) => `  ${subject}: ${instanceId}`,
+        ),
+        `Record each with \`oma state emit\`, as .agents/workflows/${first.subject.split(".")[0]}.md shows, and stop again.`,
+        "Leave out a decision that was never made. This question comes once.",
+      ].join("\n"),
+    };
+  }
+
+  try {
+    const { emitEvent } = await import("./state-emit.ts");
+    for (const { subject, instanceId } of missing) {
+      const [owner, checkpoint] = subject.split(".");
+      await emitEvent(projectDir, sid, {
+        kind: "decision.missing",
+        payload: {
+          workflow: owner,
+          checkpoint,
+          instanceId,
+          missing: [{ subject }],
+          remediation: "Record it with `oma state emit`.",
+        },
+      });
+    }
+  } catch {
+    // best-effort, as with the gate events
+  }
+  return null;
+}
+
 interface SessionEnding {
   state: ModeState;
   status: "completed" | "failed";
   reason: string;
+  /** In words, when the reason is one of several. */
+  summary?: string;
 }
 
 async function finishPersistentSessions(
@@ -357,44 +456,36 @@ async function finishPersistentSessions(
       )
     )
       continue;
-    try {
-      const { readEvents } = await import("./state-core.ts");
-      const { emitEvent } = await import("./state-emit.ts");
-      const previousStopFailure =
-        ending.reason === "workflow_done"
-          ? undefined
-          : readEvents(projectDir, sid).findLast(
-              (event) =>
-                event.kind === "gate.failed" &&
-                [
-                  "budget_exhausted",
-                  "stale_state",
-                  "reinforcement_exhausted",
-                ].includes(String(event.payload?.reason ?? "")),
-            );
-      await emitEvent(projectDir, sid, {
-        kind: "session.ended",
-        payload: {
-          workflow: ending.state.workflow,
-          status: previousStopFailure ? "failed" : ending.status,
-          reason: previousStopFailure
-            ? String(previousStopFailure.payload?.reason)
-            : ending.reason,
-        },
-      });
-    } catch (error) {
-      process.stderr.write(
-        `[oma] Could not record the end of ${sid}: ${error instanceof Error ? error.message : String(error)}\n`,
-      );
-      continue;
-    }
-    // Summary export is optional and follows successful terminal persistence.
-    try {
-      const { exportSessionSummary } = await import("./session-summary.ts");
-      await exportSessionSummary({ projectDir, sid });
-    } catch {
-      // Optional export failure must not undo the terminal event or stop.
-    }
+    const previousStopFailure =
+      ending.reason === "workflow_done"
+        ? undefined
+        : await stopFailure(projectDir, sid);
+    await recordSessionEnd(projectDir, sid, {
+      workflow: ending.state.workflow,
+      status: previousStopFailure ? "failed" : ending.status,
+      reason: previousStopFailure ?? ending.reason,
+      ...(ending.summary ? { summary: ending.summary } : {}),
+    });
+  }
+}
+
+/** Why an earlier Stop gave a workflow of the session up, when one did. */
+async function stopFailure(
+  projectDir: string,
+  sid: string,
+): Promise<string | undefined> {
+  try {
+    const { readEvents } = await import("./state-core.ts");
+    const reason = readEvents(projectDir, sid).findLast(
+      (event) =>
+        event.kind === "gate.failed" &&
+        ["budget_exhausted", "reinforcement_exhausted"].includes(
+          String(event.payload?.reason ?? ""),
+        ),
+    )?.payload?.reason;
+    return reason === undefined ? undefined : String(reason);
+  } catch {
+    return undefined;
   }
 }
 
@@ -445,11 +536,6 @@ function readModeState(
   }
 }
 
-export function isStale(state: ModeState): boolean {
-  const elapsed = Date.now() - new Date(state.activatedAt).getTime();
-  return elapsed > STALE_HOURS * 60 * 60 * 1000;
-}
-
 export function deactivate(
   projectDir: string,
   workflow: string,
@@ -466,9 +552,8 @@ export function deactivate(
  * H4 guard: true ONLY when `text` is a deactivation phrase standing alone —
  * never a substring of a longer narration.
  *
- * The plain substring matcher (keyword-detector's isDeactivationRequest) is
- * correct for a genuine USER prompt but catastrophic for assistant/response/
- * transcript text: "the workflow completed successfully" contains "workflow
+ * `stopWish` reads a genuine USER prompt. Assistant/response/transcript text
+ * narrates: "the workflow completed successfully" contains "workflow
  * complete", and the hook's OWN block reason contains `say "workflow done"`,
  * which vendors that echo prior messages would feed back into the next Stop.
  *
@@ -489,16 +574,15 @@ export function isStandaloneDeactivation(text: string): boolean {
     .some((phrase) => normalizeForMatching(phrase) === core);
 }
 
-/** activatedAt of a state file, falling back to its mtime when unreadable. */
+/** Last sign of life in a state file, or its mtime when that is unreadable. */
 function stateTimestampMs(path: string): number {
   try {
     const parsed = JSON.parse(readFileSync(path, "utf-8")) as {
       activatedAt?: unknown;
+      lastActiveAt?: unknown;
     };
-    const ms =
-      typeof parsed?.activatedAt === "string"
-        ? Date.parse(parsed.activatedAt)
-        : Number.NaN;
+    const last = parsed?.lastActiveAt ?? parsed?.activatedAt;
+    const ms = typeof last === "string" ? Date.parse(last) : Number.NaN;
     if (Number.isFinite(ms)) return ms;
   } catch {
     // corrupt or half-written — judge by mtime instead
@@ -507,8 +591,8 @@ function stateTimestampMs(path: string): number {
 }
 
 /**
- * Remove persistent-workflow state files of OTHER sessions older than
- * ORPHAN_STATE_HOURS. Only that session's own Stop deletes its file, so a
+ * Remove persistent-workflow state files of OTHER sessions that are silent
+ * since ORPHAN_STATE_HOURS. Only that session's own Stop deletes its file, so a
  * session that ended without one (crash, closed terminal) left it behind
  * forever. The current session's file is never touched. Returns the removed
  * file names; best-effort, never throws.
@@ -550,6 +634,20 @@ export function sweepOrphanedModeStates(
   return removed;
 }
 
+/** Write the state back; every Stop is a sign of life. */
+function saveModeState(
+  projectDir: string,
+  workflow: string,
+  sessionId: string,
+  state: ModeState,
+): void {
+  state.lastActiveAt = new Date().toISOString();
+  writeFileSync(
+    join(getStateDir(projectDir), `${workflow}-state-${sessionId}.json`),
+    JSON.stringify(state, null, 2),
+  );
+}
+
 function incrementReinforcement(
   projectDir: string,
   workflow: string,
@@ -558,10 +656,7 @@ function incrementReinforcement(
 ): void {
   // Coalesce malformed/hand-edited state files (missing field -> NaN forever).
   state.reinforcementCount = (Number(state.reinforcementCount) || 0) + 1;
-  writeFileSync(
-    join(getStateDir(projectDir), `${workflow}-state-${sessionId}.json`),
-    JSON.stringify(state, null, 2),
-  );
+  saveModeState(projectDir, workflow, sessionId, state);
 }
 
 // ── Pure handler (canonical ABI) ─────────────────────────────
@@ -570,14 +665,16 @@ function incrementReinforcement(
  * Pure decision function — the single logic source for persistent-mode blocking.
  *
  * Returns a `block` HandlerResult when a persistent workflow is still active and
- * the stop should be blocked, or `null` when no workflow is active / all are
- * stale/exhausted.
+ * the stop should be blocked, or `null` when no workflow is active, the session
+ * waits for its workers, the user asked it to wait, or every workflow has used
+ * up its reinforcements.
  *
  * Deactivation (H4): a genuine user "workflow done" arrives through the PROMPT
- * hook (keyword-detector's run() → deactivateAllPersistentModes), which deletes
- * the state file BEFORE Stop fires. Assistant/response/transcript text must
- * NEVER deactivate — narration like "the workflow completed successfully" and
- * the hook's own echoed block reason both contain the phrases. The sole vendor
+ * hook (keyword-detector's run() → endPersistentModes), which deletes the state
+ * file and records the end of the session BEFORE Stop fires.
+ * Assistant/response/transcript text must NEVER deactivate — narration like
+ * "the workflow completed successfully" and the hook's own echoed block reason
+ * both contain the phrases. The sole vendor
  * with no prompt-submit event is commandcode (commandcode.json registers only
  * SessionStart/PostToolUse/Stop), so it alone keeps a guarded fallback: the
  * response text must be a STANDALONE phrase after system echoes are stripped
@@ -635,12 +732,26 @@ export async function run(
     return null;
   }
 
+  // Somebody still works for this session: it waits, it did not stall. An Orca
+  // worker is a session of its own that this hook cannot see, so every stop
+  // inside Orca counts as waiting.
+  const waiting =
+    isOrcaSession() ||
+    (input.backgroundWork ?? hasOpenSubagents(projectDir, sessionId));
+
   const persistentWorkflows = loadPersistentWorkflows();
   const endings: SessionEnding[] = [];
 
   for (const workflow of persistentWorkflows) {
     const state = readModeState(projectDir, workflow, sessionId);
     if (!state) continue;
+
+    // The agent ended the session itself (`oma state emit session.ended`), so
+    // nothing is left to hold it to.
+    if (state.omaSid && (await hasSessionEnded(projectDir, state.omaSid))) {
+      deactivate(projectDir, workflow, sessionId);
+      continue;
+    }
 
     // (1) Wall-clock budget: exhausted → failed terminal stop. A machine
     // verdict, not model discretion — the stop is allowed and the exhaustion
@@ -656,9 +767,39 @@ export async function run(
       continue;
     }
 
-    if (isStale(state) || state.reinforcementCount >= MAX_REINFORCEMENTS) {
+    // The agent ends the run without completing it. It says so, so it does not
+    // wait for anyone.
+    const end = declaredEnd(state);
+    if (end) {
+      const question = await askForDecisions(
+        projectDir,
+        sessionId,
+        workflow,
+        state,
+        false,
+      );
+      if (question) {
+        await finishPersistentSessions(projectDir, sessionId, endings);
+        return question;
+      }
       deactivate(projectDir, workflow, sessionId);
-      const reason = isStale(state) ? "stale_state" : "reinforcement_exhausted";
+      endings.push({
+        state,
+        status: "failed",
+        reason: `ended_${end.status}`,
+        summary: end.reason,
+      });
+      continue;
+    }
+
+    if (waiting || state.paused) {
+      saveModeState(projectDir, workflow, sessionId, state);
+      continue;
+    }
+
+    if (state.reinforcementCount >= MAX_REINFORCEMENTS) {
+      deactivate(projectDir, workflow, sessionId);
+      const reason = "reinforcement_exhausted";
       await emitGateEvent(projectDir, state, "gate.failed", {
         gate: "persistent-mode",
         reason,
@@ -672,7 +813,8 @@ export async function run(
       continue;
     }
 
-    const stateFile = `.agents/state/${workflow}-state-${sessionId}.json`;
+    const goalSet = `oma goal set --workflow ${workflow} --session-id ${sessionId}`;
+    const partialHint = `If a limit of the workflow or a missing permission ended it: report it as partial, run \`${goalSet} --end partial --reason "<what ended it>"\` and stop again.`;
 
     // (2) Deterministic completion gate. Only allowlisted keywords resolve to
     // a runnable argv; anything else (including free-form shell strings an
@@ -689,6 +831,7 @@ export async function run(
           // An earlier workflow's gate spent this Stop's budget. That gate's
           // workflow is now settled, so the next Stop runs this one in full —
           // not a failure, no reinforcement charged.
+          saveModeState(projectDir, workflow, sessionId, state);
           await finishPersistentSessions(projectDir, sessionId, endings);
           return {
             type: "block",
@@ -696,7 +839,7 @@ export async function run(
               `[OMA PERSISTENT MODE: ${workflow.toUpperCase()}]`,
               `Stop gate '${gateKeyword}' deferred: another gate used this stop's ${formatSeconds(gateBudgetMs)} gate budget.`,
               `Finish your current step and stop again — the gate runs then.`,
-              `To abandon instead: delete ${stateFile} or say "workflow done".`,
+              ABANDON_HINT,
             ].join("\n"),
           };
         }
@@ -707,6 +850,17 @@ export async function run(
           await captureCodeFingerprint(projectDir),
         );
         if (gate.passed && !codeChanged) {
+          const question = await askForDecisions(
+            projectDir,
+            sessionId,
+            workflow,
+            state,
+            true,
+          );
+          if (question) {
+            await finishPersistentSessions(projectDir, sessionId, endings);
+            return question;
+          }
           // The gate is the mechanical proof of completion: allow the stop.
           deactivate(projectDir, workflow, sessionId);
           await emitGateEvent(projectDir, state, "gate.passed", {
@@ -731,7 +885,7 @@ export async function run(
           gate: gateKeyword,
           timedOut: gate.timedOut,
           ...(gate.timedOut ? { budgetMs } : {}),
-          // event-spec.md: gate.failed payload requires {gate, reason}.
+          // cli/state/event-spec.md: gate.failed payload requires {gate, reason}.
           reason: codeChanged
             ? "code_changed_during_gate"
             : gate.timedOut
@@ -745,7 +899,7 @@ export async function run(
         });
         const quicker = ["lint", "typecheck"]
           .filter((keyword) => keyword !== gateKeyword)
-          .map((keyword) => `\`oma goal set --gate ${keyword}\``)
+          .map((keyword) => `\`${goalSet} --gate ${keyword}\``)
           .join(" or ");
         const reason = [
           `[OMA PERSISTENT MODE: ${workflow.toUpperCase()}]`,
@@ -762,7 +916,8 @@ export async function run(
           gate.outputTail
             ? `--- gate output (tail) ---\n${gate.outputTail}`
             : "",
-          `To abandon instead: delete ${stateFile} or say "workflow done".`,
+          partialHint,
+          ABANDON_HINT,
         ]
           .filter(Boolean)
           .join("\n");
@@ -774,12 +929,25 @@ export async function run(
 
     incrementReinforcement(projectDir, workflow, sessionId, state);
 
+    const proof = PROOF_GATES.find((gate) => resolveGateArgv(gate, projectDir));
+    const stateFile = `.agents/state/${workflow}-state-${sessionId}.json`;
+    // Nothing asks for them once the agent has deleted the state file.
+    const missing = proof
+      ? []
+      : await unrecordedDecisions(projectDir, workflow, state.omaSid, true);
     const reason = [
       `[OMA PERSISTENT MODE: ${workflow.toUpperCase()}]`,
       `The /${workflow} workflow is still active (reinforcement ${state.reinforcementCount}/${MAX_REINFORCEMENTS}).`,
-      `Continue executing the workflow. If all tasks are genuinely complete:`,
-      `  1. Delete the state file: ${stateFile}`,
+      `Read .agents/workflows/${workflow}.md again and compare it with the session record (session-${workflow}*.md).`,
+      `Continue at the first step that has no result, and name that step before you go on.`,
+      `If all tasks are genuinely complete:`,
+      proof
+        ? `  1. Prove it: run \`${goalSet} --gate ${proof}\` and stop again. The stop is allowed when the check passes.`
+        : missing.length > 0
+          ? `  1. Record with \`oma state emit\` what is missing: ${missing.map(({ subject, instanceId }) => `${subject} (${instanceId})`).join(", ")}. Then delete the state file: ${stateFile}`
+          : `  1. Delete the state file: ${stateFile}`,
       `  2. Or ask the user to say "워크플로우 완료" / "workflow done"`,
+      partialHint,
       ignoredGateNote,
     ]
       .filter(Boolean)

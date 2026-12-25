@@ -73,16 +73,9 @@ Use the task's scope, existing project conventions, and acceptance criteria. Fol
 ## Step 3: Implement
 
 1. Create/modify .tf files in dependency order (provider → backend → networking → compute → outputs)
-2. Use `locals` for environment-specific naming and tags
-3. Apply consistent tags: Environment, Project, Owner, CostCenter
-4. Use `for_each` over `count` for resource collections
-5. Set `depends_on` for explicit resource ordering where needed
-6. Design composable modules with:
-   - Required variables only, sensible defaults for optional
-   - Essential outputs only
-   - Documented inputs/outputs
-7. Format and validate the changed configuration (`terraform fmt`, `terraform validate`) when Terraform is available
-8. Run `terraform plan` before any apply, or when the user or active workflow asks for plan verification and backend credentials are available; otherwise report that the plan was not run
+2. Hold to the guardrails in `SKILL.md` while you write
+3. Use `locals` for environment-specific naming and tags
+4. Set `depends_on` for explicit resource ordering where needed
 
 ## Infrastructure Testing Levels
 
@@ -100,9 +93,8 @@ See `policy-testing-examples.md` for native `terraform test`, Terratest, and CI/
 ## Step 4: Verify
 
 1. Check the items in `checklist.md` that apply to the change
-2. Use applicable `../../_shared/core/common-checklist.md` sections for cross-domain checks
-3. When a plan was run, confirm it shows the expected changes only; report validate/plan/scan steps that did not run as unverified
-4. For AI-system, continuity, or architecture-documentation work: confirm the notes required by `iso-42001-infra.md` are present
+2. When a plan was run, confirm it shows the expected changes only; report validate/plan/scan steps that did not run as unverified
+3. For AI-system, continuity, or architecture-documentation work: confirm the notes required by `iso-42001-infra.md` are present
 
 ## Output Format
 

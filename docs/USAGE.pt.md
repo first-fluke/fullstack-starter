@@ -92,7 +92,7 @@ Recursos compartilhados ficam em `_shared/` (não é uma skill) e são referenci
 - Playbooks de recuperação de erros com escalada "3 strikes"
 - Templates de raciocínio para análise estruturada multi-step
 - Gerenciamento de orçamento de contexto para tiers de modelo Flash/Pro
-- Verificação automatizada via `verify.sh`
+- Verificação automatizada via `oma verify agent`
 - Acumulação de lições aprendidas entre sessões
 
 ### UI do Gerenciador de Agentes
