@@ -64,20 +64,15 @@
     ]
   },
   "mcpServers": {
-    "serena": {
-      "command": "oma",
-      "args": [
-        "bridge",
-        "--context",
-        "oma"
-      ],
-      "env": {
-        "SERENA_LOG_LEVEL": "info"
-      },
-      "trust": true
-    },
     "aside": {
       "command": "aside",
+      "args": [
+        "mcp"
+      ],
+      "trust": true
+    },
+    "oma-code": {
+      "command": "oma-code",
       "args": [
         "mcp"
       ],

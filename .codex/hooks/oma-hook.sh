@@ -14,8 +14,61 @@ else
   done
 fi
 if [ -n "$__oma_bin" ]; then
+  # npm on Windows writes oma as a shell script that starts more processes
+  # before Node. Start Node with the file itself only when $__oma_bin is that
+  # oma npm shim and cli.js lies beside it. OMA_BIN may hold a Windows or mixed
+  # path, so split on the last '/' or backslash.
+  __oma_dir=""
+  __oma_base=""
+  __oma_cli=""
+  case "$__oma_bin" in
+    *[/\\]*)
+      __oma_dir=${__oma_bin%[/\\]*}
+      __oma_base=${__oma_bin##*[/\\]}
+      ;;
+  esac
+  __oma_node=""
+  case "$__oma_base" in
+    oma|oh-my-agent)
+      if [ -f "$__oma_bin" ] && [ ! -L "$__oma_bin" ]; then
+        __oma_cli="$__oma_dir/node_modules/oh-my-agent/bin/cli.js"
+        if [ -f "$__oma_cli" ]; then
+          __oma_head=""
+          IFS= read -r -n 11 __oma_head < "$__oma_bin" 2>/dev/null || __oma_head=""
+          if [ "${__oma_head%$'\r'}" = "#!/bin/sh" ]; then
+            __oma_shim_basedir=0
+            __oma_shim_target=0
+            __oma_lines=0
+            while IFS= read -r __oma_line; do
+              __oma_lines=$((__oma_lines + 1))
+              [ "$__oma_lines" -gt 32 ] && break
+              case "$__oma_line" in
+                'basedir=$(dirname '*)
+                  __oma_shim_basedir=1
+                  ;;
+                *' "$basedir/node_modules/oh-my-agent/bin/cli.js"'*)
+                  __oma_shim_target=1
+                  ;;
+              esac
+            done < "$__oma_bin"
+            if [ "$__oma_shim_basedir" = 1 ] && [ "$__oma_shim_target" = 1 ]; then
+              if [ -x "$__oma_dir/node.exe" ]; then
+                __oma_node="$__oma_dir/node.exe"
+              elif command -v node >/dev/null 2>&1; then
+                __oma_node="node"
+              fi
+            fi
+          fi
+        fi
+      fi
+      ;;
+  esac
   # Run oma hook; swallow a non-zero exit so the wrapper is always fail-open.
-  "$__oma_bin" hook run "$@" || true
+  if [ -n "$__oma_node" ]; then
+    "$__oma_node" "$__oma_cli" hook run "$@" || true
+  else
+    "$__oma_bin" hook run "$@" || true
+  fi
 else
   # No oma: every handler is skipped (fail-open), except that a declared
   # scm.merge_invariants gate must not vanish with it. Deny a merge/push shell

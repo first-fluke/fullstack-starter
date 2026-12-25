@@ -21,7 +21,7 @@ Follow `.agents/skills/_shared/core/execution-policy.md` for authorization, clar
   - codex: Same-vendor native dispatch via Codex custom agents in `.codex/agents/{name}.toml`; cross-vendor fallback via `oma agent spawn`. A native agent has your permissions: start a reviewer, who must not edit, with `oma agent spawn {agent} {prompt} {sessionId} --vendor codex --read-only`. A role file without `model` runs on your model: spawn `docs-curator` and `research-explorer` with the fastest model the spawn tool lists as available, and leave `model` unset otherwise. Never invent a model name. When available, call `close_agent` after collecting the completed agent's result and finishing any follow-up with it.
   - cursor: Same-vendor native dispatch via the `Task` tool with `subagent_type: {name}` (roles in `.cursor/agents/`, for Grok Build 2 in `.grok/agents/`); cross-vendor fallback via `oma agent spawn`. `qa-reviewer` and `research-explorer` in `.cursor/agents/` can write nothing: run `oma agent begin` for them before they start. When the answer comes, save its report in `.agents/results/`, write the JSON after `OMA_RESULT_JSON:` to the claim path, and run `oma agent finish`.
   - qoder: Use Qoder's native Agent tool for same-vendor subagents; cross-vendor fallback via `oma agent spawn`
-  - qwen: Same-vendor native dispatch via Qwen Code subagents in `.qwen/agents/{name}.md`; cross-vendor fallback via `oma agent spawn`
+  - qwen: Same-vendor native dispatch via Qwen Code subagents in `.qwen/agents/{name}.md`; cross-vendor fallback via `oma agent spawn`. A native agent has your permissions: start a reviewer, who must not edit, with `oma agent spawn {agent} {prompt} {sessionId} --vendor qwen --read-only`
   - pi: pi has no native subagent API; use `oma agent spawn {agent} {prompt} {sessionId} --vendor pi` for CLI subprocess dispatch
   - kilo: Same-vendor native dispatch via the Kilo `task` tool with `subagent_type: {agent-id}` (subagents in `.kilo/agents/{name}.md`); cross-vendor fallback via `oma agent spawn`
   - antigravity: Same-vendor native dispatch via `invoke_subagent` tool (with `define_subagent` when needed) when using the session's model; `oma agent spawn ... --vendor antigravity --model-id <model>` (over `agy acp`) when pinning a model or dispatching cross-vendor
@@ -45,7 +45,7 @@ Resolve each agent from `.agents/oma-config.yaml`, overlaid by `.agents/oma-conf
 
 ## Code Search
 
-Use Serena v2 REPL for code search and discovery. Get a session ID from `initial_instructions`, then call `serena_repl`. Discover APIs with `s.info("fs", "lsp")` and batch related operations. Use native search for plain non-code content, confirmed provider exclusions, and paths outside this project.
+Use the oma-code MCP tools for code search and discovery; load deferred tools before use. `code_search` and `code_files` work in every file. `code_symbols`, `code_body`, `code_definition`, `code_references` and `code_diagnostics` answer for TypeScript, JavaScript, Python and Dart. An answer that is not complete names every open place with the reason: look at those places before you conclude that something is not used or does not exist. While oma-code answers, native search is only for paths outside this project or ignored paths. When the PreToolUse guard lets a native search of the project through, that search is fine.
 
 ## Workflows
 

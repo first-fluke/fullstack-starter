@@ -3,14 +3,6 @@ goals = true
 hooks = true
 omit_skill_descriptions = false
 
-[mcp_servers.serena]
-command = "oma"
-args = [ "bridge", "--context", "oma" ]
-startup_timeout_sec = 90
-
-[mcp_servers.serena.env]
-SERENA_LOG_LEVEL = "info"
-
 [mcp_servers.aside]
 command = "aside"
 args = [ "mcp" ]
@@ -24,3 +16,6 @@ enabled = false
 [agents]
 max_concurrent_threads_per_session = 16
 
+[mcp_servers.oma-code]
+command = "oma-code"
+args = [ "mcp" ]
