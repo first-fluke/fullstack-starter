@@ -18,7 +18,7 @@ Consult 1-3 agents when:
 - tradeoffs are real but bounded
 - specific specialist input is needed
 
-Typical pairings (agent ids, not skill names — see the role table in `.agents/skills/_shared/core/vendor-detection.md`):
+Typical pairings (agent ids, not skill names — see Roles in `.agents/skills/_shared/core/dispatch.md`):
 - `pm`: business constraints, scope, product priorities
 - `backend`: service/API/domain concerns
 - `db`: data ownership, schema, consistency
@@ -37,9 +37,7 @@ Use when:
 
 Consultation is a real subagent call, not an imagined persona.
 
-1. Resolve dispatch per the project's Per-Agent Dispatch rules (`target_vendor_for_agent` in `.agents/oma-config.yaml`):
-   - same vendor as the current runtime → the runtime's native subagent path (e.g., Claude Code Agent tool)
-   - different vendor, or no native subagent support → `oma agent spawn <agent>` for that agent only
+1. Start each agent as `.agents/skills/_shared/core/dispatch.md` says. It covers sessions inside Orca, agents of another vendor, and the free preset.
 2. Give each consulted agent a bounded charter:
    - the decision in one sentence
    - constraints that are already fixed (not up for debate)

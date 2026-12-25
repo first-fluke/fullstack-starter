@@ -40,18 +40,19 @@ Envoy exposes golden signals per **listener** (inbound) and **cluster** (outboun
 | Error rate | `istio_requests_total{response_code=~"5.."}` | Subset of throughput labels |
 | Latency p50/p95/p99 | `istio_request_duration_milliseconds` | Histogram; disable per-endpoint if >1000 pods |
 | Saturation (pending) | `envoy_cluster_upstream_rq_pending_total` | Per cluster |
-| mTLS handshake errors | `istio_tcp_connections_closed_total` | Proxy-level |
+| mTLS handshake errors | `envoy_listener_ssl_connection_error`, `envoy_listener_ssl_fail_verify_*` | Per listener; Istio sends them only when `proxyStatsMatcher` includes them |
 
 `istio_requests_total` multiplies source × destination × method × response code, and adding per-path or per-endpoint tags exceeds a Prometheus series budget quickly. Remove high-cardinality tags with Telemetry API metric overrides (`tagOverrides` with `operation: REMOVE`) or aggregate in a Collector `transform` processor, and confirm the cardinality budget in `resources/meta-observability.md` before adding tags.
 
 ### 3.2 Distributed Traces
 
-Envoy automatically creates **ingress and egress spans** for every HTTP/gRPC call that traverses the proxy. Each span captures:
+Envoy automatically creates **ingress and egress spans** for every HTTP/gRPC call that traverses the proxy. Their attributes have Envoy's own names, not the OpenTelemetry names, even when it sends OTLP:
 
-- `http.request.method`, `http.response.status_code`, `url.full` (Stable semconv)
-- Peer service identity derived from the Envoy cluster name: `server.service.name` on client spans, `client.service.name` on server spans (Development semconv)
-- mTLS peer identity (SPIFFE SVID) via `tls.*` attributes (Development semconv; see the stability tiers in `resources/standards.md`)
-- `x-request-id` correlation ID (Istio-specific; carries across internal calls)
+- `http.method`, `http.status_code`, `http.url`: all strings. A 5xx, and a 4xx on a client span, sets the span status to error.
+- `upstream_cluster.name`, `peer.address`; `response_flags` says why the proxy itself failed a request (`UF`: no connection, `NR`: no route)
+- `guid:x-request-id`: the `x-request-id` of the call
+
+A query or a sampling rule on `http.response.status_code` misses these spans: use the span status, or read both names. The mTLS identity of the caller is not on the span but in the access log (Section 8).
 
 Spans are created without SDK changes. The caveat is that without application-level header forwarding, each service starts a **new root span** rather than contributing to the existing trace. This is the context propagation problem addressed in Section 5.
 
@@ -68,7 +69,7 @@ Structured access log format (JSON) is required for trace correlation:
   "upstream_cluster": "%UPSTREAM_CLUSTER%",
   "response_code": "%RESPONSE_CODE%",
   "duration": "%DURATION%",
-  "source_principal": "%DOWNSTREAM_PEER_SUBJECT%"
+  "source_principal": "%DOWNSTREAM_PEER_URI_SAN%"
 }
 ```
 
@@ -76,13 +77,11 @@ Structured access log format (JSON) is required for trace correlation:
 
 ### 3.4 mTLS Certificate Observability
 
-Istio exposes certificate expiry and rotation events as Prometheus metrics:
+Istio exposes these Prometheus metrics:
 
-- `citadel_server_csr_count`: certificate signing request volume
-- `pilot_xds_pushes{type="sds"}`: SDS secret delivery (certificate rotation)
-- Cert expiry: scraped from `istio-proxy` via `/pki` endpoint, alertable as a PrometheusRule
-
-`tls.*` attributes are Development tier; see the stability tiers in `resources/standards.md`.
+- `istio_agent_cert_expiry_seconds` (each proxy): time left of the workload certificate. It lives 24 h and is renewed at half of that by default, so less than 10 h means that the renewal fails.
+- `citadel_server_root_cert_expiry_seconds`, `citadel_server_cert_chain_expiry_seconds` (istiod): time left of the CA certificates; Section 8 has the alert for the root
+- `citadel_server_csr_count`, `citadel_server_success_cert_issuance_count` (istiod): certificates requested and issued
 
 ---
 
@@ -145,14 +144,16 @@ Add the W3C Trace Context propagator to the application SDK. The SDK reads `trac
 
 ```python
 # Python example (opentelemetry-sdk)
+from opentelemetry.baggage.propagation import W3CBaggagePropagator
 from opentelemetry.propagate import set_global_textmap
 from opentelemetry.propagators.composite import CompositePropagator
-from opentelemetry.propagators.b3 import B3MultiFormat
-from opentelemetry import propagate
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
+# One format inside; B3 is read at the ingress gateway. Add B3MultiFormat() only
+# while a service inside understands nothing else.
 set_global_textmap(CompositePropagator([
-    propagate.get_global_textmap(),  # W3C TraceContext + Baggage
-    B3MultiFormat(),                  # B3 for Zipkin-legacy services
+    TraceContextTextMapPropagator(),
+    W3CBaggagePropagator(),
 ]))
 ```
 
@@ -176,20 +177,17 @@ spec:
   propagators:
     - tracecontext   # W3C traceparent / tracestate
     - baggage        # W3C baggage
-    - b3             # B3 single-header (Zipkin legacy compatibility)
   sampler:
     type: parentbased_traceidratio
     argument: "0.1"
-  java:
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:latest
   nodejs:
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-nodejs:latest
-  python:
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-python:latest
-  dotnet:
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-dotnet:latest
-  go:
-    image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-go:latest
+    env:             # Node.js sends gRPC by default, the others HTTP
+      - name: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: http://otel-collector.observability.svc.cluster.local:4317
+  # No `image` lines: the operator uses the versions it was released with.
+  # Pin one only when you need another version:
+  # java:
+  #   image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:<version>
 ```
 
 **Step 2; Activate per Pod via annotation:**
@@ -201,7 +199,7 @@ metadata:
     # or: inject-nodejs, inject-python, inject-dotnet, inject-go
 ```
 
-The Operator injects the SDK agent, sets `OTEL_EXPORTER_OTLP_ENDPOINT`, and configures the propagator list. The sidecar then sees correctly formed `traceparent` headers on all outbound calls, connecting mesh spans to application spans in a single trace.
+The Operator injects the SDK agent, sets `OTEL_EXPORTER_OTLP_ENDPOINT`, and configures the propagator list. The sidecar then sees correctly formed `traceparent` headers on all outbound calls, connecting mesh spans to application spans in a single trace. Check it with one request: its trace must contain every hop.
 
 ---
 
@@ -259,13 +257,12 @@ For Collector topology options see `resources/transport/collector-topology.md`.
 
 When Istio PeerAuthentication is set to `STRICT` mode, all pod-to-pod traffic is encrypted with mTLS. The mesh then exposes security context as observable attributes:
 
-- **TLS version**: `tls.protocol.version` (Development tier; see the stability tiers in `resources/standards.md`)
-- **Cipher suite**: `tls.cipher` (Development tier)
+- **TLS version and cipher suite**: in the Envoy access log via `%DOWNSTREAM_TLS_VERSION%` and `%DOWNSTREAM_TLS_CIPHER%`; record them as `tls.protocol.version` and `tls.cipher` (Development tier)
 - **Certificate expiry**: alertable via PrometheusRule on `citadel_server_root_cert_expiry_timestamp`
-- **SPIFFE peer identity**: available in Envoy access log via `%DOWNSTREAM_PEER_SUBJECT%`; identifies source workload for zero-trust audit
+- **SPIFFE peer identity**: available in Envoy access log via `%DOWNSTREAM_PEER_URI_SAN%`; identifies source workload for zero-trust audit
 
 ```yaml
-# PrometheusRule: alert when any Istio cert expires within 7 days
+# PrometheusRule: alert when the Istio root certificate expires within 7 days
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -307,7 +304,6 @@ Tune via the Telemetry API `randomSamplingPercentage` field or by configuring a 
 
 Internal cross-references:
 - `resources/standards.md`: normative semconv stability tiers and W3C Trace Context requirements
-- `resources/matrix.md`: coverage map (mesh rows)
 - `resources/transport/sampling-recipes.md`: tail-based sampling at Collector tier
 - `resources/transport/collector-topology.md`: DaemonSet vs sidecar Collector topology
 - `resources/meta-observability.md`: cardinality guardrails and pipeline self-health

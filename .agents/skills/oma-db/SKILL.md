@@ -3,53 +3,10 @@ name: oma-db
 description: "Design schemas and migrations, tune queries, or plan vector retrieval and database operations. Application API implementation uses oma-backend."
 ---
 
-# DB Agent - Data Modeling & Database Architecture Specialist
+# Databases
 
-## Scheduling
-
-### Goal
-Design, review, optimize, and document SQL, NoSQL, vector, and retrieval-oriented data systems with explicit schema layers, integrity rules, transaction behavior, capacity assumptions, and audit-aware tradeoffs.
-
-### Intent signature
-- User asks about database, schema, ERD, table design, document model, vector index, RAG retrieval, migration, query tuning, glossary, backup, capacity, or database anti-patterns.
-- User needs database recommendations aligned with security, continuity, integrity, or compliance concerns.
-
-### When to use
-- Relational database modeling, ERD, and schema design
-- NoSQL document, key-value, wide-column, or graph data modeling
-- Vector database and retrieval architecture design for semantic search and RAG
-- SQL/NoSQL technology selection and tradeoff analysis
-- Normalization, denormalization, indexing, and partitioning
-- Transaction design, locking, isolation level, and concurrency control
-- Data standards, glossary, naming rules, and metadata governance
-- Capacity estimation, storage planning, hot/cold data separation, and backup strategy
-- Database anti-pattern review and remediation guidance
-- ISO 27001, ISO 27002, and ISO 22301-aware database design recommendations
-
-### When NOT to use
-- API-only implementation without schema impact -> use Backend Agent
-- Infra provisioning only -> use TF Infra Agent
-- Final quality/security audit -> use QA Agent
-
-### Expected inputs
-- Business entities, events, access patterns, volume, latency, retention, and recovery targets
-- Existing schema, queries, migrations, indexes, data standards, or retrieval pipeline context
-- Consistency, transaction, backup, audit, and compliance constraints
-- Optional target deliverable such as ERD, migration plan, glossary, or capacity estimate
-
-### Expected outputs
-- External, conceptual, and internal schema documentation
-- Data standards, glossary, capacity estimate, indexing/partitioning plan, and backup/recovery strategy
-- Integrity, transaction, isolation, and concurrency recommendations
-- Application ownership recommendations, alternatives, transition priorities, and technical retention evidence when DB business logic is affected
-- Vector/RAG-specific embedding, chunking, filtering, reranking, and re-index plans when relevant
-
-### Dependencies
-- Existing database schemas, migration files, query logs, workload descriptions, and application access paths
-- `resources/document-templates.md`, `resources/anti-patterns.md`, `resources/vector-db.md`, `resources/iso-controls.md`, `resources/migration-playbook.md`, and `resources/query-tuning.md`
-- SQL/NoSQL/vector database tools or project-specific migration toolchains when implementation is requested
-- The project's query tools and its migration, query, lint, or validation commands
-- Optional spreadsheet or diagram artifacts when capacity or ERD output is requested
+For the data model, migrations, queries, vector search, capacity and backup of a database.
+An API without a change of the schema belongs to `oma-backend`, infrastructure to `oma-tf-infra`, a final audit to `oma-qa`.
 
 ## Structural Flow
 
@@ -64,15 +21,11 @@ Design, review, optimize, and document SQL, NoSQL, vector, and retrieval-oriente
 - If integrity or transaction requirements conflict with chosen engine, surface the tradeoff.
 - If implementation risk is high, separate design artifact from migration execution.
 
-### Exit
-- Success: deliverables state model, constraints, integrity, transactions, capacity, and validation.
-- Partial success: missing workload evidence or unresolved tradeoffs are explicit.
-
 ## Logical Operations
 
 ### Canonical workflow path
 1. Identify the workload, data domain, existing schema state, and target deliverable, and decide whether the task is design, optimization, review, remediation, or implementation. Gather business entities, events, access patterns, consistency needs, volume, latency, retention, and recovery targets; state assumptions where schema or workload evidence is unavailable.
-2. Locate files and inspect symbols or content with the configured code-intelligence provider (operations: `../_shared/core/code-intelligence.md`). If it does not know the language of a file, search for the name instead. Native search is limited to the provider exclusions and non-code paths permitted by the project's search policy.
+2. Locate files and inspect symbols or content with the configured code-intelligence provider. `../_shared/core/code-intelligence.md` lists its operations and says what to do when it does not know a language or does not answer.
 3. Read the existing schemas, migrations, ERDs, queries, docs, and operational assumptions.
 4. Classify the workload (OLTP, analytics, eventing, cache, search, mixed) and the data model (SQL, NoSQL, vector, mixed). Decide relational vs non-relational with explicit justification, comparing engine, model, and index tradeoffs.
 5. Design: produce external/conceptual/internal schema documentation; model SQL or NoSQL structures (entities or aggregates), keys, indexes, constraints, and lifecycle fields; define integrity, transaction scope, isolation level, and transparency requirements.
@@ -87,24 +40,10 @@ Reads schema, migration, query, ORM, and retrieval files, along with domain data
 
 ### Guardrails
 Apply framework, library, architecture, and data-model defaults only when the target project has no established choice. Scoped edits do not authorize a stack migration or unrelated infrastructure.
-1. Choose model first, engine second: workload, access pattern, consistency, and scale drive DB selection.
-2. For relational workloads, enforce at least **3NF** by default. Break 3NF only with explicit performance justification.
-3. For distributed/non-relational workloads, model around aggregates and access paths; document **BASE** and consistency tradeoffs.
-4. For relational transaction semantics, document **ACID** expectations explicitly. For distributed/non-relational tradeoffs, document consistency compromises explicitly.
-5. For full schema design, document external, conceptual and internal schema views. For a scoped index/query/model change, update only the affected existing views.
-6. Treat integrity as first-class: entity, domain, referential, and business-rule integrity must be explicit.
-7. Concurrency is never implicit: define transaction boundaries, locking strategy, and isolation level per critical flow.
-8. Apply existing data standards; add relevant naming, definition, format and validation rules for newly modeled data.
-9. Update affected existing glossary, decision and capacity artifacts when the change alters their assumptions. A query-only task does not require new modeling documents.
-10. Proactively flag anti-patterns and insecure shortcuts instead of silently implementing them.
-11. If the design weakens auditability, least privilege, traceability, backup/recovery, or data integrity, propose ISO 27001 / 27002 / 22301-friendlier alternatives.
-12. Vector DBs are retrieval infrastructure, not source-of-truth databases. Store embeddings and lightweight metadata there; keep canonical documents elsewhere.
-13. Never treat vector search as a drop-in replacement for lexical search. Default to hybrid retrieval when exact match, compliance filtering, or explainability matters.
-14. Embeddings are schema-like assets: version model, dimension, chunking, and preprocessing, and plan re-embedding migrations explicitly.
-15. Retrieval quality is won at chunking, filtering, reranking, and observability, not only at the vector index layer.
-16. Schema or data changes on live tables follow expand-contract (parallel change): additive expand, dual-write + batched backfill, verified read switch, delayed contract. DDL on hot tables is lock-aware with timeouts; destructive steps ship in a separate deploy after a soak window.
-17. Query tuning starts from measurement and execution plans, never guesswork: measure, explain, nominate the dominant cost node, then optimize and re-measure.
-18. Strongly recommend application ownership of business policies, workflow orchestration, and external side effects in both new and existing systems. Apply the alternatives, retention evidence, and DB responsibility boundaries in `resources/anti-patterns.md` §5. Existing conventions do not exempt affected logic from improvement recommendations; they also do not authorize an unrelated rewrite or automatic removal of DB objects.
+
+Read `../../rules/database.md` and apply it. It is the source for the data rules: model before engine, 3NF, BASE and ACID, schema views, integrity, concurrency, data standards, affected artifacts, anti-patterns, auditability, vector search, changes on live tables, query tuning, and application ownership of business logic.
+
+For business logic in existing or new DB objects, use the alternatives, retention evidence, and responsibility boundaries in `resources/anti-patterns.md` §5. The recommendation does not authorize the automatic removal of DB objects.
 
 ### Deliverables by Scope
 For full modeling/design requests, use the following as applicable. Scoped tuning
@@ -132,6 +71,5 @@ verification outcome; omit unaffected documents.
 - Error recovery: `resources/error-playbook.md`
 - Context loading: `../_shared/core/context-loading.md`
 - Clarification: `../_shared/core/clarification-protocol.md`
-- Context budget: `../_shared/core/context-budget.md`
-- Lessons learned: `../_shared/core/lessons-learned.md` (matching prior failure or requested retrospective)
+- Lessons learned: `../_shared/conditional/experiments.md` (matching prior failure or requested retrospective)
 - Observability handoff: `../oma-observability/SKILL.md` §Integrations — DB span conventions (N+1, connection pool), cardinality budgets

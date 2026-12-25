@@ -4,8 +4,8 @@
   "destDir": ".kilo/agents",
   "modelDefault": "inherit",
   "toolsDefault": [],
-  "protocolPath": ".agents/skills/_shared/runtime/execution-protocols/kilo.md",
   "agents": {
+    "engineer": {},
     "backend-engineer": {},
     "frontend-engineer": {},
     "db-engineer": {},
@@ -15,6 +15,7 @@
     "mobile-engineer": {},
     "pm-planner": {},
     "qa-reviewer": {},
+    "judge": {},
     "docs-curator": {},
     "refactor-engineer": {},
     "research-explorer": {}

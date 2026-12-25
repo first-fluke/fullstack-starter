@@ -37,9 +37,9 @@ structure.
 ### Dependencies
 - Target profile: `resources/lang/{code}.md`, if one exists.
 - `resources/translation-rubric.md` for substantive content or review.
-- Selected external prose-style skills for English and Korean outside the product copy route; loading and execution
+- External prose-style skills for long English and Korean prose, or on request; loading and execution
   are defined in `resources/style-skills.md`.
-- Shared prose diagnostics and translation exceptions for other target languages.
+- Shared prose diagnostics and translation exceptions for short prose and other target languages.
 - Existing siblings and glossary when translating into a project.
 - Configured `code_intelligence` capability when available for code-context navigation; native
   search/read for local source and sibling translations, and when the capability is unavailable
@@ -92,8 +92,11 @@ when the task is to extend this skill.
    wording as **interpret**, **substitute**, or **retain**. Do not add a new metaphor or remove an
    intentional one without a reason.
 2. Choose register from the source, target audience, and sibling translations. Apply
-   `translation_voice` from `.agents/oma-config.yaml` only as a rhythm/formality preference:
-   `formal`, `balanced` (default), or `interpreter`. It never overrides meaning or target norms.
+   `translation_voice` from `.agents/oma-config.yaml` only as a rhythm/formality preference.
+   It never overrides meaning or target norms:
+   - `formal`: complete sentences, no fragments, formal register only.
+   - `balanced` (default): defaults of the content type; fragments only in labels and table cells.
+   - `interpreter`: punchy, audience first, spoken cadence; fragments where they are natural.
 3. Reconstruct in the target language. Change word order, split or merge sentences, and omit
    implied subjects only when the target language calls for it.
 4. Preserve author style only where it belongs: prose, dialogue, adaptation, or explicitly
@@ -146,10 +149,11 @@ the suggested revision only when warranted, and the evidence for each finding.
    diff-sync). Protect exact tokens first: placeholders, code, URLs, keys, and structural markers.
 2. Load the one applicable language profile and relevant siblings; load the rubric for substantive
    content or review. For product UI or landing-page copy, select `../_shared/core/copy-review.md`
-   as the style pass. For other substantive prose, select by the **target** BCP 47 primary subtag:
+   as the style pass. For long prose (more than about 500 words), or when the user asks for a style
+   pass, select by the **target** BCP 47 primary subtag:
    - `en` (including regional variants): load `resources/style-skills.md` and resolve `humanizer`.
    - `ko` (including regional variants): load that resource and resolve `humanize-korean`.
-   - Other languages: load `../_shared/core/anti-ai-prose.md` with
+   - Short prose, and other languages at any length: load `../_shared/core/anti-ai-prose.md` with
      `resources/anti-ai-patterns.md` and the target profile.
    When a prose-style route is selected, record it with subject
    `translation.route-selection` per `../_shared/runtime/route-selection.md`
@@ -179,10 +183,10 @@ intermediate files stay in a writable scratch workspace.
 
 - Translation rubric: `resources/translation-rubric.md` (load for substantive content or review)
 - Product copy review: `../_shared/core/copy-review.md` (product UI and landing-page localization)
-- Selected style skills: `resources/style-skills.md` (English or Korean substantive prose)
-- Common prose diagnostics: `../_shared/core/anti-ai-prose.md` (other target languages, with translation exceptions when prose style needs review)
-- Translation exceptions and grammar diagnostics: `resources/anti-ai-patterns.md` (other target languages, with common diagnostics when prose style needs review)
+- Selected style skills: `resources/style-skills.md` (long English or Korean prose, or on request)
+- Common prose diagnostics: `../_shared/core/anti-ai-prose.md` (short prose and other target languages, with translation exceptions when prose style needs review)
+- Translation exceptions and grammar diagnostics: `resources/anti-ai-patterns.md` (short prose and other target languages, with common diagnostics when prose style needs review)
 - Target profiles: `resources/lang/{ko,ja,zh,en}.md` (load one matching profile)
 - Profile template: `resources/lang/_template.md` (only when adding a profile)
+- UI strings in `*.arb` files: `../../rules/i18n-arb.md` (they are the only source, generated files are not edited)
 - Shared context loading: `../_shared/core/context-loading.md`
-- Shared quality principles: `../_shared/core/quality-principles.md`

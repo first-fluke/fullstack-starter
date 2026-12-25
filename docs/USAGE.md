@@ -94,7 +94,7 @@ Shared resources live in `_shared/` (not a skill) and are referenced by all agen
 - Error recovery playbooks with "3 strikes" escalation
 - Reasoning templates for structured multi-step analysis
 - Context budget management for Flash/Pro model tiers
-- Automated verification via `verify.sh`
+- Automated verification via `oma verify agent`
 - Cross-session lessons learned accumulation
 
 ### Agent Manager UI

@@ -5,8 +5,8 @@
   "modelDefault": "inherit",
   "effortDefault": "high",
   "toolsDefault": [],
-  "protocolPath": ".agents/skills/_shared/runtime/execution-protocols/codex.md",
   "agents": {
+    "engineer": {},
     "backend-engineer": {},
     "frontend-engineer": {},
     "db-engineer": {},
@@ -20,6 +20,9 @@
     "mobile-engineer": {},
     "pm-planner": {},
     "qa-reviewer": {
+      "effort": "high"
+    },
+    "judge": {
       "effort": "high"
     },
     "refactor-engineer": {},

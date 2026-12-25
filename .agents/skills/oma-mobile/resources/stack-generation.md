@@ -2,9 +2,11 @@
 
 The generation and verification spec `/stack-set` follows for a mobile project. `/stack-set` detects the stack, resolves the target skill, and writes the files below into that skill's `stack/` directory; this file says what each file must contain.
 
+For a part in a subfolder (`oma stack detect` gives it a `path` other than `.`), set `verify.cwd` to that path and write every command in `verify:` as it runs inside that folder.
+
 ## Swift / iOS native
 
-**Adapt, not copy (amendment E):** Seed from `variants/swift-ios/` as the baseline, then adapt every value to match the detected project. Specifically:
+**Adapt, not copy:** Seed from `variants/swift-ios/` as the baseline, then adapt every value to match the detected project. Specifically:
 
 - Replace placeholder `Features/` module names with the actual feature module names found in the project (e.g., `Features/Auth`, `Features/Home`).
 <!-- oma-docs:ignore-start -->
@@ -26,15 +28,15 @@ structure: App/Core/Features/Shared
 test: XCTest
 source: detected
 detected_from:
-  - {manifest_file}          # e.g. Package.swift
+  - {manifest_file}          # e.g. App.xcodeproj or Package.swift
 verify:                      # consumed by `oma verify agent mobile` (see _shared/core/stack-verify.schema.json)
-  detect: Package.swift
+  detect: {manifest_file}
   syntax:
     cmd: "{non_emitting_syntax_check_cmd}" # detected project command; do not default to swift build
     skip_if_missing: "swift"
   tests:
-    cmd: "swift test"
-    skip_if_missing: "swift"
+    cmd: "{test_cmd}"        # package: swift test; Xcode: xcodebuild -scheme <scheme> -destination <destination> test
+    skip_if_missing: "{test_binary}"       # swift or xcodebuild
 ```
 
 ### tech-stack.md
@@ -65,7 +67,7 @@ Include in `snippets.md` a CRUD service built on the generated `Client` (using `
 
 ## Kotlin / Android native
 
-**Adapt, not copy (amendment E):** Seed from `variants/kotlin-android/` as the baseline, then adapt every value to match the detected project. Specifically:
+**Adapt, not copy:** Seed from `variants/kotlin-android/` as the baseline, then adapt every value to match the detected project. Specifically:
 
 - Replace the `com.example.*` placeholder packages with the project's `namespace` / `applicationId` and the generated `apiPackage` / `modelPackage` / `invokerPackage` read from `openApiGenerate {}`.
 - Set `api_spec` to the actual `inputSpec` path; set `http_client` to the detected client and note the detected Ktor engine artifact in a comment (`ktor-client-okhttp` / `ktor-client-android` / `ktor-client-cio`). If the project uses Retrofit or bare OkHttp instead of Ktor, record that and skip the Ktor snippets rather than inventing a migration.
@@ -131,7 +133,7 @@ Include in `snippets.md` a CRUD repository built on the generated `*Api`. This i
 
 ## Flutter / React Native
 
-Seed from `variants/flutter/` or `variants/react-native/` respectively (same **adapt, not copy** rule as amendment E): generate `stack.yaml` (with a runnable `verify:` block, e.g. `flutter analyze` / `flutter test`, or `bunx tsc --noEmit` / `jest`), `tech-stack.md`, and `snippets.md` (including the API service or repository snippet in the detected idiom), replacing variant placeholders with the project's actual module names, SDK versions, and state-management library.
+Seed from `variants/flutter/` or `variants/react-native/` respectively (adapt, not copy, as above): generate `stack.yaml` (with a runnable `verify:` block, e.g. `flutter analyze` / `flutter test`, or `bunx tsc --noEmit` / `jest`), `tech-stack.md`, and `snippets.md` (including the API service or repository snippet in the detected idiom), replacing variant placeholders with the project's actual module names, SDK versions, and state-management library.
 
 ## Verify
 

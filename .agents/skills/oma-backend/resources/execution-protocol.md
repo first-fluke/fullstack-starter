@@ -6,7 +6,7 @@ Use the task's scope, existing project conventions, and acceptance criteria. Fol
 ## Step 1: Analyze
 - Read the task requirements carefully
 - Identify which endpoints, models, and services are needed
-- Inspect existing structure and relevant symbols via `../../_shared/core/code-intelligence.md`; if the configured provider is unavailable, use native search only for paths outside this project or ignored paths
+- Inspect existing structure and relevant symbols as `../../_shared/core/code-intelligence.md` says
 - If the task is ORM-heavy, load `resources/orm-reference.md` before deciding on loading strategy, transaction scope, or client/session lifecycle
 - List assumptions; ask if unclear
 
@@ -30,7 +30,6 @@ Use the task's scope, existing project conventions, and acceptance criteria. Fol
 
 ## Step 4: Verify
 - Check applicable items in `resources/checklist.md`
-- Use `../../_shared/core/common-checklist.md` only for cross-domain verification
 - Select the affected tests and project checks; run them only when the user or the active workflow requires it, and report what was not verified
 - For `tdd` tasks, append the `TDD_EVIDENCE` block (test command, RED, GREEN) to the result file per `../../_shared/core/test-approach.md`
 - When the project publishes OpenAPI docs, confirm they cover the changed endpoints

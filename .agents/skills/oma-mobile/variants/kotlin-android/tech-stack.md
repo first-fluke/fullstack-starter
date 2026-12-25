@@ -2,6 +2,13 @@
 
 Starter reference for the selected platform. Preserve existing project choices. The caching implementation below applies only when caching is required; do not add it for an unrelated screen or composable change.
 
+## Guardrails
+
+1. Jetpack Compose + `@HiltViewModel` exposing one `StateFlow<UiState>` collected with `collectAsStateWithLifecycle`; network work in `viewModelScope`, `CancellationException` always rethrown
+2. Use the existing API layer. When the project adopts OpenAPI generation (`org.openapi.generator`, `kotlin` / `jvm-ktor`), call the generated `*Api` for covered endpoints and keep the Ktor engine (OkHttp on device, `MockEngine` in tests) injected where the client is constructed — Ktor is an engine-agnostic layer, not an OkHttp replacement; a UI-only edit does not introduce a generator (see `snippets.md` §1, §3)
+3. When response caching is required, use the existing repository cache; for a new Room implementation cache DECODED models with explicit TTL, stale-while-revalidate on reads, upsert/delete on writes — never OkHttp `Cache` or Ktor `HttpCache`; view models depend on an interface seam, not the concrete repository (see `snippets.md` §4, §8)
+4. Follow the `app/{ui,data,di}` + `api-client` layout; type-safe Navigation Compose routes; Material Design 3; JUnit + `ktor-client-mock` contract tests, Compose UI tests or Maestro for critical flows
+
 ## Framework: Jetpack Compose + Material 3
 
 - **Language**: Kotlin 2.2.10+ floor (K2 compiler), JDK 17 toolchain
@@ -87,8 +94,8 @@ Generated *Api → Ktor HttpClient → OkHttp → Backend
 **Mandatory rules:**
 
 1. Every read endpoint goes through a repository `Flow` that emits the Room rows first (instant render), then revalidates from the network and upserts, letting Room's reactive query re-emit.
-2. Cache **key** = operation + stable params (`"listTodos"`, `"getTodo:$id"`), stored alongside a `fetchedAt` column. Never key on URLs.
-3. Explicit TTL per resource; a stale row is served immediately and triggers revalidation. No implicit infinite TTL.
+2. Cache **key** = account id + operation + stable params (`"listTodos"`, `"getTodo:$id"`), stored alongside a `fetchedAt` column. Never key on URLs.
+3. Explicit TTL per resource; a stale row is served immediately and triggers revalidation. No implicit infinite TTL. A list is as old as its last whole-list load, not as its newest row.
 4. Every **write** (`POST`/`PATCH`/`DELETE`) upserts or deletes the affected rows after the server confirms, so the next read repopulates without a separate round-trip.
 5. Room cache is for transient, server-owned data. **Durable, user-owned** state (drafts, offline records) lives in its own Room tables as the system of record; **secrets** live in Keystore-backed storage. Never use the cache table as a system of record.
 

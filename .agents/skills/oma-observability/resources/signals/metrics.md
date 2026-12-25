@@ -7,7 +7,7 @@ Metrics are the "M" in MELT+P (Metrics, Events, Logs, Traces + Profiles).
 This file covers the metric decisions that are easy to get wrong in an OTel pipeline:
 - Instrument, temporality, and naming rules that affect aggregation
 - Which auto-instrumented metrics serve as SLI inputs, and the healthcheck rule
-- `hostmetrics` receiver for host-level collection
+- `host_metrics` receiver for host-level collection
 - Kubernetes metric sources
 - Cardinality and tenant-label rules (pointer)
 
@@ -34,7 +34,7 @@ Source: <https://opentelemetry.io/docs/specs/otel/metrics/api/>
 
 ### 2.2 Histogram Buckets
 
-The default OTel SDK boundaries are `[0, 5, 10, 25, 50, 75, 100, 250, 500, 750, 1000, 2500, 5000, 7500, 10000]`, sized for millisecond values. A seconds-based duration histogram recorded against these lands almost entirely in the first buckets and `histogram_quantile` becomes meaningless. Override the boundaries with a View for every seconds-based instrument.
+The default OTel SDK boundaries are `[0, 5, 10, 25, 50, 75, 100, 250, 500, 750, 1000, 2500, 5000, 7500, 10000]`, sized for millisecond values. A seconds-based duration histogram recorded against these lands almost entirely in the first buckets and `histogram_quantile` becomes meaningless. Override the boundaries with a View for every seconds-based instrument of your own (HTTP instrumentation brings its own), in Python for example `View(instrument_name="job.duration", aggregation=ExplicitBucketHistogramAggregation([0.01, 0.05, 0.1, 0.5, 1, 2, 5]))`.
 
 ### 2.3 Summary Is Legacy Interoperability Data
 
@@ -51,7 +51,7 @@ Set the preference via environment variable:
 OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=cumulative
 ```
 
-For delta OTLP input destined for a cumulative backend, use the Collector delta-to-cumulative processor; check the component ID that the deployed distribution and version accept. `prometheusreceiver` scrapes Prometheus input; it is not a delta OTLP conversion processor. Sources: <https://opentelemetry.io/docs/specs/otel/metrics/sdk_exporters/otlp/> and <https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/deltatocumulativeprocessor>.
+For delta OTLP input destined for a cumulative backend, use the Collector `delta_to_cumulative` processor (alpha). The `prometheus` receiver scrapes Prometheus input; it is not a delta OTLP conversion processor. Sources: <https://opentelemetry.io/docs/specs/otel/metrics/sdk_exporters/otlp/> and <https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/deltatocumulativeprocessor>.
 
 ### 2.5 Naming and Labels
 
@@ -79,31 +79,45 @@ Confirm each metric's stability tier in the semconv registry and confirm that th
 
 ### 3.2 Healthcheck Endpoints and Metrics
 
-Kubernetes readiness and liveness probes (`/readyz`, `/healthz`) are HTTP checks; they are not metrics themselves. The underlying health state MUST also be exposed as a metric so that dashboards and SLO computation can consume it continuously:
+A probe decides about one instance, so it checks only what this instance alone can fail at. What all instances share belongs in a metric:
+
+| Check | What it covers | When it fails |
+|---|---|---|
+| Liveness (`/healthz`) | The process still makes progress. Never a dependency: a restart does not repair it | The container is restarted |
+| Readiness (`/readyz`) | This instance has started (configuration loaded, first connection to each dependency made), and its own parts work, such as the disk or a sidecar | The instance gets no requests |
+| Metric and alert | Shared dependencies: database, cache, other services | On-call is told; the instance keeps answering |
+
+The first connection stops a release with a wrong password before it replaces the running one. After that, a readiness probe MUST NOT fail because a shared dependency is down: all instances would leave the load balancer at once (<https://aws.amazon.com/builders-library/implementing-health-checks/>). Users would get its error page even for what needs no database, and the error rate of the service would stay clean because no request arrives.
+
+While a dependency is down, the service answers what it can (cached or read-only data) and sends 503 for the rest, so that the outage counts in the SLI. Every instance MUST report each of its checks as a gauge, its own parts and the dependencies:
 
 ```promql
-# Prometheus scrape synthetic metric
-up{job="my-service"}
-
-# Custom health gauge from OTel SDK (1 = healthy, 0 = unhealthy)
+# from the OTel SDK (1 = healthy, 0 = unhealthy)
 service_health_status{service="checkout", check="database"} 1
-```
 
-A healthcheck that returns 200 without reflecting dependency health produces false-positive availability. If the database is down, the readiness probe MUST return a non-2xx status and the `service_health_status` gauge MUST read 0.
+# alert: every instance says it, so the dependency is down
+max by (service, check) (service_health_status) == 0
+
+# alert: only some instances say it, so the fault is theirs
+min by (service, check) (service_health_status) < max by (service, check) (service_health_status)
+
+# Prometheus could scrape the instance; says nothing about its dependencies
+up{job="my-service"} 1
+```
 
 ---
 
-## 4. hostmetrics Receiver (OTel Collector)
+## 4. `host_metrics` Receiver (OTel Collector)
 
 Source: <https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/hostmetricsreceiver>
 
-The `hostmetrics` receiver collects host-level OS metrics without a separate agent. It runs inside the OTel Collector process and reads from OS interfaces. Deploy it in the DaemonSet agent tier (one Collector per node); see `../transport/collector-topology.md` for the two-tier topology.
+The `host_metrics` receiver collects host-level OS metrics without a separate agent. It runs inside the OTel Collector process and reads from OS interfaces. Deploy it in the DaemonSet agent tier (one Collector per node); see `../transport/collector-topology.md` for the two-tier topology.
 
 ```yaml
 receivers:
-  hostmetrics:
+  host_metrics:
     collection_interval: 30s
-    root_path: /hostfs    # required when running in a container; mount host /proc and /sys
+    root_path: /hostfs    # in a container: mount the host's / there (`../transport/collector-topology.md §2`)
     scrapers:
       cpu: {}
       memory: {}
@@ -129,7 +143,7 @@ receivers:
 
 Several metrics are disabled by default (utilization metrics in particular). Take exact metric names and defaults from the receiver's documentation for the deployed Collector version.
 
-Where the Collector cannot run on the host, Prometheus Node Exporter is the alternative: scrape it with `prometheusreceiver`. Its metric names differ from OTel semconv (`node_cpu_seconds_total` vs `system.cpu.time`), so dashboards are not portable between the two. Prefer `hostmetrics` for new deployments.
+Where the Collector cannot run on the host, Prometheus Node Exporter is the alternative: scrape it with the `prometheus` receiver. Its metric names differ from OTel semconv (`node_cpu_seconds_total` vs `system.cpu.time`), so dashboards are not portable between the two. Prefer `host_metrics` for new deployments.
 
 ---
 
@@ -137,13 +151,13 @@ Where the Collector cannot run on the host, Prometheus Node Exporter is the alte
 
 Three complementary sources cover cluster, node, pod, and container metrics:
 
-| Source | Scope | Collector component |
-|--------|-------|---------------------|
-| `kubeletstats` receiver | Pod and container metrics from kubelet API | `kubeletstatsreceiver` |
-| `k8scluster` receiver | Cluster-level state (node conditions, pod phases, deployment replicas) | `k8sclusterreceiver` |
-| Prometheus operator + ServiceMonitor CRD | Scrape application Prometheus endpoints declaratively | `prometheusreceiver` |
+| Collector receiver | Scope |
+|--------------------|-------|
+| `kubelet_stats` | Pod and container metrics from kubelet API |
+| `k8s_cluster` | Cluster-level state (node conditions, pod phases, deployment replicas) |
+| `prometheus`, with ServiceMonitor CRDs of the Prometheus operator | Scrape application Prometheus endpoints declaratively |
 
-`kubeletstats` belongs in the DaemonSet agent tier; `k8scluster` must run as a single instance, or it duplicates cluster-state metrics. Placement of each component is in `../transport/collector-topology.md`.
+`kubelet_stats` belongs in the DaemonSet agent tier; `k8s_cluster` must run as a single instance, or it duplicates cluster-state metrics. Placement of each component is in `../transport/collector-topology.md`.
 
 ---
 
@@ -167,6 +181,5 @@ Per-tenant metric attribution and isolation are in `../boundaries/multi-tenant.m
 | Cardinality guardrails and remediation | `../meta-observability.md` |
 | Collector two-tier topology (DaemonSet + gateway) | `../transport/collector-topology.md` |
 | OTel spec and semconv stability tiers | `../standards.md` |
-| Metric anti-patterns | `../anti-patterns.md` (Section B) |
 | Long-term metrics storage selection | `../vendor-categories.md` category (i) |
 | Exemplars (metric → trace pivot) | `traces.md` |

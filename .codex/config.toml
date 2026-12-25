@@ -1,6 +1,7 @@
 [features]
 goals = true
 hooks = true
+omit_skill_descriptions = false
 
 [mcp_servers.serena]
 command = "oma"

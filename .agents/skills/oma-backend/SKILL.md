@@ -67,7 +67,7 @@ Implement or review backend APIs, authentication, database integration, server-s
 
 ### Canonical workflow path
 1. Detect the stack (see Stack Detection) and identify the affected router, service, repository, model, migration, and test boundaries.
-2. Locate files and inspect symbols or content with the configured code-intelligence provider (operations: `../_shared/core/code-intelligence.md`). If it does not know the language of a file, search for the name instead. Native search is limited to the provider exclusions and non-code paths permitted by the project's search policy.
+2. Locate files and inspect symbols or content with the configured code-intelligence provider. `../_shared/core/code-intelligence.md` lists its operations and says what to do when it does not know a language or does not answer.
 3. Read the existing routes, services, repositories, models, schemas, and config. Load a stack-specific reference only when the task needs it.
 4. Implement the change with validation, business logic, persistence, and tests, following the Core Rules.
 <!-- oma-docs:ignore-start -->
@@ -134,6 +134,5 @@ File names are relative to the stack reference directory selected above.
 - Error recovery: `resources/error-playbook.md`
 - Context loading: `../_shared/core/context-loading.md`
 - Clarification: `../_shared/core/clarification-protocol.md`
-- Context budget: `../_shared/core/context-budget.md`
-- Lessons learned: `../_shared/core/lessons-learned.md` (matching prior failure or requested retrospective)
+- Lessons learned: `../_shared/conditional/experiments.md` (matching prior failure or requested retrospective)
 - Observability handoff: `../oma-observability/SKILL.md` §Integrations — propagators/baggage, span conventions, log correlation, PII redaction

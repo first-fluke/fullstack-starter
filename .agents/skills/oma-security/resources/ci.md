@@ -5,6 +5,7 @@ Use the findings contract for `run.json`, `findings.json`, `runtime.json`, and `
 
 ## Native contracts
 
+A source gate needs an engine, named with its cost when the gate is set up: the review by reading is not a CI step.
 Verify the installed/pinned version before applying this table. Preserve actual exit codes and native output; an exit alone cannot establish that every required analyzer completed.
 
 | Engine/mode | Native behavior | OMA interpretation |
@@ -13,7 +14,7 @@ Verify the installed/pinned version before applying this table. Preserve actual 
 | Cisco AI Deep SAST | `deepscan.py` exits 0 when its summary `success` is true, otherwise 1 | Parse produced reports and coverage separately; 0 can coexist with vulnerabilities, and dry-run success is not an LLM security scan |
 | Cisco Skill Scanner | Current official results guide: 0 below selected threshold, 1 threshold findings, 2 setup/policy/requested-analyzer construction error | Use the actual `--fail-on-severity` setting and inspect per-skill coverage; a setup error is not a finding |
 | Cisco MCP Scanner | Output and error handling depend on command/mode/version; no common severity exit contract is assumed here | Verify its actual interface and parse native results plus analyzer completion; do not borrow another scanner's exit mapping |
-| Cloudflare local validation | Structured verifier records and observed evidence; no native severity exit is assumed | Accept only validated current records; validator success proves format, not exploitability |
+| Cloudflare diff review (`cloudflare-audit.md`) | `gate.cjs` exits 0 pass, 1 blocking finding, 2 no review happened, 3 second check asked, 4 part of the change not covered; `build-packet.cjs` exits 10 when the change holds nothing to review | Only gate exit 0 or builder exit 10 passes; run both from the reviewed copy, never from the head of the change |
 | ARTEX | Autonomous platform/task interface; no assumed scanner CLI, headless mode, severity exit, or CI support | Require verified adapter or validated manual/external task receipts and evidence; never derive acceptance from service-process exit |
 
 Deepsec's documentation labels runtime errors separately but its numeric table is not sufficient to distinguish every implementation failure. If exit 1 has no usable finding receipt, preserve the ambiguity as error/incomplete rather than synthesizing a vulnerability.
@@ -90,11 +91,12 @@ For Skill Scanner, preserve the configured policy and threshold. A locally insta
 
 ```bash
 skill-scanner scan "$security_skill_path" \
-  --fail-on-severity high --format json \
+  --use-llm --policy balanced --fail-on-severity high --format json \
   --output "$security_run_dir/raw/skill-scanner/scan.json"
 ```
 
-This example selects core analysis only; add `--use-llm` or other network analyzers only when the selected plan authorizes them. Core-only output does not imply that an LLM judge ran.
+The judge needs a model and its credential in the job, and the scan exits 2 when it cannot start. Where the job may not use one, drop `--use-llm` and say in the gate receipt that only rules ran: they catch far less.
+Add other network analyzers only when the selected plan authorizes them.
 Inspect `findings` and `suppressed_findings`; for `scan-all`, inspect each item under `results`. Preserve suppression reasons and native artifacts.
 Treat requested-analyzer setup errors and per-skill model failures/truncated context as incomplete/error even when severity is below the selected threshold.
 
@@ -104,14 +106,9 @@ No arbitrary MCP tool execution or additional endpoint access follows from a CI 
 
 ## ARTEX runtime gates
 
-ARTEX has no native CI contract (table above); [artex.md](artex.md) owns the platform prerequisite, task bounds, evidence, and replay rules.
-Before automation, verify the chosen snapshot's adapter/API, task lifecycle, scope enforcement, artifact export, and failure/budget-stop reporting.
-Otherwise use `integration: manual_external` and import the actual task/evidence receipt; label the integration external/manual, not native CI support.
-When runtime is required, a pending external task cannot produce a pass.
-
-Check the imported `runtime.json` against those bounds and the findings contract's semantic checks, including observed completion/coverage and retained traffic/tool evidence.
-If proof is required and a target identity cannot be established, keep the gate incomplete rather than mapping the checked-out commit onto the deployment.
-Scope violations and budget stops remain visible in receipts and coverage.
+ARTEX has no CI contract, and [artex.md](artex.md) owns its prerequisites. Unless an adapter for that copy was verified, import the finished task by hand as `integration: manual_external`.
+A required runtime task that is pending, went outside its limits, or lacks its logs leaves the gate incomplete; scope violations and budget stops stay visible.
+Do not map the checked-out commit onto a deployment whose revision is unknown.
 
 ## CI trust and artifacts
 
@@ -127,6 +124,6 @@ The workflow's final process failure/success implements the recorded OMA gate de
 - [Cisco AI Deep SAST CLI success exit](https://github.com/cisco-open/ai-deep-sast/blob/main/deepscan.py).
 - [Cisco Skill Scanner results, exit codes, and incomplete judge notes](https://cisco-ai-defense.github.io/docs/skill-scanner/results-and-tuning).
 - [Cisco MCP Scanner supported interfaces](https://github.com/cisco-ai-defense/mcp-scanner).
-- [Cloudflare independent local validation](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/VALIDATION-AND-REPORTING.md).
+- Cloudflare diff review: `DIFF-REVIEW.md` of the reviewed copy (`cloudflare-audit.md`).
 
 These are source references, not version pins. Record the installed release/commit and verify drift before execution; if its behavior disagrees, preserve the observation and update the mapping rather than guessing.

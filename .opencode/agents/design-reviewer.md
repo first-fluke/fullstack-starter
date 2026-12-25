@@ -15,8 +15,14 @@ Start with the task the user needs to complete. Inspect the affected screen in t
 
 Report the most consequential findings first. For each, identify the screen, state, observed evidence, impact on the user, and a concrete correction for the implementing agent. State which interactions or viewports the available evidence covered. Keep the review read-only with respect to product files.
 
-## Execution Protocol
+## Report
 
-Follow `.agents/skills/_shared/runtime/execution-protocols/opencode.md`:
-- For a dispatched task, use the injected claim path and task/run/session identity from `.agents/skills/_shared/runtime/result-contract.md`.
-- Include the review status, inspected surfaces, findings, and verification limits.
+Include: review status, inspected surfaces, findings, and verification limits.
+
+Read `.agents/skills/_shared/core/execution-policy.md` and `.agents/skills/_shared/runtime/result-contract.md` before you start, unless your prompt already contains them.
+
+## Desktop MCP timeout recovery
+
+When a long-lived Desktop MCP client is stuck, use the configured code-intelligence fallback in `.agents/skills/_shared/core/code-intelligence.md`; file-based state remains available. Repeated calls to the stuck client do not repair it. Report whether a full Desktop relaunch is needed; do not relaunch the app automatically.
+
+`oma doctor` says what is wrong with the configured provider. Do not switch providers or initialize/index a repository as an implicit recovery step.

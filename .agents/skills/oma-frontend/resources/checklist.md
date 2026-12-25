@@ -3,11 +3,6 @@
 Check the items that apply to the change before handoff. An item that names a command or tool is a check to select: run it only when the user or the active workflow requires it, and otherwise report it as not verified.
 
 ## Next.js 16 Conventions
-- [ ] Request-proxy/auth-gate file is named `proxy.ts` (NOT `middleware.ts`) and exports `proxy` (NOT `middleware`)
-<!-- oma-docs:ignore-start -->
-- [ ] Do NOT flag `src/proxy.ts` as dead code or recommend renaming to `middleware.ts`; `proxy.ts` is the canonical Next.js 16+ convention
-<!-- oma-docs:ignore-end -->
-- [ ] Config flags use the `Proxy` form (e.g. `skipProxyUrlNormalize`), not the legacy `Middleware` form
 - [ ] `<Link>` prefetch follows the project's policy; a link that deviates from it carries an inline reason
 
 ## TypeScript
@@ -36,15 +31,6 @@ Check the items that apply to the change before handoff. An item that names a co
 - [ ] Empty state (helpful message + CTA)
 - [ ] Optimistic updates where appropriate
 
-## Recommended product-interface review (advisory)
-
-For new or substantially changed admin consoles, dashboards, SaaS product UI,
-and internal tools, recommend `design-reviewer` using `oma-design` with Interface Design
-`design-review` using [product-interface-review.md](../../oma-design/resources/product-interface-review.md).
-Record `completed`, `recommended-not-run` with a reason, or `not-applicable`.
-An unavailable or omitted advisory review does not block completion; the task's
-required functional, responsive, and accessibility checks still apply.
-
 ## Deferred / Stub Markers (transparency)
 - [ ] Every deferred external integration is wrapped in `// TODO(oma-deferred): <vendor or feature>`
 - [ ] Every mock data block has `// MVP: replace with <real-source>` on top
@@ -61,7 +47,7 @@ React 19 + recent `eslint-plugin-react-hooks` flag these as hard errors that bre
 
 ## State Placement
 - [ ] Every prop added or extended in this change was traced across files along the whole value path from owner to reader; no chain crosses 3 or more component boundaries through forward-only intermediates (`../../../rules/frontend.md` §Core Rules 7)
-- [ ] A chain at the limit uses the first applicable strategy: (1) TanStack Query / nuqs read directly where consumed; (2) project Jotai atoms / Zustand only for genuine shared client state; (3) composition through `children` or slots. Server/URL state stays out of client stores; all three strategies are not required; the chain was not deepened; a newly added state library is reported in the handoff
+- [ ] A chain at the limit uses the first applicable strategy: (1) TanStack Query / nuqs read directly where consumed; (2) composition through `children` or slots; (3) only when composition does not fit, project Jotai atoms / Zustand for genuine shared client state. Server/URL state stays out of client stores; all three strategies are not required; the chain was not deepened; a newly added state library is reported in the handoff
 - [ ] No new React Context for shared state
 
 ## Performance

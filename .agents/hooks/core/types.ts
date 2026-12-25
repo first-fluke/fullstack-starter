@@ -41,18 +41,31 @@ export interface ModeGoal {
      */
     gate?: string;
   };
+  /** The run ends without being complete. The next stop ends the workflow. */
+  end?: {
+    status: "partial" | "failed";
+    /** What ended it, for the session record. */
+    reason: string;
+  };
 }
 
 export interface ModeState {
   workflow: string;
   sessionId: string;
   activatedAt: string;
+  /** Last user message or Stop of the session; unset until the first one. */
+  lastActiveAt?: string;
+  /** Stops blocked since the last user message. */
   reinforcementCount: number;
+  /** The last user message asked the agent to wait. */
+  paused?: boolean;
   /**
    * L1 session id (`oma-…`) recorded at activation so the Stop hook can emit
    * gate.passed / gate.failed events onto the same events.jsonl trail.
    */
   omaSid?: string;
+  /** The Stop hook has asked for the decisions that the run had not recorded. */
+  decisionsAsked?: boolean;
   goal?: ModeGoal;
 }
 
@@ -85,6 +98,8 @@ export type HookInput =
       toolName: string;
       toolInput: Record<string, unknown>;
       cwd: string;
+      /** Role of the agent that calls the tool, on a host that names it. */
+      agentType?: string;
     }
   | {
       kind: "post_tool";
@@ -103,6 +118,11 @@ export type HookInput =
        * deactivate via the central `oma hook run` path, matching the standalone path.
        */
       responseText?: string;
+      /**
+       * Whether a subagent, a background command or a wake-up that the session
+       * set itself will wake it. Undefined on a host that does not say.
+       */
+      backgroundWork?: boolean;
     };
 
 /**

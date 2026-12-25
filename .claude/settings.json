@@ -30,11 +30,11 @@
           {
             "name": "oma-hook-PreToolUse",
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PreToolUse' --matcher 'Bash|Grep|Glob|Edit|Write|MultiEdit'",
-            "timeout": 26
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PreToolUse' --matcher 'Bash|Grep|Glob|Edit|Write|NotebookEdit|MultiEdit'",
+            "timeout": 28
           }
         ],
-        "matcher": "Bash|Grep|Glob|Edit|Write|MultiEdit"
+        "matcher": "Bash|Grep|Glob|Edit|Write|NotebookEdit|MultiEdit"
       }
     ],
     "SessionStart": [
@@ -93,8 +93,6 @@
   },
   "permissions": {
     "allow": [
-      "Bash(bun run:*)",
-      "Bash(bunx tsx:*)",
       "Bash(git add:*)",
       "Bash(ls *)",
       "Bash(oma *)",
