@@ -1,1 +1,1 @@
-../../../.agents/workflows/explain.md
+../../../.agents/skills/explain/SKILL.md

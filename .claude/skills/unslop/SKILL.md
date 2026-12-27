@@ -1,1 +1,1 @@
-../../../.agents/workflows/unslop.md
+../../../.agents/skills/unslop/SKILL.md

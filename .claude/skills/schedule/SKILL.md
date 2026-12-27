@@ -1,1 +1,1 @@
-../../../.agents/workflows/schedule.md
+../../../.agents/skills/schedule/SKILL.md

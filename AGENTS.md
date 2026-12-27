@@ -45,11 +45,11 @@ Resolve each agent from `.agents/oma-config.yaml`, overlaid by `.agents/oma-conf
 
 ## Code Search
 
-Use the oma-code MCP tools for code search and discovery; load deferred tools before use. `code_search` and `code_files` work in every file. `code_symbols`, `code_body`, `code_definition`, `code_references` and `code_diagnostics` answer for TypeScript, JavaScript, Python and Dart. An answer that is not complete names every open place with the reason: look at those places before you conclude that something is not used or does not exist. While oma-code answers, native search is only for paths outside this project or ignored paths. When the PreToolUse guard lets a native search of the project through, that search is fine.
+Use the oma-code MCP tools for code search and discovery; load deferred tools before use. `code_search` and `code_files` work in every file. `code_symbols`, `code_body`, `code_definition`, `code_references` and `code_diagnostics` answer for TypeScript, JavaScript, Python and Dart. An answer that is not complete names every open place with the reason: look at those places before you conclude that something is not used or does not exist. While oma-code answers, native search is only for paths outside this project or ignored paths. When the PreToolUse guard lets a native search of the project through without a hint, that search is fine.
 
 ## Workflows
 
-Run workflows only when explicitly requested or detected by a hook; never self-initiate. Read and follow `.agents/workflows/{name}.md`. Continue active workflows until complete or explicitly cancelled. After a context compaction, first read again the file of the workflow or skill that you are following, and the files it tells you to read.
+Run workflows only when explicitly requested or detected by a hook; never self-initiate. Read and follow `.agents/skills/{name}/SKILL.md`. Continue active workflows until complete or explicitly cancelled. After a context compaction, first read again the file of the workflow or skill that you are following, and the files it tells you to read.
 
 ## Project Rules
 
