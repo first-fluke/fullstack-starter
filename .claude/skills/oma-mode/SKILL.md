@@ -1,1 +1,1 @@
-../../../.agents/workflows/oma-mode.md
+../../../.agents/skills/oma-mode/SKILL.md

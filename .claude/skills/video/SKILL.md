@@ -1,1 +1,1 @@
-../../../.agents/workflows/video.md
+../../../.agents/skills/video/SKILL.md

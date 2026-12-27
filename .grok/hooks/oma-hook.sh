@@ -1,9 +1,11 @@
-#!/usr/bin/env bash
+#!/bin/sh
 __oma_bin=""
 if [ -n "${OMA_BIN:-}" ] && [ -x "${OMA_BIN}" ]; then
   __oma_bin="${OMA_BIN}"
 elif command -v oma >/dev/null 2>&1; then
-  __oma_bin="$(command -v oma)"
+  # On Windows each "$( )" starts one more process. Bash 4 can do without.
+  [ "${BASH_VERSINFO:-0}" -ge 4 ] && hash oma && eval '__oma_bin="${BASH_CMDS[oma]:-}"'
+  [ -n "$__oma_bin" ] || __oma_bin="$(command -v oma)"
 else
   # PATH is minimal under GUI-launched agents; check the usual install dirs.
   for __oma_candidate in "$HOME/.bun/bin/oma" "$HOME/.local/bin/oma" "$HOME/.local/share/mise/shims/oma" "$HOME"/.local/share/mise/installs/node/*/bin/oma "$HOME/.volta/bin/oma" "$HOME/.npm-global/bin/oma" "$HOME/AppData/Roaming/npm/oma" "$HOME/AppData/Local/mise/shims/oma" "/opt/homebrew/bin/oma" "/usr/local/bin/oma"; do
@@ -33,30 +35,30 @@ if [ -n "$__oma_bin" ]; then
       if [ -f "$__oma_bin" ] && [ ! -L "$__oma_bin" ]; then
         __oma_cli="$__oma_dir/node_modules/oh-my-agent/bin/cli.js"
         if [ -f "$__oma_cli" ]; then
-          __oma_head=""
-          IFS= read -r -n 11 __oma_head < "$__oma_bin" 2>/dev/null || __oma_head=""
-          if [ "${__oma_head%$'\r'}" = "#!/bin/sh" ]; then
-            __oma_shim_basedir=0
-            __oma_shim_target=0
-            __oma_lines=0
-            while IFS= read -r __oma_line; do
-              __oma_lines=$((__oma_lines + 1))
-              [ "$__oma_lines" -gt 32 ] && break
-              case "$__oma_line" in
-                'basedir=$(dirname '*)
-                  __oma_shim_basedir=1
-                  ;;
-                *' "$basedir/node_modules/oh-my-agent/bin/cli.js"'*)
-                  __oma_shim_target=1
-                  ;;
-              esac
-            done < "$__oma_bin"
-            if [ "$__oma_shim_basedir" = 1 ] && [ "$__oma_shim_target" = 1 ]; then
-              if [ -x "$__oma_dir/node.exe" ]; then
-                __oma_node="$__oma_dir/node.exe"
-              elif command -v node >/dev/null 2>&1; then
-                __oma_node="node"
-              fi
+          __oma_shim_basedir=0
+          __oma_shim_target=0
+          __oma_lines=0
+          while IFS= read -r __oma_line; do
+            __oma_lines=$((__oma_lines + 1))
+            [ "$__oma_lines" -gt 32 ] && break
+            case "$__oma_lines $__oma_line" in
+              '1 #!/bin/sh'*) ;;
+              '1 '*)
+                break
+                ;;
+              *' basedir=$(dirname '*)
+                __oma_shim_basedir=1
+                ;;
+              *' "$basedir/node_modules/oh-my-agent/bin/cli.js"'*)
+                __oma_shim_target=1
+                ;;
+            esac
+          done < "$__oma_bin"
+          if [ "$__oma_shim_basedir" = 1 ] && [ "$__oma_shim_target" = 1 ]; then
+            if [ -x "$__oma_dir/node.exe" ]; then
+              __oma_node="$__oma_dir/node.exe"
+            elif command -v node >/dev/null 2>&1; then
+              __oma_node="node"
             fi
           fi
         fi

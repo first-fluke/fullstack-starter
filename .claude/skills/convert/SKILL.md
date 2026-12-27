@@ -1,1 +1,1 @@
-../../../.agents/workflows/convert.md
+../../../.agents/skills/convert/SKILL.md

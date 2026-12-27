@@ -1,1 +1,1 @@
-../../../.agents/workflows/security.md
+../../../.agents/skills/security/SKILL.md
