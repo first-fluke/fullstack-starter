@@ -21,6 +21,7 @@ from src.lib.auth import JWEAuthenticationMiddleware, get_current_user
 from src.lib.config import settings
 from src.lib.database import get_db
 from src.lib.health import HealthController
+from src.lib.honeypot import install_honeypot
 from src.lib.storage import aclose_storage_provider, get_storage_provider
 from src.lib.telemetry import (
     configure_telemetry,
@@ -108,3 +109,5 @@ app = Litestar(
     },
     lifespan=[lifespan],
 )
+
+install_honeypot(app, settings)
