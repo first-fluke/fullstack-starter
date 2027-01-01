@@ -1,1 +1,0 @@
-../../../.agents/skills/security/SKILL.md

@@ -1,1 +1,0 @@
-../../../.agents/skills/schedule/SKILL.md
