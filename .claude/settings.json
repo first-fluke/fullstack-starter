@@ -30,11 +30,22 @@
           {
             "name": "oma-hook-PreToolUse",
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PreToolUse' --matcher 'Bash|Grep|Glob|Edit|Write|NotebookEdit|MultiEdit|PowerShell'",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PreToolUse' --matcher 'Bash|Grep|Glob|PowerShell'",
             "timeout": 28
           }
         ],
-        "matcher": "Bash|Grep|Glob|Edit|Write|NotebookEdit|MultiEdit|PowerShell"
+        "matcher": "Bash|Grep|Glob|PowerShell"
+      },
+      {
+        "hooks": [
+          {
+            "name": "oma-hook-PreToolUse-node",
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PreToolUse' --matcher 'Edit|Write|NotebookEdit|MultiEdit'",
+            "timeout": 28
+          }
+        ],
+        "matcher": "Edit|Write|NotebookEdit|MultiEdit"
       }
     ],
     "SessionStart": [
@@ -47,6 +58,17 @@
             "timeout": 13
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "name": "oma-hook-SessionStart-shell",
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'SessionStart' --background",
+            "timeout": 30,
+            "async": true
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -55,11 +77,34 @@
           {
             "name": "oma-hook-PostToolUse",
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUse' --matcher 'Skill|Read|Edit|Write|MultiEdit|Bash|PowerShell'",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUse' --matcher 'Read'",
             "timeout": 19
           }
         ],
-        "matcher": "Skill|Read|Edit|Write|MultiEdit|Bash|PowerShell"
+        "matcher": "Read"
+      },
+      {
+        "hooks": [
+          {
+            "name": "oma-hook-PostToolUse-node",
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUse' --matcher 'Skill|Edit|Write|MultiEdit'",
+            "timeout": 19
+          }
+        ],
+        "matcher": "Skill|Edit|Write|MultiEdit"
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "name": "oma-hook-PostToolUse-shell",
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUse' --matcher 'Bash|PowerShell' --background | { IFS= read -r oma_line; case \"$oma_line\" in '[OMA diagnostic feedback]'*) { printf '%s\\n' \"$oma_line\"; cat; } >&2; exit 2;; esac; }",
+            "timeout": 50,
+            "asyncRewake": true
+          }
+        ]
       }
     ],
     "SubagentStart": [
@@ -92,11 +137,35 @@
           {
             "name": "oma-hook-PostToolUseFailure",
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUseFailure' --matcher 'Edit|Write|MultiEdit|Bash|PowerShell'",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUseFailure' --matcher 'Edit|Write|MultiEdit'",
             "timeout": 16
           }
         ],
-        "matcher": "Edit|Write|MultiEdit|Bash|PowerShell"
+        "matcher": "Edit|Write|MultiEdit"
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "name": "oma-hook-PostToolUseFailure-shell",
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'PostToolUseFailure' --matcher 'Bash|PowerShell' --background | { IFS= read -r oma_line; case \"$oma_line\" in '[OMA diagnostic feedback]'*) { printf '%s\\n' \"$oma_line\"; cat; } >&2; exit 2;; esac; }",
+            "timeout": 50,
+            "asyncRewake": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "name": "oma-hook-SessionEnd-shell",
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/oma-hook.sh\" --vendor 'claude' --event 'SessionEnd'",
+            "timeout": 3
+          }
+        ]
       }
     ]
   },
