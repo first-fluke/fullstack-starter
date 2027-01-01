@@ -32,12 +32,24 @@
           {
             "name": "oma-hook-PreToolUse",
             "type": "command",
-            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
-            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
+            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'Bash'",
+            "commandWindows": "& {\n    if ($env:OMA_BIN -or $env:OMA_CODE_BIN) { return }\n    try {\n      $ErrorActionPreference='Stop'\n      $PSNativeCommandUseErrorActionPreference=$false\n      $find=$ExecutionContext.InvokeCommand\n      $dir=[IO.Path]::GetDirectoryName($find.GetCommand('oma','Application,ExternalScript').Path)\n      if (!$dir) { return }\n      $pkg=\"$dir/node_modules/oh-my-agent\"\n      $cli=\"$pkg/bin/cli.js\"\n      if (![IO.File]::Exists($cli)) { return }\n      $shim=[IO.File]::ReadAllText(\"$dir/oma\")\n      if (!$shim.StartsWith('#!/bin/sh') -or !$shim.Contains('basedir=$(dirname ') -or !$shim.Contains(' \"$basedir/node_modules/oh-my-agent/bin/cli.js\"')) { return }\n      $node=\"$dir/node.exe\"\n      if (![IO.File]::Exists($node)) { $node=$find.GetCommand('node.exe','Application').Path }\n      if (!$node) { return }\n      $base=$env:OMA_HOME\n      if (!$base) { $base=\"$env:USERPROFILE/.oma\" }\n      if ($base -notmatch '^[A-Za-z]:[\\\\/]') { return }\n      $tools=\"$base/tools/oma-code\"\n      $v=[IO.File]::ReadAllText(\"$tools/hook-v2\").TrimEnd()\n      if ($v -notmatch '^0\\.3\\.(?:[6-9]|[1-9][0-9]+)$') { return }\n      $meta=[IO.File]::ReadAllText(\"$pkg/package.json\")\n      if (!$meta.Contains('\"name\": \"oh-my-agent\",') -or !$meta.Contains('\"omaHookProtocol\": 2,') -or !$meta.Contains('\"omaHookCodeVersion\": \"'+$v+'\",')) { return }\n    } catch { return }\n    try {\n      & \"$tools/$v/oma-code.exe\" hook $node $cli hook run --vendor 'codex' --event 'PreToolUse' --matcher 'Bash'\n      if ($LASTEXITCODE -ne 2) { exit 0 }\n    } catch [System.Management.Automation.CommandNotFoundException], [System.Management.Automation.ApplicationFailedException] {\n    } catch { exit 0 }\n    & $node $cli hook run --vendor 'codex' --event 'PreToolUse' --matcher 'Bash'\n    exit 0\n  }\n  bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'Bash'",
             "timeout": 28
           }
         ],
-        "matcher": "Bash|apply_patch|Edit|Write"
+        "matcher": "Bash"
+      },
+      {
+        "hooks": [
+          {
+            "name": "oma-hook-PreToolUse-node",
+            "type": "command",
+            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'apply_patch|Edit|Write'",
+            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PreToolUse' --matcher 'apply_patch|Edit|Write'",
+            "timeout": 28
+          }
+        ],
+        "matcher": "apply_patch|Edit|Write"
       }
     ],
     "PostToolUse": [
@@ -46,12 +58,25 @@
           {
             "name": "oma-hook-PostToolUse",
             "type": "command",
-            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
-            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'Bash|apply_patch|Edit|Write'",
+            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'apply_patch|Edit|Write'",
+            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'apply_patch|Edit|Write'",
             "timeout": 19
           }
         ],
-        "matcher": "Bash|apply_patch|Edit|Write"
+        "matcher": "apply_patch|Edit|Write"
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "name": "oma-hook-PostToolUse-shell",
+            "type": "command",
+            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'Bash' --background",
+            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'PostToolUse' --matcher 'Bash' --background",
+            "timeout": 50,
+            "async": true
+          }
+        ]
       }
     ],
     "SubagentStart": [
@@ -76,6 +101,33 @@
             "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'SubagentStop'",
             "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'SubagentStop'",
             "timeout": 8
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "name": "oma-hook-SessionStart-shell",
+            "type": "command",
+            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'SessionStart' --background",
+            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'SessionStart' --background",
+            "timeout": 30,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "name": "oma-hook-SessionEnd-shell",
+            "type": "command",
+            "command": "'.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'SessionEnd'",
+            "commandWindows": "bash -- '.codex/hooks/oma-hook.sh' --vendor 'codex' --event 'SessionEnd'",
+            "timeout": 3
           }
         ]
       }
