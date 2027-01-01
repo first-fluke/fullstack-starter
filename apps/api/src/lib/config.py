@@ -27,6 +27,7 @@ class Settings(BaseSettings):
 
     # Request limits (edge WAFs cannot enforce body size; the app does)
     MAX_BODY_SIZE: int = 1_048_576  # 1 MiB
+    HONEYPOT_ENABLED: bool = True
 
     # OAuth 2.0 / OpenID Connect (Authorization Code + PKCE)
     API_PUBLIC_URL: str = "http://localhost:8000"
